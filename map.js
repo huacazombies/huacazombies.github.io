@@ -314,7 +314,7 @@ export function buildMap(scene, A) {
     grid: new Uint8Array(GW * GH), // 0 solid, 1..3 zone, 10+ door
     windows: [], rises: [], doors: [], wallbuys: [], flames: [], offerings: [], lights: [],
     start: { x: -13, z: 0, yaw: -Math.PI / 2 },
-    zoneOpen: [false, true, false, false, false, false, false],
+    zoneOpen: [false, true, false, false, false, false, false, false],
   };
   const vis = new Float32Array(GW * GH); // 0 solid, -1 open sky, h = room ceiling height
   const ci = (x) => Math.floor((x - GX0) / CELL), cj = (z) => Math.floor((z - GZ0) / CELL);
@@ -393,6 +393,12 @@ export function buildMap(scene, A) {
   paint(vis, 50, -11, 72, 11, -1);
   paint(M.grid, 50.5, -10.5, 71.5, 10.5, 6); paint(M.grid, 59.5, 10.5, 62.5, 11, 6);
   paintCircle(M.grid, 61, 0, 1.1, 0); // the obelisk
+  // 7. Galería de las Telas Pintadas: a long pillared hall north of the square plaza, hung with painted cloths
+  room(59.5, -11.5, 62.5, -11, 2.5, 15); paint(M.grid, 59.5, -11, 62.5, -10.5, 6); // door, and the strip joining it to the plaza
+  room(59.5, -14, 62.5, -11.5, 2.5, 7); // passage
+  room(48, -23, 74, -14, 2.7, 7); // the hall
+  for (const x of [54, 68]) { room(x - 1.5, -26.5, x + 1.5, -23.5, 2.3, null); room(x - 0.5, -23.5, x + 0.5, -23, 2.0, null); } // sealed doorways
+  for (const x of [52.5, 57, 65, 69.5]) paint(M.grid, x - 0.45, -18.95, x + 0.45, -18.05, 0); // pillars
   M.visAt = (x, z) => { const i = ci(x), j = cj(z); return i < 0 || j < 0 || i >= GW || j >= GH ? 0 : vis[j * GW + i]; };
 
   // ---- walls, headers, floors and ceilings from the visual grid
@@ -450,7 +456,7 @@ export function buildMap(scene, A) {
   const shadowOnly = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   const roof = (x0, z0, x1, z1, y) => { const b = mesh(new THREE.BoxGeometry(x1 - x0, 0.4, z1 - z0), shadowOnly, true, false); b.position.set((x0 + x1) / 2, y + 0.2, (z0 + z1) / 2); return b; };
   roof(-17, -6, 17.5, 6, GAL_H); roof(16.5, -1.8, 24.2, 1.8, 2.5); roof(32.2, -20.2, 35.8, -10.3, 2.5); roof(24, -28.5, 44, -19.8, 4.8);
-  roof(-24, -25, 2, -2.2, 2.6); roof(20, 11.5, 64, 21.5, 2.6);
+  roof(-24, -25, 2, -2.2, 2.6); roof(20, 11.5, 64, 21.5, 2.6); roof(47.5, -27, 74.5, -13.6, 2.7); roof(59.2, -14.2, 62.8, -11.2, 2.5);
 
   // ---- offerings in the side chambers (museum scans), broken pottery on the gallery floor
   const shardMat = new THREE.MeshStandardMaterial({ roughness: 0.8 }); // colour comes per instance
@@ -513,6 +519,7 @@ export function buildMap(scene, A) {
   mkWindow(4, new V3(0, 0, -18), new V3(-3.2, 0, -18), -1, 0, new V3(-1.75, 0, -18));
   mkWindow(5, new V3(22, 0, 16), new V3(25.2, 0, 16), 1, 0, new V3(23.75, 0, 16));
   for (const x of [40, 52]) mkWindow(5, new V3(x, 0, 19.7), new V3(x, 0, 16.2), 0, -1, new V3(x, 0, 17.75));
+  for (const x of [54, 68]) mkWindow(7, new V3(x, 0, -25.2), new V3(x, 0, -21.7), 0, 1, new V3(x, 0, -23.25));
 
   // ---- the sunken circular plaza
   const plazaMat = new THREE.MeshStandardMaterial({ map: plazaTex(), roughness: 0.92, side: THREE.DoubleSide });
@@ -547,7 +554,14 @@ export function buildMap(scene, A) {
   // rise points for the guardians, the offering house (mystery box) and two fire bowls
   for (let k = 0; k < 7; k++) { const a = -2.6 + k * 0.85; M.rises.push({ zone: 2, pos: new V3(34 + Math.cos(a) * 6.8, 0, Math.sin(a) * 6.8) }); }
   M.boxPos = new V3(38.2, 0, 6.2); M.boxYaw = Math.atan2(34 - 38.2, 0 - 6.2);
-  { const d = mesh(new THREE.CylinderGeometry(1.3, 1.45, 0.3, 24), capMat, false, true); d.position.set(M.boxPos.x, 0.15, M.boxPos.z); }
+  // every place the Offering House can stand (it moves on after a few offerings); the game blocks the floor under it
+  M.boxSpots = [
+    { zone: 2, pos: M.boxPos.clone(), yaw: M.boxYaw },
+    { zone: 6, pos: new V3(51.6, 0, 7.2), yaw: Math.atan2(61 - 51.6, 0 - 7.2) },
+    { zone: 7, pos: new V3(72.4, 0, -18.5), yaw: -Math.PI / 2 },
+    { zone: 4, pos: new V3(-7.3, 0, -17.6), yaw: 0 },
+  ];
+  M.capMat = capMat;
   M.bowls = [];
   for (const [x, z] of [[27.5, -4.5], [27.5, 4.5], [40.5, -4.5]]) { const b = brazier(x, z, true); b.pos = new V3(x, 0, z); M.flames.push(b); M.bowls.push(b); paintCircle(M.grid, x, z, 0.5, 0); }
   // the offering stone at the heart of the plaza: where the Fanged One is called
@@ -565,7 +579,6 @@ export function buildMap(scene, A) {
     M.altar = { pos: new V3(34, 0, 0), mat: topMat, light: altLight };
     paintCircle(M.grid, 34, 0, 0.95, 0);
   }
-  paintCircle(M.grid, M.boxPos.x, M.boxPos.z, 0.95, 0);
 
   // ---- the Lanzón
   {
@@ -587,7 +600,7 @@ export function buildMap(scene, A) {
   {
     const SX0 = 50, SX1 = 72, SZ = 11;
     const wall = (ax, az, bx, bz, y0 = 0, y1 = 2.8) => mesh(quadGeo(ax, az, bx, bz, y0, y1, 8.4, 2.8, Math.abs(bx - ax) > 0.01 ? ax : az), plazaMat, true, true);
-    wall(SX0, -SZ, SX1, -SZ); wall(SX0, -SZ, SX0, SZ);
+    wall(SX0, -SZ, 59.5, -SZ); wall(62.5, -SZ, SX1, -SZ); wall(59.5, -SZ, 62.5, -SZ, 2.5, 2.8); wall(SX0, -SZ, SX0, SZ);
     wall(SX0, SZ, 59.5, SZ); wall(62.5, SZ, SX1, SZ); wall(59.5, SZ, 62.5, SZ, 2.5, 2.8);
     wall(SX1, -SZ, SX1, -3); wall(SX1, 3, SX1, SZ);
     for (const sz of [-3, 3]) mesh(quadGeo(SX1, sz, 75.5, sz, 0, 2.8, 2, 2, SX1), facadeMat);
@@ -663,6 +676,61 @@ export function buildMap(scene, A) {
     }
     M.flames.push(lamp(-10.35, 0.85, -16.1, 0.8, true, false));
   }
+  // ---- framed prints of the museum's painted cloths, plates and tapestries; look at one to read its label
+  const frameMat = new THREE.MeshStandardMaterial({ map: stoneTex(24, 30, 20), roughness: 0.6 });
+  const printAt = (id, x, z, nx, nz, h = 1.0, y = 1.45) => {
+    const t = A.img[id], meta = A.meta.images[id]; if (!t) return;
+    const ar = t.image.width / t.image.height; let w = h * ar; if (w > 1.7 * h) { w = 1.7 * h; h = w / ar; }
+    const g = new THREE.Group();
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.14, h + 0.14, 0.05), frameMat); fr.position.z = 0.025; fr.receiveShadow = true; g.add(fr);
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.1 }));
+    pic.position.z = 0.052; pic.receiveShadow = true; g.add(pic);
+    g.position.set(x + nx * 0.01, y, z + nz * 0.01); g.rotation.y = Math.atan2(nx, nz); add(g);
+    M.offerings.push({ id, pos: new V3(x + nx * 1.5, 0, z + nz * 1.5), look: new V3(x, y, z), meta });
+  };
+  // the gallery of offerings
+  printAt('p_face', -3, -2, 0, 1); printAt('p_eyes', 14.4, -2, 0, 1); printAt('p_curls', 3, 2, 0, -1); printAt('p_fanged', 9, 2, 0, -1);
+  // the Lanzón passage
+  printAt('p_staff', 32.5, -15.5, 1, 0, 1.1); printAt('p_fanged', 35.5, -15.5, -1, 0, 1.1);
+  // the labyrinth
+  printAt('p_mask', -12.5, -18.5, 0, 1); printAt('p_warrior', -6, -14.8, -1, 0); printAt('p_radiant', -5, -10, 0, 1, 0.8); printAt('p_monkey', -15, -8, 0, -1, 0.9);
+  // the gallery of the shells
+  printAt('p_fish', 28, 14, 0, 1, 0.85, 1.6); printAt('p_bee', 44.3, 14, 0, 1, 0.85, 1.6); printAt('p_curls', 57.5, 14, 0, 1, 0.9, 1.5);
+  printAt('p_pumas', 34, 17.5, 0, -1, 1.05); printAt('p_deer', 43.2, 17.5, 0, -1, 0.95); printAt('p_eyes', 49, 17.5, 0, -1, 0.95); printAt('p_mantle', 61, 17.5, 0, -1, 0.95);
+  // the square plaza: big cloths hung on its walls
+  printAt('p_staff', 55, -11, 0, 1, 1.6, 1.4); printAt('p_fish', 67, -11, 0, 1, 1.5, 1.4);
+  printAt('p_monkey', 55, 11, 0, -1, 1.4, 1.4); printAt('p_warrior', 67, 11, 0, -1, 1.6, 1.4); printAt('p_radiant', 50, 4.5, 1, 0, 1.2, 1.4);
+
+  // ---- 7. the gallery of the painted cloths
+  {
+    const pil = new THREE.MeshStandardMaterial({ map: stoneTex(30, 10, 40), roughness: 0.9 });
+    const head = new THREE.MeshStandardMaterial({ map: tenonTex(), roughness: 0.9 });
+    for (const x of [52.5, 57, 65, 69.5]) {
+      const p = mesh(new THREE.BoxGeometry(0.8, 2.7, 0.8), pil, true, true); p.position.set(x, 1.35, -18.5);
+      const cap2 = mesh(new THREE.BoxGeometry(1.0, 0.2, 1.0), capMat, true, true); cap2.position.set(x, 2.6, -18.5);
+      for (const sd of [-1, 1]) { const h = mesh(new THREE.BoxGeometry(0.5, 0.5, 0.06), [pil, pil, pil, pil, head, head]); h.position.set(x, 1.9, -18.5 + sd * 0.43); }
+    }
+    // beams across the ceiling
+    for (let x = 50; x <= 72; x += 4) { const b = mesh(new THREE.BoxGeometry(0.4, 0.25, 9), beamMat, false, true); b.position.set(x, 2.57, -18.5); }
+    // the Staff God himself, big, facing the door; the other cloths along the walls
+    printAt('p_staff', 61, -23, 0, 1, 1.6, 1.6);
+    printAt('p_deer', 50.6, -23, 0, 1); printAt('p_monkey', 57.5, -23, 0, 1); printAt('p_mantle', 64.5, -23, 0, 1); printAt('p_bee', 71.5, -23, 0, 1, 0.9);
+    printAt('p_pumas', 51, -14, 0, -1, 1.1); printAt('p_fish', 55.5, -14, 0, -1); printAt('p_radiant', 66.5, -14, 0, -1, 0.8); printAt('p_warrior', 71, -14, 0, -1, 1.1);
+    printAt('p_mask', 48, -18.5, 1, 0, 1.2);
+    for (const x of [52.3, 55.8, 59.2, 62.8, 66.2, 69.8]) M.flames.push(lamp(x, 2.0, -22.78, 1, true, true));
+    for (const x of [53.3, 68.8]) M.flames.push(lamp(x, 2.0, -14.22, 1, true, true));
+    // a low altar of offerings under the Staff God
+    const alt = mesh(new THREE.BoxGeometry(2.2, 0.55, 0.6), benchMat, true, true); alt.position.set(61, 0.275, -22.6); paint(M.grid, 59.9, -23, 62.1, -22.2, 0);
+    for (const [id, dx] of [['raptor', -0.7], ['maize', 0], ['dogs', 0.7]]) {
+      const tpl = A.models[id]; if (!tpl) continue;
+      const o = tpl.clone(true), sz = A.meta.models[id].size, s = 0.42 / Math.max(sz[1], sz[0] * 0.8);
+      o.scale.setScalar(s); o.position.set(61 + dx, 0.55, -22.6); o.rotation.y = rr(-0.3, 0.3);
+      o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color('#ffb070'); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.3; } });
+      add(o);
+    }
+    for (const [x, z] of [[51, -16], [51, -21], [58, -21], [64, -16], [71, -16], [61, -15.5]]) M.rises.push({ zone: 7, pos: new V3(x, 0, z) });
+  }
+
   M.update = (dt) => { if (M.water) M.water.offset.x -= dt * 0.35; };
 
   // ---- doors (carved stone slabs that sink into the floor once paid for)
@@ -679,6 +747,7 @@ export function buildMap(scene, A) {
   mkDoor(12, 1000, 4, -9, -2.25, 0, 2.0, 'THE LABYRINTH', 'Galería de los Laberintos — listen to the water');
   mkDoor(13, 1000, 5, 34, 10.5, 0, 3.0, 'GALLERY OF THE SHELLS', 'where the twenty pututus were buried');
   mkDoor(14, 1500, 6, 61, 11.25, 0, 3.0, 'THE SQUARE PLAZA', 'Plaza Cuadrada, before the Black-and-White Portal');
+  mkDoor(15, 1250, 7, 61, -11.25, 0, 3.0, 'GALLERY OF THE PAINTED CLOTHS', 'cloths painted with the Staff God, carried here from the coast');
 
   // ---- wall-buys: a textile hung on the wall, the weapon painted on plaster beside it
   const wallBuy = (weapon, tex, x, z, nx, nz) => {

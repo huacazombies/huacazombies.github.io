@@ -7,7 +7,7 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { buildMap, canvasTex, CELL, GX0, GZ0, GW, GH } from './map.js?v=14';
+import { buildMap, canvasTex, CELL, GX0, GZ0, GW, GH } from './map.js?v=15';
 import { Statue, FIGS } from './statue.js?v=10';
 
 const $ = (s) => document.querySelector(s);
@@ -21,16 +21,16 @@ const TAU = Math.PI * 2;
 // ---------------------------------------------------------------- weapons
 // Period weapons of the Andes and Mesoamerica. "pap" is what the Lanzón makes of them.
 const WEAPONS = {
-  sling:   { name: 'Huaraca', sub: 'braided wool sling', dmg: 80, rate: 0.34, mag: 6, res: 54, reload: 1.5, speed: 75, grav: 4, spread: 0.004, proj: 'stone',
-             pap: { name: "Inti's Huaraca", dmg: 260, mag: 10, res: 90, speed: 95, blast: 1.8 } },
-  blowgun: { name: 'Cerbatana', sub: 'blowgun', dmg: 55, rate: 0.115, mag: 20, res: 140, reload: 2.0, speed: 100, grav: 1, spread: 0.014, auto: true, proj: 'dart', cost: 1000, ammo: 500,
-             pap: { name: 'Night Viper', dmg: 160, mag: 36, res: 288 } },
-  atlatl:  { name: 'Atlatl', sub: 'spear-thrower', dmg: 450, rate: 0.85, mag: 3, res: 24, reload: 2.0, speed: 58, grav: 6, spread: 0.002, pierce: 4, proj: 'spear', cost: 1500, ammo: 750,
-             pap: { name: 'Thunderbird Atlatl', dmg: 1400, mag: 5, res: 40, pierce: 9 } },
-  triple:  { name: 'Tri-Huaraca', sub: 'stone shower', dmg: 95, rate: 0.62, mag: 4, res: 36, reload: 2.4, speed: 62, grav: 5, spread: 0.065, pellets: 6, proj: 'stone', cost: 1250, ammo: 600,
-             pap: { name: 'Hail of the Huaca', dmg: 260, mag: 6, res: 54 } },
-  illapa:  { name: "Illapa's Sling", sub: 'sling of the thunder god', dmg: 2500, rate: 0.9, mag: 6, res: 30, reload: 2.6, speed: 130, grav: 0, spread: 0.002, chain: 5, proj: 'bolt', wonder: true,
-             pap: { name: 'Illapa Unbound', dmg: 8000, mag: 8, res: 48, chain: 10 } },
+  sling:   { name: 'Huaraca', sub: 'braided wool sling', dmg: 130, rate: 0.27, mag: 8, res: 80, reload: 1.2, speed: 90, grav: 3, spread: 0.003, proj: 'stone',
+             pap: { name: "Inti's Huaraca", dmg: 420, mag: 12, res: 120, speed: 110, blast: 2.2 } },
+  blowgun: { name: 'Cerbatana', sub: 'blowgun', dmg: 90, rate: 0.09, mag: 30, res: 240, reload: 1.6, speed: 120, grav: 1, spread: 0.011, auto: true, proj: 'dart', cost: 1000, ammo: 500,
+             pap: { name: 'Night Viper', dmg: 260, mag: 45, res: 360, rate: 0.075 } },
+  atlatl:  { name: 'Atlatl', sub: 'spear-thrower', dmg: 900, rate: 0.65, mag: 4, res: 36, reload: 1.6, speed: 72, grav: 5, spread: 0.002, pierce: 6, proj: 'spear', cost: 1500, ammo: 750,
+             pap: { name: 'Thunderbird Atlatl', dmg: 2600, mag: 6, res: 54, pierce: 12, blast: 1.6 } },
+  triple:  { name: 'Tri-Huaraca', sub: 'stone shower', dmg: 150, rate: 0.5, mag: 6, res: 54, reload: 1.9, speed: 70, grav: 4, spread: 0.06, pellets: 8, proj: 'stone', cost: 1250, ammo: 600,
+             pap: { name: 'Hail of the Huaca', dmg: 400, mag: 8, res: 72, pellets: 10 } },
+  illapa:  { name: "Illapa's Sling", sub: 'sling of the thunder god', dmg: 4000, rate: 0.75, mag: 8, res: 40, reload: 2.2, speed: 140, grav: 0, spread: 0.002, chain: 7, proj: 'bolt', wonder: true,
+             pap: { name: 'Illapa Unbound', dmg: 12000, mag: 10, res: 60, chain: 12 } },
 };
 const BOX_POOL = [['sling', 2], ['blowgun', 4], ['atlatl', 4], ['triple', 4], ['illapa', 1]];
 const BOX_COST = 950, PAP_COST = 5000;
@@ -176,7 +176,7 @@ const PERKS = {
 const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute'];
 async function load() {
-  A.meta = await (await fetch('assets.json')).json();
+  A.meta = await (await fetch('assets.json?v=2')).json();
   const loader = new GLTFLoader(), tl = new THREE.TextureLoader();
   const ids = [...WALKERS, ...DOGS, ...CRABS, 'nazca', 'tank', 'boss', ...OFFERINGS];
   let done = 0;
@@ -682,15 +682,36 @@ function buildBox() {
   const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.05, bevelEnabled: false }).translate(0, 0, -0.525), sm);
   const roofPivot = new THREE.Group(); roofPivot.position.set(0, 1.05, -0.5); roof.position.set(0, 0, 0.5); roofPivot.add(roof); g.add(roofPivot);
   const glow = new THREE.PointLight('#ffb050', 0, 6, 1.6); glow.position.set(0, 1.4, 0); g.add(glow);
-  g.position.copy(M.boxPos); g.rotation.y = M.boxYaw;
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.05, 0.3, 24), M.capMat); disc.position.y = 0.15; disc.receiveShadow = true; g.add(disc);
+  // a pillar of golden light over the house, so you can find it from anywhere (it rises through the roofs)
+  const beamTex = canvasTex(32, 256, (c, w, h) => { const gr = c.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, 'rgba(255,200,110,0.55)'); gr.addColorStop(0.2, 'rgba(255,180,80,0.22)'); gr.addColorStop(1, 'rgba(255,160,60,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    const sx = c.createLinearGradient(0, 0, w, 0); sx.addColorStop(0, 'rgba(0,0,0,1)'); sx.addColorStop(0.5, 'rgba(0,0,0,0)'); sx.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = sx; c.fillRect(0, 0, w, h); });
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 30, 20, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  beam.position.y = 15.4; g.add(beam);
+  const llama = new THREE.Sprite(new THREE.SpriteMaterial({ map: A.img.llama, transparent: true })); llama.scale.set(0.9, 0.9, 1); llama.visible = false; g.add(llama);
   scene.add(g);
-  box = { g, roofPivot, sm, glow, state: 'idle', t: 0, weapon: null, show: null, pos: M.boxPos.clone() };
+  box = { g, roofPivot, sm, glow, beam, llama, state: 'idle', t: 0, weapon: null, show: null, spot: 0, uses: 0, moveAt: 4 + Math.floor(Math.random() * 4), pos: new V3() };
+  placeBox(0);
+}
+// stand the house on one of its spots and block the floor under it (restoring the floor where it was)
+function placeBox(k) {
+  if (box.block) for (const [i, v] of box.block) M.grid[i] = v;
+  const sp = M.boxSpots[k];
+  box.spot = k; box.pos.copy(sp.pos); box.g.position.copy(sp.pos); box.g.rotation.y = sp.yaw;
+  box.block = [];
+  for (let j = M.cj(sp.pos.z - 1.2); j <= M.cj(sp.pos.z + 1.2); j++) for (let i = M.ci(sp.pos.x - 1.2); i <= M.ci(sp.pos.x + 1.2); i++) {
+    const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL;
+    if (Math.hypot(x - sp.pos.x, z - sp.pos.z) < 0.95) { const n = j * GW + i; box.block.push([n, M.grid[n]]); M.grid[n] = 0; }
+  }
+  flowDirty = true;
 }
 function useBox() {
   if (box.state === 'idle') {
     if (!spend(BOX_COST)) return;
-    G.boxUses++;
+    G.boxUses++; box.uses++;
     box.state = 'rolling'; box.t = 0; box.weapon = null;
+    // after a few offerings the house refuses: a llama comes out instead, you get your shells back and it moves on
+    box.leave = box.uses >= box.moveAt && M.boxSpots.some((s, k) => k !== box.spot && M.zoneOpen[s.zone]);
     sfx.chant();
   } else if (box.state === 'ready') {
     giveWeapon(box.weapon);
@@ -723,11 +744,31 @@ function updateBox(dt) {
       box.g.add(box.show);
     }
     box.show.position.set(0, 0.9 + smooth(0, 3.2, box.t) * 0.8, 0); box.show.rotation.y = G.time * 2;
+    if (box.leave && box.t > 3.2) { // the llama: the house is leaving
+      box.g.remove(box.show); box.show = null; box.llama.visible = true; box.llama.position.set(0, 1.9, 0);
+      G.points += BOX_COST; sfx.drum(); banner('THE HOUSE MOVES ON', 'the llama carries the offerings elsewhere · your shells are returned');
+      box.state = 'leaving'; box.t = 0; return;
+    }
     if (box.t > 3.6) { box.state = 'ready'; box.t = 0; box.lastSwap = 0; }
   } else if (box.state === 'ready') {
     box.show.rotation.y = G.time * 1.5; box.show.position.y = 1.7 - smooth(6, 12, box.t) * 0.9;
     if (box.t > 12) closeBox();
   } else if (box.state === 'closing' && box.t > 0.6) box.state = 'idle';
+  else if (box.state === 'leaving') { // the llama rises, the house sinks into the floor and comes up somewhere else
+    box.llama.position.y = 1.9 + box.t * 0.9; box.llama.material.opacity = 1 - smooth(1.5, 3, box.t);
+    box.g.position.y = -smooth(2, 4, box.t) * 2.2;
+    if (box.t > 4) {
+      box.llama.visible = false; box.llama.material.opacity = 1;
+      const open = M.boxSpots.map((s, k) => k).filter((k) => k !== box.spot && M.zoneOpen[M.boxSpots[k].zone]);
+      placeBox(pick(open)); box.g.position.y = -2.2;
+      box.uses = 0; box.moveAt = 4 + Math.floor(Math.random() * 4); box.leave = false;
+      box.state = 'arriving'; box.t = 0;
+    }
+  } else if (box.state === 'arriving') { box.g.position.y = -2.2 * (1 - smooth(0, 2, box.t)); if (box.t > 2) { box.g.position.y = 0; box.state = 'idle'; } }
+  box.beam.material.opacity = box.state === 'leaving' ? 1 - smooth(0, 2, box.t) : box.state === 'arriving' ? smooth(0, 2, box.t) : 0.45 + Math.sin(G.time * 1.7) * 0.1;
+  // first sight of the house and of the Lanzón: say what they're for
+  if (!G.seenBox && P.pos.distanceTo(box.pos) < 11 && M.visAt(P.pos.x, P.pos.z) !== 0) { G.seenBox = true; banner('THE OFFERING HOUSE', `pay ${BOX_COST} shells · the huaca hands you a weapon at random`); }
+  if (!G.seenLanzon && M.zoneOpen[3] && P.pos.z < -20 && Math.abs(P.pos.x - 34) < 6) { G.seenLanzon = true; banner('THE LANZÓN', `lay your weapon before it · ${PAP_COST} shells to awaken it`); }
 }
 
 // ---------------------------------------------------------------- the Lanzón (upgrades a weapon)
@@ -804,124 +845,240 @@ function drawQuipu() {
 }
 
 // ---------------------------------------------------------------- the viewmodel (hands and weapon)
+// Real hands: a palm, four three-jointed fingers with nails, a two-jointed thumb, a wrist wrapped in a woven band
+// and a sleeve cut from a museum textile. Each weapon says where each hand grips it and the hand is built round that grip.
 let vm = null;
-const skinMat = new THREE.MeshStandardMaterial({ color: '#8a5a3e', roughness: 0.7 });
+const skinMat = new THREE.MeshStandardMaterial({ roughness: 0.58, map: canvasTex(128, 128, (g, W) => {
+  g.fillStyle = '#9b6446'; g.fillRect(0, 0, W, W);
+  for (let k = 0; k < 1600; k++) { g.fillStyle = `rgba(${60 + Math.random() * 60 | 0},${30 + Math.random() * 30 | 0},${20 + Math.random() * 20 | 0},${0.04 + Math.random() * 0.12})`; g.fillRect(Math.random() * W, Math.random() * W, 1 + Math.random() * 2, 1 + Math.random() * 2); }
+}) });
+const nailMat = new THREE.MeshStandardMaterial({ color: '#d6a88c', roughness: 0.3 });
 const bandMat = new THREE.MeshStandardMaterial({ map: canvasTex(64, 32, (g, w, h) => { const c = ['#b83a22', '#e0b45a', '#efe2c4', '#2a1a10']; for (let k = 0; k < 8; k++) { g.fillStyle = c[k % 4]; g.fillRect(k * 8, 0, 8, h); } }), roughness: 0.9 });
-function limb(a, b, r0, r1, mat) {
+let sleeveMat = null;
+const UP = new V3(0, 1, 0), FWD = new V3(0, 0, 1);
+function limb(a, b, r0, r1, mat, seg = 10) {
   const len = a.distanceTo(b);
-  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, 10), mat);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, seg), mat);
   m.position.copy(a).lerp(b, 0.5);
-  m.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+  m.quaternion.setFromUnitVectors(UP, b.clone().sub(a).normalize());
   return m;
 }
-function orient(m, a, b) { m.position.copy(a).lerp(b, 0.5); m.scale.y = Math.max(0.001, a.distanceTo(b)); m.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize()); }
+// hand frame: wrist at the origin, fingers along -z, palm facing -y, thumb on the -x side of a right hand (side 1)
+const GRIP = new V3(0, -0.026, -0.068); // where a handle sits inside the closed fist
+function makeHand(side, curl, thumbCurl, forearm = true) {
+  const g = new THREE.Group();
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), skinMat);
+  palm.scale.set(0.039, 0.017, 0.046); palm.position.set(0, 0, -0.042); g.add(palm);
+  const knuck = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.05, 4, 10), skinMat); knuck.rotation.z = Math.PI / 2; knuck.position.set(0, 0.001, -0.08); g.add(knuck);
+  const LEN = [[0.026, 0.017, 0.013], [0.029, 0.019, 0.014], [0.027, 0.018, 0.013], [0.021, 0.014, 0.011]];
+  for (let f = 0; f < 4; f++) {
+    let parent = g, base = new V3(side * (-0.025 + f * 0.0168), 0, -0.085 + Math.abs(f - 1.2) * 0.005);
+    const r = 0.0088 - f * 0.0007;
+    for (let s = 0; s < 3; s++) {
+      const j = new THREE.Group(); j.position.copy(base); parent.add(j);
+      j.rotation.x = -curl * [0.95, 1.35, 0.95][s] * (f === 3 ? 1.08 : 1);
+      const len = LEN[f][s], rr = r * (1 - s * 0.1);
+      const seg = new THREE.Mesh(new THREE.CapsuleGeometry(rr, len, 3, 8), skinMat); seg.rotation.x = Math.PI / 2; seg.position.z = -len / 2; j.add(seg);
+      if (s === 2) { const n = new THREE.Mesh(new THREE.SphereGeometry(rr * 0.85, 8, 6), nailMat); n.scale.set(1, 0.35, 1.3); n.position.set(0, rr * 0.72, -len * 0.62); j.add(n); }
+      parent = j; base = new V3(0, 0, -len);
+    }
+  }
+  // the thumb comes off the side of the palm and folds across the front of the fingers
+  const t0 = new THREE.Group(); t0.position.set(side * -0.03, -0.01, -0.022); g.add(t0);
+  t0.rotation.set(-0.45 - thumbCurl * 0.45, -side * (0.1 + thumbCurl * 0.6), 0);
+  const tb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0125, 0.03, 3, 8), skinMat); tb.rotation.x = Math.PI / 2; tb.position.z = -0.018; t0.add(tb);
+  let tp = t0, tz = -0.036;
+  for (let s = 0; s < 2; s++) {
+    const j = new THREE.Group(); j.position.set(0, 0, tz); tp.add(j); j.rotation.y = -side * thumbCurl * 0.45; j.rotation.x = -thumbCurl * 0.4;
+    const len = [0.022, 0.018][s];
+    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105 - s * 0.001, len, 3, 8), skinMat); seg.rotation.x = Math.PI / 2; seg.position.z = -len / 2; j.add(seg);
+    if (s === 1) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), nailMat); n.scale.set(1, 0.35, 1.3); n.position.set(0, 0.008, -len * 0.6); j.add(n); }
+    tp = j; tz = -len;
+  }
+  // wrist, forearm and sleeve, pointing back along +z (aimed at the elbow by placeHand)
+  const fa = new THREE.Group(); g.add(fa);
+  if (forearm) {
+    fa.add(limb(new V3(0, 0, 0.005), new V3(0, -0.004, 0.36), 0.025, 0.037, skinMat, 14));
+    const wb = limb(new V3(0, 0, 0.01), new V3(0, 0, 0.045), 0.031, 0.03, bandMat, 14); fa.add(wb);
+    sleeveMat = sleeveMat || new THREE.MeshStandardMaterial({ map: A.img.tex_red || null, color: A.img.tex_red ? '#ffffff' : '#9a2a1a', roughness: 0.95 });
+    const sl = limb(new V3(0, -0.002, 0.15), new V3(0, -0.006, 0.5), 0.046, 0.052, sleeveMat, 14); fa.add(sl);
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.007, 6, 18), bandMat); cuff.position.set(0, -0.002, 0.15); fa.add(cuff);
+  }
+  return { g, fa };
+}
+// put a hand round a grip: the handle runs along `axis` through the fist, the fingers wrap the way `fingers` points,
+// and the forearm swings to point back at `elbow`
+const _m4 = new THREE.Matrix4();
+function placeHand(h, grip, axis, fingers, elbow) {
+  const X = axis.clone().normalize();
+  const Z = fingers.clone().multiplyScalar(-1); Z.addScaledVector(X, -Z.dot(X)).normalize();
+  const Y = new V3().crossVectors(Z, X).normalize();
+  _m4.makeBasis(X, Y, Z); h.g.quaternion.setFromRotationMatrix(_m4);
+  h.g.position.copy(grip).sub(GRIP.clone().applyQuaternion(h.g.quaternion));
+  if (elbow) {
+    const local = elbow.clone().sub(h.g.position).applyQuaternion(h.g.quaternion.clone().invert()).normalize();
+    h.fa.quaternion.setFromUnitVectors(FWD, local);
+  }
+  return h;
+}
+// a braided cord through a few points, rebuilt each frame as it swings
+function cordMesh(mat) { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); m.frustumCulled = false; return m; }
+function setCord(m, pts, r = 0.0045) {
+  m.geometry.dispose();
+  m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 5, false);
+}
 function buildViewmodel() {
-  if (vm) vmScene.remove(vm.root);
+  if (vm) { vmScene.remove(vm.root); vm.root.traverse((o) => o.geometry && o.geometry.dispose()); }
   const s = P.slots[P.cur]; if (!s) return;
   const id = s.id, pap = s.pap;
   const root = new THREE.Group(), arm = new THREE.Group();
   root.add(arm); vmScene.add(root);
   vm = { root, arm, id };
-  // right forearm and hand, with a woven wristband
-  const hand = new V3(0.2, -0.18, -0.62);
-  const elbow = new V3(0.42, -0.62, -0.34);
-  arm.add(limb(elbow, hand, 0.034, 0.025, skinMat));
-  arm.add(limb(elbow.clone().lerp(hand, 0.66), elbow.clone().lerp(hand, 0.8), 0.033, 0.03, bandMat));
-  const fist = new THREE.Group(); fist.position.copy(hand); arm.add(fist);
-  const palm = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, 0.06), skinMat); palm.rotation.set(0.3, 0.2, 0.2); fist.add(palm);
-  for (let k = 0; k < 4; k++) { const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.009, 0.022, 3, 6), skinMat); f.position.set(-0.018 + k * 0.012, 0.024, -0.02); f.rotation.x = 1.2; fist.add(f); } // fingers curled over the cords
-  vm.hand = hand;
-  const cordCol = pap ? '#7fe6cf' : id === 'illapa' ? '#9ad8ff' : id === 'triple' ? '#b83a22' : '#e3cfa0';
-  const cordMat = new THREE.MeshStandardMaterial({ color: cordCol, roughness: 0.9, emissive: pap || id === 'illapa' ? cordCol : '#000', emissiveIntensity: pap || id === 'illapa' ? 0.8 : 0 });
+  const glowCol = pap ? '#7fe6cf' : '#9ad8ff';
   if (id === 'sling' || id === 'triple' || id === 'illapa') {
+    // right fist holds the cord ends up by the shoulder; the left hand pinches the loaded pouch out in front
+    const R = new V3(0.165, -0.15, -0.46), L = new V3(-0.02, -0.19, -0.56);
+    const rh = placeHand(makeHand(1, 1.05, 0.75), R, new V3(0.08, -1, 0.1), new V3(-0.35, 0, -1), new V3(0.4, -0.55, 0.05));
+    const lh = placeHand(makeHand(-1, 0.8, 0.7), L, new V3(-0.05, 1, 0.05), new V3(0.45, 0, -1), new V3(-0.35, -0.6, -0.05));
+    arm.add(rh.g, lh.g);
+    vm.rh = rh; vm.lh = lh; vm.R = R; vm.L = L; vm.lhHome = lh.g.position.clone();
+    const cordCol = pap ? '#7fe6cf' : id === 'illapa' ? '#9ad8ff' : id === 'triple' ? '#c8452a' : '#e3cfa0';
+    const glowing = pap || id === 'illapa';
+    const cordMat = new THREE.MeshStandardMaterial({ color: cordCol, roughness: 0.85, emissive: glowing ? cordCol : '#000', emissiveIntensity: glowing ? 0.7 : 0, map: canvasTex(16, 64, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 3; for (let y = -16; y < h; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + 8); c.stroke(); } }) });
     const n = id === 'triple' ? 3 : 1;
     vm.cords = [];
     for (let k = 0; k < n; k++) {
-      const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 5), cordMat), c2 = c1.clone();
-      const pouch = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), new THREE.MeshStandardMaterial({ color: pap ? '#e9c27a' : '#a8743c', roughness: 0.9 }));
-      pouch.scale.set(1.2, 0.7, 1);
-      const stone = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), id === 'illapa' ? new THREE.MeshBasicMaterial({ color: '#d8f6ff' }) : new THREE.MeshStandardMaterial({ color: '#6f6a60', roughness: 0.6 }));
-      pouch.add(stone); stone.position.y = 0.02;
+      const c1 = cordMesh(cordMat), c2 = cordMesh(cordMat);
+      const pouch = new THREE.Group();
+      const cradle = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10, 0, TAU, Math.PI * 0.35, Math.PI * 0.65), new THREE.MeshStandardMaterial({ map: A.img.tex_birds || null, color: pap ? '#f0d08a' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide }));
+      cradle.scale.set(1.25, 0.8, 1); pouch.add(cradle);
+      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.03, 1), id === 'illapa' ? new THREE.MeshBasicMaterial({ color: '#d8f6ff' }) : new THREE.MeshStandardMaterial({ color: pap ? '#3fbfa6' : '#6f6a60', roughness: 0.55, emissive: pap ? '#1a6a5a' : '#000' }));
+      stone.position.y = 0.006; pouch.add(stone);
       arm.add(c1, c2, pouch);
       vm.cords.push({ c1, c2, pouch, stone, off: k });
     }
-    if (id === 'illapa') { const l = new THREE.PointLight('#9ad8ff', 1.5, 1.2); arm.add(l); vm.glow = l; }
+    if (id === 'illapa' || pap) { const l = new THREE.PointLight(glowCol, 0.3, 0.5, 2); l.position.copy(L); arm.add(l); vm.glow = l; }
   } else if (id === 'blowgun') {
-    const tube = limb(new V3(0.08, -0.13, -0.05), new V3(0.03, -0.07, -1.45), 0.026, 0.02, new THREE.MeshStandardMaterial({ color: pap ? '#2a3a3a' : '#6b4a2a', roughness: 0.7 }));
+    // a long cane tube raised to the mouth, held in both hands
+    const A0 = new V3(0.09, -0.14, -0.1), A1 = new V3(0.02, -0.05, -1.75), dir = A1.clone().sub(A0).normalize();
+    const caneTex = canvasTex(32, 256, (c, w, h) => { c.fillStyle = pap ? '#24343a' : '#7a5530'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.15})`; c.fillRect(0, y, w, 1); } c.fillStyle = 'rgba(0,0,0,.4)'; for (let y = 40; y < h; y += 64) c.fillRect(0, y, w, 4); });
+    const tube = limb(A0, A1, 0.024, 0.019, new THREE.MeshStandardMaterial({ map: caneTex, roughness: 0.55 }), 14);
     arm.add(tube);
-    for (const t of [0.2, 0.45, 0.7]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 14), cordMat); b.position.set(0.08 - 0.05 * t, -0.13 + 0.06 * t, -0.05 - 1.4 * t); b.lookAt(0.03, -0.07, -1.45); arm.add(b); }
-    arm.add(limb(new V3(-0.25, -0.5, -0.2), new V3(0.04, -0.1, -0.55), 0.05, 0.042, skinMat)); // left hand on the tube
+    const bindMat = new THREE.MeshStandardMaterial({ map: bandMat.map, roughness: 0.9, emissive: pap ? '#1f8a76' : '#000', emissiveIntensity: pap ? 0.6 : 0 });
+    for (const t of [0.04, 0.3, 0.55, 0.8, 0.97]) { const p = A0.clone().lerp(A1, t), b = limb(p.clone().addScaledVector(dir, -0.018), p.clone().addScaledVector(dir, 0.018), 0.027 - t * 0.004, 0.027 - t * 0.004, bindMat, 12); arm.add(b); }
+    const mouth = limb(A0.clone().addScaledVector(dir, -0.05), A0, 0.03, 0.026, new THREE.MeshStandardMaterial({ color: '#2a1a10', roughness: 0.6 }), 12); arm.add(mouth);
+    const rh = placeHand(makeHand(1, 1.0, 0.8), A0.clone().lerp(A1, 0.2), dir, new V3(-1, 0.55, 0), new V3(0.38, -0.55, 0.1));
+    const lh = placeHand(makeHand(-1, 0.95, 0.75), A0.clone().lerp(A1, 0.5), dir, new V3(1, 0.5, 0), new V3(-0.42, -0.5, -0.45));
+    arm.add(rh.g, lh.g);
+    const dart = new THREE.Group(); // the next dart, seen sliding in on reload
+    dart.add(limb(new V3(0, 0, 0), new V3(0, 0, -0.25), 0.004, 0.004, new THREE.MeshStandardMaterial({ color: '#d8c08a' }), 5)); vm.blowDart = dart; dart.visible = false; arm.add(dart);
+    vm.A0 = A0; vm.dir = dir;
   } else if (id === 'atlatl') {
-    const board = limb(new V3(0.22, -0.22, -0.38), new V3(0.17, -0.12, -0.95), 0.02, 0.016, new THREE.MeshStandardMaterial({ color: pap ? '#3a2a1a' : '#7a5230', roughness: 0.7 }));
-    arm.add(board);
+    // right hand raised by the shoulder, gripping the spear-thrower with the dart laid along it;
+    // the left hand reaches out ahead, pointing at the target the way throwers aim
+    const H = new V3(0.2, -0.16, -0.44), hook = new V3(0.24, -0.17, 0.1);
+    const boardDir = hook.clone().sub(H).normalize();
+    const boardTex = canvasTex(32, 256, (c, w, h) => { c.fillStyle = pap ? '#3a2a1a' : '#8a5c32'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(40,20,5,${Math.random() * 0.25})`; c.fillRect(Math.random() * w, y, 4, 3); } c.fillStyle = pap ? '#7fe6cf' : '#e0b45a'; for (let y = 30; y < h; y += 50) { c.fillRect(4, y, w - 8, 6); } });
+    const board = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.014, H.distanceTo(hook) + 0.08), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.6 }));
+    board.position.copy(H).lerp(hook, 0.5); board.lookAt(hook); arm.add(board);
+    const hk = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.04, 6), new THREE.MeshStandardMaterial({ color: '#d9c7a4' })); hk.position.copy(hook).add(new V3(0, 0.02, 0)); arm.add(hk);
+    const rh = placeHand(makeHand(1, 1.0, 0.7), H, boardDir.clone().negate(), new V3(-1, 0.4, 0), new V3(0.45, -0.5, 0.1));
+    const lh = placeHand(makeHand(-1, 0.25, 0.1), new V3(-0.2, -0.2, -0.72), new V3(0, -0.2, 1), new V3(0.3, 0.15, -1), new V3(-0.42, -0.55, -0.3));
+    arm.add(rh.g, lh.g);
     const dart = new THREE.Group();
-    dart.add(limb(new V3(0, 0, 0), new V3(0, 0, -1.5), 0.01, 0.01, new THREE.MeshStandardMaterial({ color: '#c8a46a' })));
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 6), new THREE.MeshStandardMaterial({ color: pap ? '#7fe6cf' : '#111', metalness: 0.4, roughness: 0.15, emissive: pap ? '#2a8a7a' : '#000' }));
-    tip.rotation.x = -Math.PI / 2; tip.position.z = -1.55; dart.add(tip);
-    for (const a of [0, 2.1, 4.2]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.05, 0.14), new THREE.MeshStandardMaterial({ color: '#2f6a4a', side: THREE.DoubleSide })); f.position.set(Math.cos(a) * 0.02, Math.sin(a) * 0.02, -0.1); f.rotation.set(-Math.PI / 2, 0, a); dart.add(f); }
-    dart.position.set(0.2, -0.18, -0.3); dart.rotation.x = 0.06;
-    arm.add(dart); vm.dart = dart;
+    const shaftTex = canvasTex(16, 256, (c, w, h) => { c.fillStyle = '#c8a46a'; c.fillRect(0, 0, w, h); c.fillStyle = '#7a2a16'; for (let y = 10; y < 60; y += 12) c.fillRect(0, y, w, 4); });
+    dart.add(limb(new V3(0, 0, 0), new V3(0, 0, -1.55), 0.008, 0.008, new THREE.MeshStandardMaterial({ map: shaftTex }), 6));
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.13, 6), new THREE.MeshStandardMaterial({ color: pap ? '#7fe6cf' : '#0d0d12', metalness: 0.4, roughness: 0.12, emissive: pap ? '#2a8a7a' : '#000' }));
+    tip.rotation.x = -Math.PI / 2; tip.position.z = -1.6; dart.add(tip);
+    for (const a of [0, 2.1, 4.2]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.15), new THREE.MeshStandardMaterial({ color: '#2f6a4a', side: THREE.DoubleSide })); f.position.set(Math.cos(a) * 0.018, Math.sin(a) * 0.018, -0.09); f.rotation.set(-Math.PI / 2, 0, a); dart.add(f); }
+    dart.position.copy(hook).add(new V3(0, 0.018, 0)); dart.lookAt(new V3(0.05, -0.09, -1.6)); dart.rotateY(Math.PI);
+    arm.add(dart); vm.dart = dart; vm.lh = lh;
   }
-  // the macana: an obsidian-edged club, swung with the left hand
+  // the macana: an obsidian-edged club, swung with the right hand
   const mac = new THREE.Group();
-  mac.add(limb(new V3(0, 0, 0), new V3(0, 0.75, 0), 0.025, 0.035, new THREE.MeshStandardMaterial({ color: '#4a2e1a', roughness: 0.7 })));
-  for (let k = 0; k < 5; k++) for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.08, 0.008), new THREE.MeshStandardMaterial({ color: '#0d0d12', roughness: 0.1, metalness: 0.3 })); b.position.set(sd * 0.045, 0.35 + k * 0.08, 0); b.rotation.z = sd * 0.3; mac.add(b); }
-  mac.add(limb(new V3(-0.15, -0.35, 0.1), new V3(0, 0.02, 0), 0.05, 0.045, skinMat));
+  mac.add(limb(new V3(0, -0.08, 0), new V3(0, 0.75, 0), 0.022, 0.034, new THREE.MeshStandardMaterial({ color: '#4a2e1a', roughness: 0.7 }), 10));
+  const obs = new THREE.MeshStandardMaterial({ color: '#0d0d12', roughness: 0.08, metalness: 0.4 });
+  for (let k = 0; k < 6; k++) for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.008), obs); b.position.set(sd * 0.045, 0.32 + k * 0.075, 0); b.rotation.z = sd * 0.3; mac.add(b); }
+  const mh = placeHand(makeHand(1, 1.05, 0.8), new V3(0, 0, 0), new V3(0, -1, 0), new V3(-1, 0, -0.2), new V3(0.15, -0.45, 0.25)); mac.add(mh.g);
   mac.visible = false; root.add(mac); vm.mac = mac;
   // the cup you drink from at a shrine: a painted cylinder vessel, held in both hands
   const cup = new THREE.Group();
   const cupTex = canvasTex(128, 64, (c, W, H) => { c.fillStyle = '#c98a4a'; c.fillRect(0, 0, W, H); c.fillStyle = '#7a2a16'; c.fillRect(0, 6, W, 8); c.fillRect(0, H - 14, W, 8); c.fillStyle = '#2a1a10'; for (let x = 6; x < W; x += 22) { c.beginPath(); c.arc(x, H / 2, 6, 0, TAU); c.fill(); } });
   cup.add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.17, 18, 1, true), new THREE.MeshStandardMaterial({ map: cupTex, roughness: 0.6, side: THREE.DoubleSide })));
   const drink = new THREE.Mesh(new THREE.CircleGeometry(0.07, 16).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#3a1a0c', roughness: 0.3 })); drink.position.y = 0.06; cup.add(drink);
-  for (const sx of [-1, 1]) { const hnd = new THREE.Mesh(new THREE.SphereGeometry(0.04, 10, 8), skinMat); hnd.scale.set(0.8, 1.2, 1); hnd.position.set(sx * 0.08, -0.02, 0.01); cup.add(hnd); }
+  for (const sx of [-1, 1]) { const h = placeHand(makeHand(-sx, 0.55, 0.4), new V3(sx * 0.072, -0.01, 0.02), new V3(0, -1, 0), new V3(-sx, 0, -1), new V3(sx * 0.3, -0.4, 0.3)); cup.add(h.g); }
   cup.visible = false; root.add(cup); vm.cup = cup;
-  vm.base = new V3(0, 0, 0);
 }
+const _pp = new V3();
 function updateViewmodel(dt, moving) {
   if (!vm) return;
   const s = P.slots[P.cur], w = weaponStats(s);
-  P.bob += dt * (moving ? (keys.has('ShiftLeft') ? 13 : 9) : 1.5);
+  const sprinting = moving && keys.has('ShiftLeft') && P.onGround;
+  P.bob += dt * (moving ? (sprinting ? 13 : 9) : 1.5);
   P.bobAmp += ((moving ? 1 : 0.15) - P.bobAmp) * Math.min(1, dt * 6);
+  P.sprintK = (P.sprintK || 0) + ((sprinting && P.reloadT <= 0 ? 1 : 0) - (P.sprintK || 0)) * Math.min(1, dt * 8);
   const bx = Math.sin(P.bob) * 0.012 * P.bobAmp, by = -Math.abs(Math.cos(P.bob)) * 0.014 * P.bobAmp;
   const aimOff = P.aim;
   P.kick = Math.max(0, P.kick - dt * 6);
+  // weapon sway: the hands lag a little behind the turn of the head
+  P.swayX = ((P.swayX || 0) + ((P.lookDX || 0) * -0.0009 - (P.swayX || 0)) * Math.min(1, dt * 10));
+  P.swayY = ((P.swayY || 0) + ((P.lookDY || 0) * -0.0009 - (P.swayY || 0)) * Math.min(1, dt * 10));
+  P.lookDX = 0; P.lookDY = 0;
   const reloadDip = P.reloadT > 0 ? Math.sin(Math.PI * clamp(1 - P.reloadT / P.reloadDur, 0, 1)) : 0;
   // drinking at a shrine: the weapon drops away and a cup comes up to your mouth
   const dk = P.drinkT > 0 ? Math.sin(Math.PI * clamp(1 - P.drinkT / 1.6, 0, 1)) : 0;
   vm.cup.visible = dk > 0.02; vm.arm.visible = dk < 0.3 && P.meleeT <= 0;
-  if (vm.cup.visible) { vm.cup.position.set(0.05, -0.45 + dk * 0.32, -0.38); vm.cup.rotation.set(-dk * 1.1, 0, 0.15); }
+  if (vm.cup.visible) { vm.cup.position.set(0.0, -0.42 + dk * 0.3, -0.36); vm.cup.rotation.set(-dk * 1.1, 0, 0.1); }
   const swapDip = P.swapT > 0 ? P.swapT / 0.4 : 0;
-  vm.root.position.set(bx - aimOff * 0.12, by - reloadDip * 0.35 - swapDip * 0.5 - aimOff * 0.02, P.kick * 0.08);
-  vm.root.rotation.set(P.kick * 0.25 + reloadDip * 0.6, aimOff * 0.08, -reloadDip * 0.3);
-  // sling whirl: the pouch swings round above the hand as it fires
+  const sk = P.sprintK;
+  vm.root.position.set(bx * (1 + sk) - aimOff * 0.1 + clamp(P.swayX, -0.04, 0.04) + sk * 0.04, by * (1 + sk) - reloadDip * 0.3 - swapDip * 0.5 - aimOff * 0.02 + clamp(P.swayY, -0.03, 0.03) - sk * 0.05, P.kick * 0.08);
+  vm.root.rotation.set(P.kick * 0.22 + reloadDip * 0.5 - sk * 0.25, aimOff * 0.08 + sk * 0.5, -reloadDip * 0.3 + sk * 0.2);
   const since = w.rate - P.fireT;
   if (vm.cords) {
+    // sling: the left hand lets the pouch go, it whirls once round the right fist and flies, then the hand reloads it
+    const firing = P.fireT > 0 && since < 0.3;
+    const reloading = P.reloadT > 0;
+    const lk = firing ? Math.sin(Math.min(1, since / 0.3) * Math.PI) : reloading ? reloadDip : 0;
+    vm.lh.g.position.copy(vm.lhHome).add(_pp.set(-0.05 * lk, -0.18 * lk, 0.05 * lk));
+    const hand = vm.R, rel = vm.L.clone().add(_pp.set(-0.05 * lk, -0.18 * lk, 0.05 * lk));
     for (const c of vm.cords) {
-      const h = vm.hand;
       let pp;
-      if (P.fireT > 0 && since < 0.22) { const a = (since / 0.22) * TAU * 1.25 + c.off * 0.5; pp = new V3(h.x + Math.cos(a) * 0.08, h.y + 0.18 + Math.sin(a) * 0.18, h.z - 0.12 + Math.sin(a) * 0.12); }
-      else { const sw = Math.sin(G.time * 2 + c.off) * 0.02; pp = new V3(h.x - 0.03 + sw + c.off * 0.035, h.y - 0.16, h.z + 0.03); }
+      if (firing) { const a = (since / 0.3) * TAU * 1.3 + c.off * 0.5 - Math.PI / 2; pp = new V3(hand.x - 0.02 + Math.cos(a) * 0.1, hand.y + 0.16 + Math.sin(a) * 0.2, hand.z - 0.1 + Math.sin(a) * 0.12); }
+      else { const sw = Math.sin(G.time * 2 + c.off) * 0.006; pp = rel.clone().add(new V3((c.off - (vm.cords.length - 1) / 2) * 0.05 + sw, 0.012, 0)); }
       c.pouch.position.copy(pp);
-      c.stone.visible = s.mag > 0 && !(P.fireT > 0 && since > 0.12 && since < 0.3);
-      const a1 = h.clone().add(new V3(0.015, 0, 0)), a2 = h.clone().add(new V3(-0.015, 0, 0));
-      orient(c.c1, a1, pp.clone().add(new V3(0.03, 0, 0))); orient(c.c2, a2, pp.clone().add(new V3(-0.03, 0, 0)));
+      c.pouch.lookAt(hand);
+      c.stone.visible = s.mag > 0 && !(firing && since > 0.16);
+      const top1 = hand.clone().add(new V3(-0.004, 0.012, 0)), top2 = hand.clone().add(new V3(0.004, -0.012, 0));
+      const sag = firing ? 0 : 0.035;
+      const m1 = top1.clone().lerp(pp, 0.5).add(new V3(0, -sag, 0.004)), m2 = top2.clone().lerp(pp, 0.5).add(new V3(0, -sag - 0.006, -0.004));
+      setCord(c.c1, [top1, m1, pp.clone().add(new V3(0.035, 0, 0.01))]);
+      setCord(c.c2, [top2, m2, pp.clone().add(new V3(-0.035, 0, -0.01))]);
     }
-    if (vm.glow) vm.glow.intensity = 1.2 + Math.random() * 0.8;
+    if (vm.glow) { vm.glow.position.copy(vm.cords[0].pouch.position); vm.glow.intensity = 0.22 + Math.random() * 0.15; }
   }
-  if (vm.dart) { vm.dart.visible = s.mag > 0 && !(P.fireT > 0 && since < 0.35); vm.arm.rotation.x = P.fireT > 0 && since < 0.25 ? -Math.sin((since / 0.25) * Math.PI) * 0.5 : 0; }
+  if (vm.dart) { // atlatl: the arm snaps forward over the shoulder and the dart leaves
+    vm.dart.visible = s.mag > 0 && !(P.fireT > 0 && since < 0.4);
+    const t = P.fireT > 0 && since < 0.3 ? Math.sin((since / 0.3) * Math.PI) : 0;
+    vm.arm.rotation.x = -t * 0.55; vm.arm.position.z = -t * 0.08;
+  }
+  if (vm.blowDart) { // blowgun: the cheeks puff, the tube kicks a touch; on reload a dart is pushed into the mouthpiece
+    vm.arm.position.z = P.fireT > 0 && since < 0.08 ? 0.015 : 0;
+    vm.blowDart.visible = P.reloadT > 0;
+    if (vm.blowDart.visible) { const k = clamp(1 - P.reloadT / P.reloadDur, 0, 1); vm.blowDart.position.copy(vm.A0).addScaledVector(vm.dir, -0.3 + k * 0.3).add(new V3(0, 0.05 * (1 - k), 0)); vm.blowDart.lookAt(vm.blowDart.position.clone().add(vm.dir)); vm.blowDart.rotateY(Math.PI); }
+  }
   // macana swing
   if (P.meleeT > 0) {
     const k = 1 - P.meleeT / 0.55;
     vm.mac.visible = k < 0.8;
-    vm.mac.position.set(0.3 - k * 0.7, -0.1 + Math.sin(k * Math.PI) * 0.1, -0.5);
-    vm.mac.rotation.set(-0.6, 0, -0.4 + k * 2.4);
+    vm.mac.position.set(0.32 - k * 0.7, -0.22 + Math.sin(k * Math.PI) * 0.12, -0.5);
+    vm.mac.rotation.set(-0.5, 0, -0.5 + k * 2.4);
     vm.arm.visible = false;
   } else vm.mac.visible = false;
   // light the hands like the room around them
-  let lum = 0.12;
+  let lum = 0.14;
   for (const l of M.lights) { const d = l.position.distanceTo(camera.position); lum += (l.intensity / 9) * 1.4 / (1 + d * d * 0.12); }
   if (M.visAt(P.pos.x, P.pos.z) === -1) lum += 0.45;
-  lum = clamp(lum, 0.12, 1.6);
+  lum = clamp(lum, 0.16, 1.6);
   vmHemi.intensity = 0.9 * lum; vmKey.intensity = 1.2 * lum;
 }
 
@@ -1084,7 +1241,7 @@ function melee() {
       const dist = d.length() - z.r;
       if (dist < bd && d.normalize().dot(f) > 0.55) { bd = dist; best = z; }
     }
-    if (best) { sfx.clay(false, 0); burst(best.pos.clone().setY(best.h * 0.6), 10, best.color, 3, 1, 1.5); hitmark(false); damageZombie(best, 160, false, f, 'melee'); }
+    if (best) { sfx.clay(false, 0); burst(best.pos.clone().setY(best.h * 0.6), 10, best.color, 3, 1, 1.5); hitmark(false); damageZombie(best, best.kind === 'walker' || best.kind === 'dog' ? Math.max(250, G.zhp * 0.5) : 250, false, f, 'melee'); }
   }, 150);
 }
 
@@ -1302,7 +1459,8 @@ function updatePlayer(dt) {
   if (moving && P.onGround) { P.stepT -= dt * (sprint ? 1.5 : 1); if (P.stepT < 0) { P.stepT = 0.42; sfx.step(); } }
   // health comes back if you stay clear
   P.hurtT += dt;
-  if (P.hurtT > 3 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 60 * (P.maxHp / 100) * dt);
+  // like CoD: 3.5 s without a hit and it fills back up quickly (full in about 1.5 s)
+  if (P.hurtT > 3.5 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 70 * (P.maxHp / 100) * dt);
   if (P.hp < P.maxHp * 0.5 && Math.floor(G.time * 1.2) !== Math.floor((G.time - dt) * 1.2)) sfx.heart();
   // aim, fire, reload, timers
   P.aim += ((mouse.right ? 1 : 0) - P.aim) * Math.min(1, dt * 12);
@@ -1681,7 +1839,11 @@ function updateHud(dt) {
   const spread = (s ? weaponStats(s).spread : 0.01) * 600 * (1 - P.aim * 0.7) + (P.vel.lengthSq() > 4 ? 5 : 0) + P.kick * 8;
   $('#cross').style.setProperty('--sp', (4 + spread).toFixed(1) + 'px');
   $('#cross').style.opacity = P.aim > 0.6 ? 0.35 : 1;
-  $('#vignette').style.opacity = clamp((P.maxHp - P.hp) / (P.maxHp * 0.7), 0, 0.95);
+  { // blood at the edges that thickens as you get hurt, flares on each hit and pulses when you're close to dying
+    const lost = clamp((P.maxHp - P.hp) / (P.maxHp * 0.75), 0, 1), hit = clamp(1 - P.hurtT / 0.35, 0, 1);
+    const pulse = P.hp < P.maxHp * 0.4 ? 0.12 * (0.5 + 0.5 * Math.sin(G.time * 7.5)) : 0;
+    $('#vignette').style.opacity = clamp(lost * 0.85 + hit * 0.35 + pulse, 0, 1);
+  }
   $('#grab').style.opacity = P.grabT > 0 ? 1 : 0;
   if (hitT > 0) { hitT -= dt; if (hitT <= 0) $('#hitmark').style.opacity = 0; }
   flashV = Math.max(0, flashV - dt * 2.5); $('#flash').style.opacity = flashV;
@@ -1698,7 +1860,7 @@ function resetGame() {
   for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
   for (const d of drops) { scene.remove(d.s); scene.remove(d.pl); } drops.length = 0;
   for (const d of M.doors) { d.open = false; d.t = 0; d.mesh.visible = true; d.mesh.position.y = 1.25; M.doorOpen[d.id] = false; }
-  M.zoneOpen = [false, true, false, false, false, false, false];
+  M.zoneOpen = [false, true, false, false, false, false, false, false];
   for (const w of M.windows) { w.n = w.max; w.user = null; w.blocks.forEach((b, k) => { b.visible = true; b.position.copy(w.home[k]); b.rotation.x = 0; }); }
   Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: 3, powers: {}, boxUses: 0, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
   Object.assign(P, { hp: 100, maxHp: 100, hurtT: 9, slots: [], cur: 0, fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, aim: 0, pitch: 0, yaw: M.start.yaw, perks: [], drinkT: 0, grabT: 0, grabber: null, invT: 0 });
@@ -1708,7 +1870,10 @@ function resetGame() {
   Object.assign(G, { won: false, wonSaved: false, tanksLeft: 0, questText: null });
   for (const b of M.bowls) b.pl && (b.pl.intensity = b.base);
   P.pos.set(M.start.x, 0, M.start.z); P.vel.set(0, 0, 0); P.lastGood = null;
-  if (box.show) closeBox(); box.state = 'idle';
+  if (box.show) closeBox();
+  Object.assign(box, { state: 'idle', uses: 0, moveAt: 4 + Math.floor(Math.random() * 4), leave: false });
+  box.llama.visible = false; box.g.position.y = 0; placeBox(0);
+  G.seenBox = false; G.seenLanzon = false;
   lanzon.busy = 0;
   giveWeapon('sling');
   flowDirty = true;
@@ -1841,6 +2006,7 @@ addEventListener('mousemove', (e) => {
   }
   const k = 0.0022 * P.sens * (1 - P.aim * 0.4);
   P.yaw -= e.movementX * k; P.pitch -= e.movementY * k;
+  P.lookDX = (P.lookDX || 0) + e.movementX; P.lookDY = (P.lookDY || 0) - e.movementY;
   P.pitch = clamp(P.pitch, -1.5, 1.5);
 });
 document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas && G.state === 'play') pause(); });
@@ -1906,5 +2072,5 @@ $('#btnPlay').onclick = () => {
   $('#loading').classList.add('hidden');
   G.state = 'title';
   requestAnimationFrame(loop);
-  window.__z = { G, P, M, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls };
+  window.__z = { G, P, M, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel };
 })();

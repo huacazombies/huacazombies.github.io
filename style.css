@@ -1,4 +1,4 @@
-* { box-sizing: border-box; }
+﻿* { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #07080c; color: #f0e2c8; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .hidden { display: none !important; }
@@ -48,7 +48,7 @@ input[type=range] { vertical-align: middle; accent-color: #c8372a; }
   background: linear-gradient(45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, #fff 45%, #fff 55%, transparent 55%);
   -webkit-mask: radial-gradient(circle, transparent 5px, #000 6px); mask: radial-gradient(circle, transparent 5px, #000 6px); }
 #hitmark.head { background: linear-gradient(45deg, transparent 43%, #ff5a3c 43%, #ff5a3c 57%, transparent 57%), linear-gradient(-45deg, transparent 43%, #ff5a3c 43%, #ff5a3c 57%, transparent 57%); }
-#vignette { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(120,10,0,.85)); transition: opacity .2s; }
+#vignette { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 38%, rgba(110,8,0,.55) 62%, rgba(70,0,0,.95)); }
 #flash { position: absolute; inset: 0; background: #fff3d6; opacity: 0; }
 #round { position: absolute; left: 22px; bottom: 96px; width: 260px; height: 120px; }
 #roundNum { position: absolute; left: 6px; top: -36px; font-size: 34px; font-weight: 900; color: #c8372a; text-shadow: 0 2px 0 #2a0800, 0 0 12px rgba(200,55,42,.5); letter-spacing: 2px; }

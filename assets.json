@@ -495,6 +495,188 @@
     512,
     512
    ]
+  },
+  "p_staff": {
+   "source": "chavin-painted-textile-staff-bearer",
+   "title": "Chavín painted textile with a staff-bearing deity",
+   "culture": "Chavín style (as exhibited and published, 1973–1979)",
+   "date": "Radiocarbon date of sampled textile material",
+   "accession": "PC 2025.10",
+   "url": "https://precolumbian.com/collection/chavin-painted-textile-staff-bearer.html",
+   "file": "photo-01.jpg",
+   "px": [
+    640,
+    590
+   ]
+  },
+  "p_fanged": {
+   "source": "chavin-painted-textile-broad-fanged-panel",
+   "title": "Broad painted textile panel with frontal fanged face and circular medallions",
+   "culture": "Chavín style",
+   "date": "Radiocarbon date of sampled textile material",
+   "accession": "PC 2024.850",
+   "url": "https://precolumbian.com/collection/chavin-painted-textile-broad-fanged-panel.html",
+   "file": "chavin-painted-textile-broad-fanged-panel-front.jpg",
+   "px": [
+    640,
+    320
+   ]
+  },
+  "p_face": {
+   "source": "chavin-painted-textile-upright-fanged-face",
+   "title": "Painted textile fragment with upright fanged supernatural face",
+   "culture": "Chavín style",
+   "date": "Radiocarbon date of sampled textile material",
+   "accession": "PC 2025.851",
+   "url": "https://precolumbian.com/collection/chavin-painted-textile-upright-fanged-face.html",
+   "file": "chavin-painted-textile-upright-fanged-face-front.jpg",
+   "px": [
+    483,
+    640
+   ]
+  },
+  "p_eyes": {
+   "source": "chavin-painted-cotton-textile-geometric-eyes",
+   "title": "Painted cotton textile fragment with circular eye motifs",
+   "culture": "Chavín",
+   "date": "Chavín; the sampled cotton dates to 756–411 BCE",
+   "accession": "PC 2026.875",
+   "url": "https://precolumbian.com/collection/chavin-painted-cotton-textile-geometric-eyes.html",
+   "file": "photo-01.jpg",
+   "px": [
+    464,
+    640
+   ]
+  },
+  "p_curls": {
+   "source": "chavin-painted-textile-interlocked-curls",
+   "title": "Painted textile fragment with interlocked curls and rayed eye",
+   "culture": "Chavín style (stylistic attribution)",
+   "date": "Early Horizon, Chavín style",
+   "accession": "PC 2025.852",
+   "url": "https://precolumbian.com/collection/chavin-painted-textile-interlocked-curls.html",
+   "file": "chavin-painted-textile-interlocked-curls-front.jpg",
+   "px": [
+    343,
+    640
+   ]
+  },
+  "p_pumas": {
+   "source": "huari-tapestry-shirt-winged-pumas",
+   "title": "Wari tapestry shirt with four winged pumas",
+   "culture": "Wari",
+   "date": "about 600–900 CE",
+   "accession": "PC 2026.13",
+   "url": "https://precolumbian.com/collection/huari-tapestry-shirt-winged-pumas.html",
+   "file": "photo-01.jpg",
+   "px": [
+    412,
+    640
+   ]
+  },
+  "p_fish": {
+   "source": "peru-tapestry-panel-fish-and-birds",
+   "title": "Chimú tapestry panel with fish and birds",
+   "culture": "Chimú",
+   "date": "Chimú",
+   "accession": "PC 2025.129",
+   "url": "https://precolumbian.com/collection/peru-tapestry-panel-fish-and-birds.html",
+   "file": "peru-tapestry-panel-fish-and-birds-front.jpg",
+   "px": [
+    640,
+    602
+   ]
+  },
+  "p_monkey": {
+   "source": "nazca-monkey-warrior-painted-textile",
+   "title": "Nazca painted textile panel with monkey warriors, trophy heads, and water discharge",
+   "culture": "Nasca",
+   "date": "Radiocarbon date of sampled cotton fiber",
+   "accession": "PC 2024.409",
+   "url": "https://precolumbian.com/collection/nazca-monkey-warrior-painted-textile.html",
+   "file": "nazca-monkey-warrior-painted-textile-front.jpg",
+   "px": [
+    640,
+    499
+   ]
+  },
+  "p_mantle": {
+   "source": "paracas-necropolis-embroidered-crimson-mantle-fragment",
+   "title": "Mantle fragment with interlocking figures on red",
+   "culture": "Wari",
+   "date": "1041–1210 CE",
+   "accession": "PC 2026.719",
+   "url": "https://precolumbian.com/collection/paracas-necropolis-embroidered-crimson-mantle-fragment.html",
+   "file": "photo-01.jpg",
+   "px": [
+    533,
+    640
+   ]
+  },
+  "p_radiant": {
+   "source": "andean-painted-cotton-textile-radiant-deity-face",
+   "title": "Chancay painted textile with a frontal face framed by painted patterns",
+   "culture": "Chancay",
+   "date": "Radiocarbon date of sampled textile",
+   "accession": "PC 2026.723",
+   "url": "https://precolumbian.com/collection/andean-painted-cotton-textile-radiant-deity-face.html",
+   "file": "photo-01.jpg",
+   "px": [
+    640,
+    368
+   ]
+  },
+  "p_deer": {
+   "source": "maya-deer-codex-plate",
+   "title": "Maya codex tripod plate painted with a deer head",
+   "culture": "Maya",
+   "date": "Late Classic, about 550–950 CE",
+   "accession": "PC 2025.76",
+   "url": "https://precolumbian.com/collection/maya-deer-codex-plate.html",
+   "file": "maya-deer-codex-plate-front.jpg",
+   "px": [
+    640,
+    633
+   ]
+  },
+  "p_bee": {
+   "source": "maya-bee-deity-plate",
+   "title": "Maya polychrome plate with a figure in an animal headdress",
+   "culture": "Maya",
+   "date": "Late Classic, about 550–950 CE",
+   "accession": "PC 2025.151",
+   "url": "https://precolumbian.com/collection/maya-bee-deity-plate.html",
+   "file": "maya-bee-deity-plate-front.jpg",
+   "px": [
+    640,
+    422
+   ]
+  },
+  "p_mask": {
+   "source": "paracas-painted-mummy-mask-oculate-being-four-serpents",
+   "title": "Painted mummy mask with the Oculate Being and four serpents",
+   "culture": "Paracas",
+   "date": "Between 65 BCE and 70 CE",
+   "accession": "PC 2026.995",
+   "url": "https://precolumbian.com/collection/paracas-painted-mummy-mask-oculate-being-four-serpents.html",
+   "file": "paracas-painted-mummy-mask-oculate-being-four-serpents-front.jpg",
+   "px": [
+    640,
+    640
+   ]
+  },
+  "p_warrior": {
+   "source": "huarmey-tapestry-warrior-fragment",
+   "title": "Chimú Huarmey tapestry fragment with a warrior",
+   "culture": "Chimú",
+   "date": "about 700–1000 CE",
+   "accession": "PC 2025.70",
+   "url": "https://precolumbian.com/collection/huarmey-tapestry-warrior-fragment.html",
+   "file": "photo-01.jpg",
+   "px": [
+    467,
+    640
+   ]
   }
  }
 }
