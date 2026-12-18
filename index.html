@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Huaca: Guardians of Chavín</title>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=15">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -38,7 +38,7 @@
   <p class="tag">Chavín de Huántar, 900 BCE. You came down into the galleries to take the offerings.<br>The offerings are waking up.<br><span style="color:#e9c27a">To get out: light the plaza's three fire bowls with the guardians' souls, then call the Fanged One and break it.</span></p>
   <button id="btnPlay" class="big">ENTER THE GALLERIES</button>
   <div class="controls keys">
-    <div><kbd>W A S D</kbd><span>move · <b>Shift</b> run · <b>Space</b> jump</span></div>
+    <div><kbd>W A S D</kbd><span>move · <b>Shift</b> run · <b>Space</b> jump · <b>C</b> crouch (slide while running)</span></div>
     <div><kbd>Mouse</kbd><span>look · <b>left click</b> fire · <b>right click</b> aim</span></div>
     <div><kbd>R</kbd><span>reload</span></div>
     <div><kbd>E</kbd><span>buy · open doors · hold to rebuild sealed doorways</span></div>
@@ -46,7 +46,7 @@
     <div><kbd>1 2</kbd><span>switch weapon (or mouse wheel)</span></div>
   </div>
   <p id="best" class="fine"></p>
-  <p class="fine">Kill guardians for <b>Spondylus shells</b>, the sacred currency of the Andes. Spend them on doors, weapons and the Offering House.</p>
+  <p class="fine">Kill guardians for <b>Spondylus shells</b>, the sacred currency of the Andes. Spend them on doors, weapons and the Shell Lord.</p>
   <p class="fine">Every guardian and offering is a real 3D scan or photo from The Precolumbian Museum's open-access collection (CC0). The map follows Chavín de Huántar in the Peruvian Andes.</p>
 </div>
 
@@ -57,7 +57,7 @@
   <div class="row"><label>Mouse sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label></div>
   <div class="row"><label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label><button id="btnQuality">GRAPHICS: HIGH</button></div>
   <p id="pauseQuest" class="fine"></p>
-  <p class="fine guide"><b>Offering House</b> (the mystery box, under the pillar of light): 950 shells for a random weapon. It moves on after a few offerings.<br>
+  <p class="fine guide"><b>The Shell Lord</b> (the mystery box: the Wari shell lord under the pillar of light): pay him 950 shells for a random weapon. He moves on after a few trades.<br>
   <b>The Lanzón</b> (through the north door of the sunken plaza): 5000 shells to awaken the weapon in your hands.<br>
   <b>Shrines</b>: drink for a blessing, up to four. Health comes back on its own a few seconds after you stop taking hits.</p>
   <div id="credits" class="fine"></div>
@@ -80,6 +80,6 @@
 
 <div id="loading" class="screen"><div class="logo small">HUACA <span>GUARDIANS OF CHAVÍN</span></div><p id="loadText">Lighting the torches…</p></div>
 
-<script type="module" src="game.js?v=26"></script>
+<script type="module" src="game.js?v=40"></script>
 </body>
 </html>

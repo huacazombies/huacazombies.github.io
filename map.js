@@ -1,9 +1,9 @@
-﻿// The map: Chavín de Huántar at night, after the real site in the Peruvian Andes.
+// The map: Chavín de Huántar at night, after the real site in the Peruvian Andes.
 //  1. Galería de las Ofrendas — the long, low stone gallery under the Old Temple where excavators found
 //     hundreds of smashed offering vessels. Side chambers hold offerings (museum scans); five sealed
 //     doorways are where the guardians break through.
-//  2. Plaza Circular Hundida — the sunken circular plaza, lined with carved slabs: a procession of
-//     jaguars above, fanged beings carrying San Pedro cactus staffs below. Guardians rise from the ground.
+//  2. Plaza Circular Hundida — the sunken circular plaza, its stone walls set with photographs of carved stone
+//     objects from the collection. Guardians rise from the ground.
 //  3. The Lanzón gallery — a narrow cruciform passage around the Lanzón, the carved granite blade-shaped
 //     idol at the heart of the temple.
 // Outside: the U-shaped Old Temple with its tenon heads, the Black-and-White Portal, the Cordillera Blanca.
@@ -114,156 +114,37 @@ function relief(g, w, h, draw, depth = 3) {
   g.drawImage(tint('rgba(60,40,28,.5)'), depth * 0.6, depth * 0.6);
 }
 
-// a Chavín face: eccentric eyes looking up, flared nostrils, fanged mouth with upturned corners, snake hair
-function chavinFace(g, cx, cy, s, snakes = true) {
-  g.lineWidth = s * 0.045;
-  g.beginPath(); g.roundRect(cx - s * 0.5, cy - s * 0.42, s, s * 0.86, s * 0.08); g.stroke();
-  for (const sx of [-1, 1]) {
-    const ex = cx + sx * s * 0.22, ey = cy - s * 0.14;
-    g.beginPath(); g.ellipse(ex, ey, s * 0.13, s * 0.11, 0, 0, TAU); g.stroke();
-    g.beginPath(); g.arc(ex, ey - s * 0.02, s * 0.075, Math.PI, 0); g.fill(); // pupil up against the lid
-    g.beginPath(); g.moveTo(cx + sx * s * 0.04, cy + s * 0.02); g.quadraticCurveTo(cx + sx * s * 0.2, cy, cx + sx * s * 0.16, cy + s * 0.1); g.arc(cx + sx * s * 0.11, cy + s * 0.1, s * 0.05, 0, Math.PI * 1.5, sx < 0); g.stroke();
-  }
-  // mouth: a long band with corners turned up
-  const my = cy + s * 0.22;
-  g.beginPath(); g.moveTo(cx - s * 0.42, my - s * 0.1); g.lineTo(cx - s * 0.36, my); g.lineTo(cx + s * 0.36, my); g.lineTo(cx + s * 0.42, my - s * 0.1); g.stroke();
-  g.beginPath(); g.moveTo(cx - s * 0.36, my + s * 0.1); g.lineTo(cx + s * 0.36, my + s * 0.1); g.stroke();
-  for (const sx of [-1, 1]) { // crossed fangs
-    g.beginPath(); g.moveTo(cx + sx * s * 0.2, my); g.lineTo(cx + sx * s * 0.13, my); g.lineTo(cx + sx * s * 0.17, my + s * 0.17); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(cx + sx * s * 0.27, my + s * 0.1); g.lineTo(cx + sx * s * 0.33, my + s * 0.1); g.lineTo(cx + sx * s * 0.3, my - s * 0.06); g.closePath(); g.fill();
-  }
-  for (let k = -2; k <= 2; k++) g.fillRect(cx + k * s * 0.05 - s * 0.015, my + s * 0.015, s * 0.03, s * 0.05);
-  if (snakes) for (let k = 0; k < 5; k++) { // snakes for hair
-    const sx = cx + (k - 2) * s * 0.2;
-    g.beginPath(); g.moveTo(sx, cy - s * 0.42);
-    g.bezierCurveTo(sx - s * 0.1, cy - s * 0.55, sx + s * 0.1, cy - s * 0.62, sx + (k - 2) * s * 0.04, cy - s * 0.72); g.stroke();
-    g.beginPath(); g.arc(sx + (k - 2) * s * 0.04, cy - s * 0.74, s * 0.035, 0, TAU); g.fill();
-  }
-}
-
-function stepFret(g, x, y, s) {
-  const u = s / 6;
-  g.fillRect(x, y + 5 * u, s, u); g.fillRect(x, y + 4 * u, u * 4, u); g.fillRect(x, y + 3 * u, u * 3, u);
-  g.fillRect(x, y + 2 * u, u * 2, u); g.fillRect(x + u * 3, y, u * 3, u); g.fillRect(x + u * 5, y, u, u * 3); g.fillRect(x + u * 4, y + u * 2, u * 2, u);
-}
-
-// a jaguar in profile, Chavín style: square head, fang, rosette spots, a tail that curls into a spiral
-function jaguar(g, x, y, s, dir, pose) {
-  g.save(); g.translate(x, y); g.scale(dir, 1);
-  g.lineWidth = s * 0.05;
-  const lift = pose * s * 0.06;
-  g.beginPath(); g.roundRect(-s * 0.75, -s * 0.28, s * 1.25, s * 0.42, s * 0.16); g.stroke(); // body
-  for (const [lx, ph] of [[-0.6, 0], [-0.35, 1], [0.2, 1], [0.42, 0]]) { // legs and claws
-    const up = ph === pose % 2 ? lift : 0;
-    g.beginPath(); g.moveTo(lx * s, s * 0.1); g.lineTo(lx * s + s * 0.03, s * 0.42 - up); g.lineTo(lx * s + s * 0.16, s * 0.42 - up); g.stroke();
-    for (let c = 0; c < 3; c++) { g.beginPath(); g.moveTo(lx * s + s * (0.06 + c * 0.05), s * 0.42 - up); g.lineTo(lx * s + s * (0.08 + c * 0.05), s * 0.5 - up); g.stroke(); }
-  }
-  g.beginPath(); g.roundRect(s * 0.42, -s * 0.55, s * 0.45, s * 0.42, s * 0.06); g.stroke(); // head
-  g.beginPath(); g.arc(s * 0.62, -s * 0.4, s * 0.07, 0, TAU); g.stroke();
-  g.beginPath(); g.arc(s * 0.62, -s * 0.42, s * 0.04, Math.PI, 0); g.fill();
-  g.beginPath(); g.moveTo(s * 0.55, -s * 0.2); g.lineTo(s * 0.87, -s * 0.2); g.lineTo(s * 0.9, -s * 0.28); g.stroke(); // mouth
-  g.beginPath(); g.moveTo(s * 0.72, -s * 0.2); g.lineTo(s * 0.78, -s * 0.2); g.lineTo(s * 0.75, -s * 0.06); g.closePath(); g.fill(); // fang
-  g.beginPath(); g.moveTo(s * 0.48, -s * 0.55); g.lineTo(s * 0.52, -s * 0.66); g.lineTo(s * 0.6, -s * 0.55); g.stroke(); // ear
-  g.beginPath(); g.moveTo(-s * 0.75, -s * 0.12); g.bezierCurveTo(-s * 1.05, -s * 0.1, -s * 1.05, -s * 0.6, -s * 0.85, -s * 0.62); // tail
-  g.arc(-s * 0.85, -s * 0.52, s * 0.1, -Math.PI / 2, Math.PI, false); g.stroke();
-  for (let k = 0; k < 7; k++) { // rosettes
-    const px = -s * 0.6 + (k % 4) * s * 0.28 + (k > 3 ? s * 0.14 : 0), py = k > 3 ? 0 : -s * 0.12;
-    g.beginPath(); g.arc(px, py, s * 0.05, 0, TAU); g.stroke();
-    g.beginPath(); g.arc(px, py, s * 0.015, 0, TAU); g.fill();
-  }
-  g.restore();
-}
-
-// a fanged being striding in profile, holding a San Pedro cactus staff
-function staffBearer(g, x, y, s, dir, variant) {
-  g.save(); g.translate(x, y); g.scale(dir, 1);
-  g.lineWidth = s * 0.035;
-  // cactus staff: ribbed column with rounded segments
-  const cx = s * 0.32;
-  for (let k = 0; k < 4; k++) { g.beginPath(); g.roundRect(cx - s * 0.06, -s * 0.85 + k * s * 0.3, s * 0.12, s * 0.28, s * 0.05); g.stroke(); g.beginPath(); g.moveTo(cx, -s * 0.83 + k * s * 0.3); g.lineTo(cx, -s * 0.6 + k * s * 0.3); g.stroke(); }
-  // head with fanged mouth and snake hair
-  g.beginPath(); g.roundRect(-s * 0.16, -s * 0.78, s * 0.34, s * 0.3, s * 0.05); g.stroke();
-  g.beginPath(); g.arc(s * 0.04, -s * 0.66, s * 0.045, 0, TAU); g.stroke(); g.beginPath(); g.arc(s * 0.04, -s * 0.68, s * 0.025, Math.PI, 0); g.fill();
-  g.beginPath(); g.moveTo(-s * 0.02, -s * 0.54); g.lineTo(s * 0.18, -s * 0.54); g.lineTo(s * 0.2, -s * 0.6); g.stroke();
-  g.beginPath(); g.moveTo(s * 0.08, -s * 0.54); g.lineTo(s * 0.12, -s * 0.54); g.lineTo(s * 0.1, -s * 0.46); g.closePath(); g.fill();
-  for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(-s * 0.14, -s * 0.74 + k * s * 0.06); g.bezierCurveTo(-s * 0.3, -s * 0.8 + k * s * 0.08, -s * 0.34, -s * 0.6 + k * s * 0.08, -s * 0.42, -s * 0.66 + k * s * 0.1); g.stroke(); g.beginPath(); g.arc(-s * 0.43, -s * 0.66 + k * s * 0.1, s * 0.02, 0, TAU); g.fill(); }
-  // body, arms holding the staff
-  g.beginPath(); g.roundRect(-s * 0.15, -s * 0.46, s * 0.3, s * 0.48, s * 0.04); g.stroke();
-  g.beginPath(); g.moveTo(s * 0.12, -s * 0.36); g.lineTo(s * 0.3, -s * 0.3); g.moveTo(s * 0.1, -s * 0.18); g.lineTo(s * 0.3, -s * 0.06); g.stroke();
-  // belt with a hanging snake
-  g.beginPath(); g.moveTo(-s * 0.15, -s * 0.02); g.lineTo(s * 0.15, -s * 0.02); g.stroke();
-  g.beginPath(); g.moveTo(-s * 0.15, -s * 0.02); g.bezierCurveTo(-s * 0.35, s * 0.1, -s * 0.2, s * 0.25, -s * 0.38, s * 0.32); g.stroke(); g.beginPath(); g.arc(-s * 0.39, s * 0.33, s * 0.025, 0, TAU); g.fill();
-  // legs striding, clawed feet
-  const st = variant ? 0.08 : 0.16;
-  g.beginPath(); g.moveTo(-s * 0.08, 0); g.lineTo(-s * st, s * 0.36); g.lineTo(-s * st + s * 0.12, s * 0.36);
-  g.moveTo(s * 0.08, 0); g.lineTo(s * st + s * 0.04, s * 0.36); g.lineTo(s * st + s * 0.18, s * 0.36); g.stroke();
-  g.restore();
-}
-
-// the inner face of the sunken plaza: 6 carved slabs per tile, two registers. 2048 px = 8.4 m, 683 px = 2.8 m.
-function plazaTex() {
-  return canvasTex(2048, 683, (g, W, H) => {
-    g.fillStyle = '#2b231d'; g.fillRect(0, 0, W, H);
-    const pxm = W / 8.4;
-    // top and bottom courses
-    for (const [y0, h] of [[0, 0.22 * pxm], [H - 0.32 * pxm, 0.32 * pxm]]) { let x = 0; while (x < W) { const w = Math.min(rr(90, 160), W - x); stone(g, W, x, y0, w, h, 32, 10, 44); x += w; } }
-    const up0 = 0.22 * pxm, up1 = up0 + 0.82 * pxm, mid1 = up1 + 0.18 * pxm, lo1 = H - 0.32 * pxm;
-    // middle band of thin slabs
-    { let x = 0; while (x < W) { const w = Math.min(rr(50, 90), W - x); stone(g, W, x, up1, w, mid1 - up1, 30, 10, 36); x += w; } }
-    const sw = W / 6;
-    for (let k = 0; k < 6; k++) {
-      const x = k * sw;
-      stone(g, W, x, up0, sw, up1 - up0, 34, 9, 56); // pale granite slab, jaguars
-      stone(g, W, x, mid1, sw, lo1 - mid1, 30, 8, 52); // larger slabs, the staff bearers
-      const dir = k < 3 ? 1 : -1; // the procession meets in the middle of the tile
-      relief(g, W, H, (m) => {
-        jaguar(m, x + sw / 2, up0 + (up1 - up0) * 0.55, (up1 - up0) * 0.6, dir, k);
-        staffBearer(m, x + sw / 2, mid1 + (lo1 - mid1) * 0.55, (lo1 - mid1) * 0.82, dir, k % 2);
-      }, 3);
-    }
-  });
-}
-
-// the Lanzón: a 4.5 m granite blade carved as a fanged being, one hand raised, one lowered
-function lanzonTex() {
-  return canvasTex(256, 1280, (g, W, H) => {
+// ---- carve museum photos into stone: the painted or incised lines of a real object become grooves.
+// parts: [{ im, x, y, w, h }] in fractions of the texture. Nothing here is drawn by hand: every line comes from a photo.
+function carveTex(W, H, parts, { hue = 32, sat = 8, lit = 50, pigment = 0.1, depth = 4, round = false } = {}) {
+  return canvasTex(W, H, (g) => {
     const gr = g.createLinearGradient(0, 0, W, 0);
-    gr.addColorStop(0, '#6f675c'); gr.addColorStop(0.5, '#9b9282'); gr.addColorStop(1, '#6a6256');
+    gr.addColorStop(0, `hsl(${hue},${sat}%,${lit - 9}%)`); gr.addColorStop(0.5, `hsl(${hue},${sat}%,${lit + 3}%)`); gr.addColorStop(1, `hsl(${hue},${sat}%,${lit - 10}%)`);
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
-    speckle(g, 0, 0, W, H, 9000, 0.22);
-    relief(g, W, H, (m) => {
-      m.lineWidth = 7;
-      for (let y = 40; y < 300; y += 55) { m.beginPath(); m.moveTo(20, y); m.bezierCurveTo(80, y - 30, 170, y + 30, 236, y); m.stroke(); m.beginPath(); m.arc(236, y, 7, 0, TAU); m.fill(); }
-      chavinFace(m, W / 2, 470, 200, false);
-      m.lineWidth = 7;
-      m.beginPath(); m.roundRect(40, 600, 176, 330, 20); m.stroke(); // body
-      m.beginPath(); m.moveTo(200, 640); m.lineTo(236, 560); m.lineTo(236, 520); m.stroke(); // right hand raised
-      for (let k = 0; k < 4; k++) { m.beginPath(); m.moveTo(228 - k * 6, 520); m.lineTo(224 - k * 8, 495); m.stroke(); }
-      m.beginPath(); m.moveTo(56, 640); m.lineTo(20, 760); m.lineTo(20, 800); m.stroke(); // left hand lowered
-      for (let k = 0; k < 4; k++) { m.beginPath(); m.moveTo(22 + k * 6, 800); m.lineTo(26 + k * 8, 825); m.stroke(); }
-      for (let k = 0; k < 3; k++) chavinFace(m, 80 + k * 48, 960, 42, false); // belt of faces
-      for (let y = 1010; y < 1220; y += 70) { m.beginPath(); m.moveTo(40, y); m.lineTo(216, y); m.stroke(); stepFret(m, 70, y + 10, 46); stepFret(m, 140, y + 10, 46); }
-      m.beginPath(); m.moveTo(60, 1240); m.lineTo(100, 1270); m.moveTo(196, 1240); m.lineTo(156, 1270); m.stroke();
-    }, 4);
-  });
-}
-
-function doorTex() {
-  return canvasTex(512, 448, (g, W, H) => {
-    g.fillStyle = '#5c5248'; g.fillRect(0, 0, W, H);
-    speckle(g, 0, 0, W, H, 6000, 0.2);
-    relief(g, W, H, (m) => {
-      m.lineWidth = 8; m.strokeRect(14, 14, W - 28, H - 28);
-      for (let x = 30; x < W - 50; x += 56) { stepFret(m, x, 26, 40); stepFret(m, x, H - 66, 40); }
-      chavinFace(m, W / 2, H / 2 + 20, 250);
-    }, 4);
-  });
-}
-
-function tenonTex() {
-  return canvasTex(256, 256, (g, W) => {
-    g.fillStyle = '#8c8070'; g.fillRect(0, 0, W, W); speckle(g, 0, 0, W, W, 2500, 0.25);
-    relief(g, W, W, (m) => chavinFace(m, W / 2, W / 2 + 30, 200), 5);
+    speckle(g, 0, 0, W, H, (W * H) / 40, 0.22);
+    const p = document.createElement('canvas'); p.width = W; p.height = H; const pg = p.getContext('2d');
+    for (const q of parts) {
+      const aw = q.w * W, ah = q.h * H, s = Math.min(aw / q.im.width, ah / q.im.height), dw = q.im.width * s, dh = q.im.height * s;
+      pg.save(); pg.beginPath();
+      if (round) pg.arc(W / 2, H / 2, Math.min(aw, ah) / 2, 0, TAU); else pg.rect(q.x * W, q.y * H, aw, ah);
+      pg.clip(); pg.drawImage(q.im, q.x * W + (aw - dw) / 2, q.y * H + (ah - dh) / 2, dw, dh); pg.restore();
+    }
+    // the lines: pixels darker than their neighbourhood, on a contrast-stretched grey copy so faded cloths still carve
+    const k2 = document.createElement('canvas'); k2.width = W; k2.height = H; const kg = k2.getContext('2d');
+    kg.filter = 'grayscale(1) contrast(2.4)'; kg.drawImage(p, 0, 0);
+    const b = document.createElement('canvas'); b.width = W; b.height = H; const bg = b.getContext('2d');
+    bg.filter = `blur(${Math.max(3, Math.round(W / 64))}px)`; bg.drawImage(k2, 0, 0);
+    const A = kg.getImageData(0, 0, W, H).data, B = bg.getImageData(0, 0, W, H).data;
+    const m = document.createElement('canvas'); m.width = W; m.height = H; const mg = m.getContext('2d'); const md = mg.createImageData(W, H);
+    for (let i = 0; i < A.length; i += 4) {
+      if (A[i + 3] < 8) continue;
+      const L = A[i] * 0.3 + A[i + 1] * 0.59 + A[i + 2] * 0.11, Lb = B[i] * 0.3 + B[i + 1] * 0.59 + B[i + 2] * 0.11;
+      const e = Math.max(0, Math.min(1, (Lb - L - 6) / 22));
+      md.data[i] = md.data[i + 1] = md.data[i + 2] = 255; md.data[i + 3] = e * 255;
+    }
+    mg.putImageData(md, 0, 0);
+    if (pigment > 0) { g.globalAlpha = pigment; g.globalCompositeOperation = 'multiply'; g.drawImage(p, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; }
+    relief(g, W, H, (mm) => { mm.drawImage(m, 0, 0); mm.drawImage(m, 0, 0); }, depth);
   });
 }
 
@@ -314,7 +195,7 @@ export function buildMap(scene, A) {
     grid: new Uint8Array(GW * GH), // 0 solid, 1..3 zone, 10+ door
     windows: [], rises: [], doors: [], wallbuys: [], flames: [], offerings: [], lights: [],
     start: { x: -13, z: 0, yaw: -Math.PI / 2 },
-    zoneOpen: [false, true, false, false, false, false, false, false],
+    zoneOpen: [false, true, false, false, false, false, false, false, false],
   };
   const vis = new Float32Array(GW * GH); // 0 solid, -1 open sky, h = room ceiling height
   const ci = (x) => Math.floor((x - GX0) / CELL), cj = (z) => Math.floor((z - GZ0) / CELL);
@@ -399,6 +280,13 @@ export function buildMap(scene, A) {
   room(48, -23, 74, -14, 2.7, 7); // the hall
   for (const x of [54, 68]) { room(x - 1.5, -26.5, x + 1.5, -23.5, 2.3, null); room(x - 0.5, -23.5, x + 0.5, -23, 2.0, null); } // sealed doorways
   for (const x of [52.5, 57, 65, 69.5]) paint(M.grid, x - 0.45, -18.95, x + 0.45, -18.05, 0); // pillars
+  // 8. Galería de las Rocas: a long canal hall south of the gallery; water roars along it under three stone bridges
+  room(19, 1.5, 21.5, 2, 2.5, 16); // door, in the south wall of the passage to the plaza
+  room(19, 2, 21.5, 7.5, 2.5, 8); // passage
+  room(-14, 7.5, 21.5, 13.5, 2.7, 8); // the hall
+  for (const x of [-8, 2, 12]) { room(x - 1.5, 14, x + 1.5, 17, 2.3, null); room(x - 0.5, 13.5, x + 0.5, 14, 2.0, null); } // sealed doorways
+  const ROCAS_CANAL = [[-14, -6], [-4, 4], [6, 13], [15, 21.5]]; // the canal between the bridges
+  for (const [a, b] of ROCAS_CANAL) paint(M.grid, a, 10, b, 11, 0);
   M.visAt = (x, z) => { const i = ci(x), j = cj(z); return i < 0 || j < 0 || i >= GW || j >= GH ? 0 : vis[j * GW + i]; };
 
   // ---- walls, headers, floors and ceilings from the visual grid
@@ -435,6 +323,7 @@ export function buildMap(scene, A) {
   for (const r of wallRuns.values()) emitRun(r);
   // floors and ceilings, merged along rows (the canal trench has a ceiling but no floor)
   const noFloor = new Uint8Array(GW * GH); paint(noFloor, -20, -24, -2, -23, 1);
+  for (const [a, b] of ROCAS_CANAL) paint(noFloor, a, 10, b, 11, 1);
   for (let j = 0; j < GH; j++) {
     let i = 0;
     while (i < GW) {
@@ -449,6 +338,7 @@ export function buildMap(scene, A) {
     }
   }
   mesh(flatGeo(-20, -24, -2, -23, 2.4, 2, true), ceilMat, true, true); // ceiling over the canal trench
+  for (const [a, b] of ROCAS_CANAL) mesh(flatGeo(a, 10, b, 11, 2.7, 2, true), ceilMat, true, true);
   // gallery roof beams and a slab over everything underground, so moonlight can't leak in
   const beamMat = new THREE.MeshStandardMaterial({ map: stoneTex(28, 10, 30), roughness: 1 });
   for (let x = -14; x <= 14; x += 4) { const b = mesh(new THREE.BoxGeometry(0.45, 0.3, 4), beamMat, false, true); b.position.set(x, GAL_H - 0.15, 0); }
@@ -457,6 +347,7 @@ export function buildMap(scene, A) {
   const roof = (x0, z0, x1, z1, y) => { const b = mesh(new THREE.BoxGeometry(x1 - x0, 0.4, z1 - z0), shadowOnly, true, false); b.position.set((x0 + x1) / 2, y + 0.2, (z0 + z1) / 2); return b; };
   roof(-17, -6, 17.5, 6, GAL_H); roof(16.5, -1.8, 24.2, 1.8, 2.5); roof(32.2, -20.2, 35.8, -10.3, 2.5); roof(24, -28.5, 44, -19.8, 4.8);
   roof(-24, -25, 2, -2.2, 2.6); roof(20, 11.5, 64, 21.5, 2.6); roof(47.5, -27, 74.5, -13.6, 2.7); roof(59.2, -14.2, 62.8, -11.2, 2.5);
+  roof(-14.5, 7.2, 22, 17.5, 2.7); roof(18.8, 1.6, 21.8, 7.8, 2.5);
 
   // ---- offerings in the side chambers (museum scans), broken pottery on the gallery floor
   const shardMat = new THREE.MeshStandardMaterial({ roughness: 0.8 }); // colour comes per instance
@@ -520,9 +411,11 @@ export function buildMap(scene, A) {
   mkWindow(5, new V3(22, 0, 16), new V3(25.2, 0, 16), 1, 0, new V3(23.75, 0, 16));
   for (const x of [40, 52]) mkWindow(5, new V3(x, 0, 19.7), new V3(x, 0, 16.2), 0, -1, new V3(x, 0, 17.75));
   for (const x of [54, 68]) mkWindow(7, new V3(x, 0, -25.2), new V3(x, 0, -21.7), 0, 1, new V3(x, 0, -23.25));
+  for (const x of [-8, 2, 12]) mkWindow(8, new V3(x, 0, 15.7), new V3(x, 0, 12.3), 0, -1, new V3(x, 0, 13.75));
 
   // ---- the sunken circular plaza
-  const plazaMat = new THREE.MeshStandardMaterial({ map: plazaTex(), roughness: 0.92, side: THREE.DoubleSide });
+  const plazaTex = masonryTex(32, 10, 50, '#241d17'); plazaTex.repeat.set(4.2, 1.4);
+  const plazaMat = new THREE.MeshStandardMaterial({ map: plazaTex, roughness: 0.92, side: THREE.DoubleSide });
   const OW = 0.155, ON = Math.PI / 2, OE = 0.21; // half-angles of the openings: west passage, north door, east stair
   const arcs = [[-ON + OW, -OE], [OE, ON - OW], [ON + OW, Math.PI - OW], [-Math.PI + OW, -ON - OW]];
   for (const [a0, a1] of arcs) mesh(arcGeo(34, 0, 10, a0, a1, 0, 2.8, 8.4, 2.8), plazaMat, true, true);
@@ -551,27 +444,24 @@ export function buildMap(scene, A) {
     const t = mesh(new THREE.ShapeGeometry(sh).rotateX(-Math.PI / 2), groundMat, true, true); t.position.y = 2.8;
     const uv = t.geometry.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k) / 6, uv.getY(k) / 6);
   }
-  // rise points for the guardians, the offering house (mystery box) and two fire bowls
+  // rise points for the guardians, the Shell Lord (mystery box) and two fire bowls
   for (let k = 0; k < 7; k++) { const a = -2.6 + k * 0.85; M.rises.push({ zone: 2, pos: new V3(34 + Math.cos(a) * 6.8, 0, Math.sin(a) * 6.8) }); }
   M.boxPos = new V3(38.2, 0, 6.2); M.boxYaw = Math.atan2(34 - 38.2, 0 - 6.2);
-  // every place the Offering House can stand (it moves on after a few offerings); the game blocks the floor under it
+  // every place the Shell Lord can stand (it moves on after a few offerings); the game blocks the floor under it
   M.boxSpots = [
     { zone: 2, pos: M.boxPos.clone(), yaw: M.boxYaw },
     { zone: 6, pos: new V3(51.6, 0, 7.2), yaw: Math.atan2(61 - 51.6, 0 - 7.2) },
     { zone: 7, pos: new V3(72.4, 0, -18.5), yaw: -Math.PI / 2 },
     { zone: 4, pos: new V3(-7.3, 0, -17.6), yaw: 0 },
+    { zone: 8, pos: new V3(-12.9, 0, 12.2), yaw: Math.PI / 2 },
   ];
   M.capMat = capMat;
   M.bowls = [];
   for (const [x, z] of [[27.5, -4.5], [27.5, 4.5], [40.5, -4.5]]) { const b = brazier(x, z, true); b.pos = new V3(x, 0, z); M.flames.push(b); M.bowls.push(b); paintCircle(M.grid, x, z, 0.5, 0); }
   // the offering stone at the heart of the plaza: where the Fanged One is called
   {
-    const topTex = canvasTex(512, 512, (g, W) => {
-      g.fillStyle = '#6a5e50'; g.fillRect(0, 0, W, W); speckle(g, 0, 0, W, W, 6000, 0.2);
-      relief(g, W, W, (m) => { m.lineWidth = 10; m.beginPath(); m.arc(W / 2, W / 2, W * 0.46, 0, TAU); m.stroke(); m.lineWidth = 6; m.beginPath(); m.arc(W / 2, W / 2, W * 0.3, 0, TAU); m.stroke();
-        for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU; m.beginPath(); m.moveTo(W / 2 + Math.cos(a) * W * 0.3, W / 2 + Math.sin(a) * W * 0.3); m.lineTo(W / 2 + Math.cos(a + 0.18) * W * 0.44, W / 2 + Math.sin(a + 0.18) * W * 0.44); m.stroke(); } }, 4);
-      chavinFace(g, W / 2, W / 2, W * 0.42);
-    });
+    const topTex = carveTex(512, 512, [{ im: A.img.p_cross.image, x: 0.04, y: 0.04, w: 0.92, h: 0.92 }], { hue: 30, sat: 9, lit: 44, round: true, pigment: 0.14 });
+
     const side = new THREE.MeshStandardMaterial({ map: stoneTex(30, 9, 40), roughness: 0.92 });
     const topMat = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.85, emissive: '#ff5a1a', emissiveMap: topTex, emissiveIntensity: 0 });
     const alt = mesh(new THREE.CylinderGeometry(0.85, 0.95, 0.7, 28), [side, topMat, side], true, true); alt.position.set(34, 0.35, 0);
@@ -582,7 +472,11 @@ export function buildMap(scene, A) {
 
   // ---- the Lanzón
   {
-    const lt = lanzonTex();
+    const lt = carveTex(384, 1920, [
+      { im: A.img.p_face.image, x: 0.03, y: 0.02, w: 0.94, h: 0.3 },
+      { im: A.img.p_staff.image, x: 0.03, y: 0.34, w: 0.94, h: 0.3 },
+      { im: A.img.p_curls.image, x: 0.03, y: 0.66, w: 0.94, h: 0.32 },
+    ], { hue: 38, sat: 6, lit: 56, depth: 5 });
     const sideMat = new THREE.MeshStandardMaterial({ map: stoneTex(35, 8, 45), roughness: 0.8 });
     const fm = new THREE.MeshStandardMaterial({ map: lt, roughness: 0.75 });
     const g = new THREE.BoxGeometry(0.9, 4.6, 0.6);
@@ -615,17 +509,10 @@ export function buildMap(scene, A) {
     }
     const fl = floorMat.clone(); fl.map = flagTex(); fl.map.repeat.set(1, 1);
     mesh(flatGeo(SX0, -SZ, SX1, SZ, 0, 3.4), fl);
-    // the Tello Obelisk: a granite shaft carved all round with the cayman deity
-    const obTex = canvasTex(256, 1024, (g, W, H) => {
-      g.fillStyle = '#8a8276'; g.fillRect(0, 0, W, H); speckle(g, 0, 0, W, H, 9000, 0.22);
-      relief(g, W, H, (m) => {
-        m.lineWidth = 6; m.strokeRect(10, 10, W - 20, H - 20);
-        for (let k = 0; k < 4; k++) chavinFace(m, W / 2, 140 + k * 240, 170);
-        for (let y = 250; y < H - 60; y += 240) { stepFret(m, 24, y, 40); stepFret(m, W - 64, y, 40); }
-      }, 5);
-    });
-    const obMat = new THREE.MeshStandardMaterial({ map: obTex, roughness: 0.8 });
-    const ob = mesh(new THREE.BoxGeometry(0.62, 3.4, 0.42), [obMat, obMat, obMat, obMat, obMat, obMat], true, true); ob.position.set(61, 1.95, 0); ob.rotation.y = 0.2;
+    // the Tello Obelisk: a granite shaft carved with Chavín painted cloths from the collection, a different one on each face
+    const obFace = (ims) => new THREE.MeshStandardMaterial({ map: carveTex(256, 1280, ims.map((im, k) => ({ im: A.img[im].image, x: 0.05, y: 0.02 + k * (0.96 / ims.length), w: 0.9, h: 0.96 / ims.length - 0.02 })), { hue: 36, sat: 5, lit: 54, depth: 5 }), roughness: 0.8 });
+    const obA = obFace(['p_eyes', 'p_fanged', 'p_face']), obB = obFace(['p_curls', 'p_cross']), obTop = new THREE.MeshStandardMaterial({ map: stoneTex(36, 5, 54), roughness: 0.85 });
+    const ob = mesh(new THREE.BoxGeometry(0.62, 3.4, 0.42), [obB, obB, obTop, obTop, obA, obA], true, true); ob.position.set(61, 1.95, 0); ob.rotation.y = 0.2;
     const obBase = mesh(new THREE.BoxGeometry(1.5, 0.25, 1.3), capMat, true, true); obBase.position.set(61, 0.125, 0);
     for (const [x, z] of [[53.5, -7.5], [53.5, 7.5], [68.5, -7.5], [68.5, 7.5]]) { M.flames.push(brazier(x, z, true)); paintCircle(M.grid, x, z, 0.5, 0); }
     for (const [x, z] of [[55, -3.5], [55, 3.5], [67, -3.5], [67, 3.5], [61, -8], [57.5, 8.5], [64.5, -8.5], [61, 6]]) M.rises.push({ zone: 6, pos: new V3(x, 0, z) });
@@ -663,7 +550,7 @@ export function buildMap(scene, A) {
     // cut the floor away over the canal: a dark trench with stone curbs
     const trench = mesh(new THREE.BoxGeometry(18, 0.22, 1.0), new THREE.MeshStandardMaterial({ color: '#0a0d10', roughness: 1, side: THREE.BackSide }), false, true); trench.position.set(-11, -0.1, -23.5);
     const curb = mesh(new THREE.BoxGeometry(18, 0.28, 0.22), capMat, true, true); curb.position.set(-11, 0.14, -22.9);
-    M.water = wTex;
+    M.water = wTex; M.waterMat = water.material;
     M.canal = new V3(-11, 0, -23.4);
     for (const [x, z, ry] of [[-15, -9.78, 0], [-7, -8.22, Math.PI], [-19.78, -15, 0], [-2.22, -13, 0], [-6, -21.22, 0], [-15, -21.22, 0]]) M.flames.push(lamp(x, 1.75, z, 0.9, true, true));
     const ped = mesh(new THREE.BoxGeometry(1.0, 0.8, 1.0), benchMat, true, true); ped.position.set(-10, 0.4, -16.5);
@@ -688,6 +575,20 @@ export function buildMap(scene, A) {
     g.position.set(x + nx * 0.01, y, z + nz * 0.01); g.rotation.y = Math.atan2(nx, nz); add(g);
     M.offerings.push({ id, pos: new V3(x + nx * 1.5, 0, z + nz * 1.5), look: new V3(x, y, z), meta });
   };
+  // carved stone objects from the collection, set into the round plaza's walls in deep stone frames
+  const panelAt = (id, x, z, nx, nz, h = 1.15, y = 1.45) => {
+    const t = A.img[id]; if (!t) return;
+    const ar = t.image.width / t.image.height, w = h * ar;
+    const g = new THREE.Group();
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, h + 0.36, 0.14), capMat); fr.position.z = 0.07; fr.castShadow = fr.receiveShadow = true; g.add(fr);
+    const pic = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, roughness: 0.85, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.12 }));
+    pic.position.z = 0.142; pic.receiveShadow = true; g.add(pic);
+    g.position.set(x, y, z); g.rotation.y = Math.atan2(nx, nz); add(g);
+    M.offerings.push({ id, pos: new V3(x + nx * 1.5, 0, z + nz * 1.5), look: new V3(x, y, z), meta: A.meta.images[id] });
+  };
+  [['s_olmec', -2.85], ['s_volcanic', -1.85], ['s_cacique', -1.25], ['s_jaguar', -0.36], ['s_aztec', 0.45], ['s_warrior', 1.2], ['s_feline', 2.25], ['s_mortar', 2.85]].forEach(([id, a]) => {
+    const r = 9.86; panelAt(id, 34 + Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a), id === 's_feline' || id === 's_mortar' ? 0.8 : 1.15);
+  });
   // the gallery of offerings
   printAt('p_face', -3, -2, 0, 1); printAt('p_eyes', 14.4, -2, 0, 1); printAt('p_curls', 3, 2, 0, -1); printAt('p_fanged', 9, 2, 0, -1);
   // the Lanzón passage
@@ -704,7 +605,7 @@ export function buildMap(scene, A) {
   // ---- 7. the gallery of the painted cloths
   {
     const pil = new THREE.MeshStandardMaterial({ map: stoneTex(30, 10, 40), roughness: 0.9 });
-    const head = new THREE.MeshStandardMaterial({ map: tenonTex(), roughness: 0.9 });
+    const head = new THREE.MeshStandardMaterial({ map: carveTex(256, 256, [{ im: A.img.p_face.image, x: 0.08, y: 0.06, w: 0.84, h: 0.88 }], { lit: 46 }), roughness: 0.9 });
     for (const x of [52.5, 57, 65, 69.5]) {
       const p = mesh(new THREE.BoxGeometry(0.8, 2.7, 0.8), pil, true, true); p.position.set(x, 1.35, -18.5);
       const cap2 = mesh(new THREE.BoxGeometry(1.0, 0.2, 1.0), capMat, true, true); cap2.position.set(x, 2.6, -18.5);
@@ -729,12 +630,59 @@ export function buildMap(scene, A) {
       add(o);
     }
     for (const [x, z] of [[51, -16], [51, -21], [58, -21], [64, -16], [71, -16], [61, -15.5]]) M.rises.push({ zone: 7, pos: new V3(x, 0, z) });
+    // the Janus shaman, one of the newest scans on the museum's 3D page, on a pedestal at the west end
+    // (the other, the Wari shell lord, is the Shell Lord: the mystery box)
+    for (const [id, x, z] of [['janus', 49.1, -18.5]]) {
+      const tpl = A.models[id]; if (!tpl) continue;
+      const ped = mesh(new THREE.BoxGeometry(0.9, 0.9, 0.9), benchMat, true, true); ped.position.set(x, 0.45, z); paint(M.grid, x - 0.6, z - 0.6, x + 0.6, z + 0.6, 0);
+      const o = tpl.clone(true), sz = A.meta.models[id].size, s = 0.6 / Math.max(sz[1], sz[0] * 0.8);
+      o.scale.setScalar(s); o.position.set(x, 0.9, z); o.rotation.y = Math.PI / 2;
+      o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color('#ffd0a0'); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.25; } });
+      add(o);
+      M.offerings.push({ id, pos: new V3(x + 1.6, 0, z), look: new V3(x, 1.2, z), meta: A.meta.models[id] });
+    }
+  }
+
+  // ---- 8. the gallery of the rocks
+  {
+    // the canal: a dark trench of running water with stone curbs, crossed by three slab bridges
+    for (const [a, b] of ROCAS_CANAL) {
+      const L = b - a, cx = (a + b) / 2;
+      const w = mesh(new THREE.PlaneGeometry(L, 1.0).rotateX(-Math.PI / 2), M.waterMat, false, true); w.position.set(cx, -0.2, 10.5);
+      const tr = mesh(new THREE.BoxGeometry(L, 0.5, 1.0), new THREE.MeshStandardMaterial({ color: '#0a0d10', roughness: 1, side: THREE.BackSide }), false, true); tr.position.set(cx, -0.25, 10.5);
+      for (const z of [9.95, 11.05]) { const c = mesh(new THREE.BoxGeometry(L, 0.24, 0.16), capMat, true, true); c.position.set(cx, 0.12, z); }
+    }
+    for (const x of [-5, 5, 14]) {
+      const br = mesh(new THREE.BoxGeometry(2.0, 0.16, 1.5), capMat, true, true); br.position.set(x, 0.04, 10.5);
+      for (const sd of [-1, 1]) { const post = mesh(new THREE.BoxGeometry(0.22, 0.5, 0.22), capMat, true, true); post.position.set(x + sd * 0.95, 0.25, 9.85); const p2 = post.clone(); p2.position.z = 11.15; add(p2); }
+    }
+    const fall = mesh(new THREE.PlaneGeometry(1.0, 2.7), M.waterMat, false, false); fall.position.set(-13.98, 1.35, 10.5); fall.rotation.y = Math.PI / 2; // where the water comes in
+    // beams across the roof, lamps along both walls
+    for (let x = -12; x <= 20; x += 4) { const b = mesh(new THREE.BoxGeometry(0.4, 0.25, 6), beamMat, false, true); b.position.set(x, 2.57, 10.5); }
+    for (const x of [-11, -3, 7, 17]) M.flames.push(lamp(x, 2.0, 7.72, 1, true, true));
+    for (const x of [-12.5, -3.5, 6.5, 17.5]) M.flames.push(lamp(x, 2.0, 13.28, 1, true, true));
+    M.flames.push(lamp(19.22, 1.9, 4.5, 0.9, true, true));
+    // cloths, tapestries and plates from the collection along the walls
+    printAt('p_staff2', -9, 7.5, 0, 1, 1.1); printAt('p_cfel', -1, 7.5, 0, 1, 1.0); printAt('p_hbirds', 9, 7.5, 0, 1, 1.15); printAt('p_crimson', 15, 7.5, 0, 1, 1.0);
+    printAt('p_croc', -5, 13.5, 0, -1, 0.85); printAt('p_camelid', 5, 13.5, 0, -1, 1.15); printAt('p_serp', 16, 13.5, 0, -1, 0.85);
+    printAt('p_cross', 21.5, 10.5, -1, 0, 1.2);
+    // offerings from the collection on stone stands along the north wall
+    for (const [id, x] of [['flute', -12.6], ['shelled', -6.8], ['crabjar', 3], ['strombus', 12.2], ['dogs', 19.6]]) {
+      const tpl = A.models[id]; if (!tpl) continue;
+      const ped = mesh(new THREE.BoxGeometry(0.8, 0.75, 0.6), benchMat, true, true); ped.position.set(x, 0.375, 7.85); paint(M.grid, x - 0.5, 7.5, x + 0.5, 8.3, 0);
+      const o = tpl.clone(true), sz = A.meta.models[id].size, s = 0.45 / Math.max(sz[0], sz[1], sz[2]);
+      o.scale.setScalar(s); o.position.set(x, 0.75, 7.85);
+      o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color('#ffb070'); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.25; c.castShadow = true; } });
+      add(o);
+      M.offerings.push({ id, pos: new V3(x, 0, 9.3), look: new V3(x, 1.0, 7.85), meta: A.meta.models[id] });
+    }
+    for (const [x, z] of [[-10, 8.8], [-1, 12.2], [8, 8.8], [10, 12.2], [18, 12.2], [-9.5, 12.4]]) M.rises.push({ zone: 8, pos: new V3(x, 0, z) });
   }
 
   M.update = (dt) => { if (M.water) M.water.offset.x -= dt * 0.35; };
 
   // ---- doors (carved stone slabs that sink into the floor once paid for)
-  const dTex = doorTex();
+  const dTex = carveTex(512, 448, [{ im: A.img.p_staff.image, x: 0.05, y: 0.05, w: 0.9, h: 0.9 }], { hue: 30, sat: 8, lit: 40, depth: 5 });
   const dMat = new THREE.MeshStandardMaterial({ map: dTex, roughness: 0.85 });
   const dSide = new THREE.MeshStandardMaterial({ map: stoneTex(30, 8, 38), roughness: 0.9 });
   const mkDoor = (id, cost, zoneTo, x, z, ry, w, name, sub) => {
@@ -748,23 +696,20 @@ export function buildMap(scene, A) {
   mkDoor(13, 1000, 5, 34, 10.5, 0, 3.0, 'GALLERY OF THE SHELLS', 'where the twenty pututus were buried');
   mkDoor(14, 1500, 6, 61, 11.25, 0, 3.0, 'THE SQUARE PLAZA', 'Plaza Cuadrada, before the Black-and-White Portal');
   mkDoor(15, 1250, 7, 61, -11.25, 0, 3.0, 'GALLERY OF THE PAINTED CLOTHS', 'cloths painted with the Staff God, carried here from the coast');
+  mkDoor(16, 1000, 8, 20.25, 1.75, 0, 2.5, 'GALLERY OF THE ROCKS', 'Galería de las Rocas — the water under the temple');
 
-  // ---- wall-buys: a textile hung on the wall, the weapon painted on plaster beside it
+  // ---- wall-buys: a textile hung on the wall, the weapon itself racked on pegs in a stone niche beside it
+  //      (game.js hangs the weapon's 3D model in the niche: M.wallbuys[k].rack)
   const wallBuy = (weapon, tex, x, z, nx, nz) => {
     const g = new THREE.Group();
     const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.6), new THREE.MeshStandardMaterial({ map: A.img[tex], roughness: 1, side: THREE.DoubleSide }));
     cloth.position.set(-0.75, 1.55, 0); g.add(cloth);
-    const plaster = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 0.9), new THREE.MeshStandardMaterial({ map: canvasTex(320, 220, (c, W, H) => {
-      c.fillStyle = '#cdb48c'; c.fillRect(0, 0, W, H); speckle(c, 0, 0, W, H, 1500, 0.15);
-      c.strokeStyle = '#7a2a16'; c.lineWidth = 6; c.strokeRect(8, 8, W - 16, H - 16);
-      c.fillStyle = c.strokeStyle = '#5a1c0e'; c.lineCap = 'round'; c.lineWidth = 9;
-      if (weapon === 'triple') { c.beginPath(); c.moveTo(60, 180); c.lineTo(150, 60); c.stroke(); c.lineWidth = 4; for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(150, 60); c.lineTo(200 + k * 30, 40 + k * 40); c.stroke(); c.beginPath(); c.arc(206 + k * 34, 44 + k * 44, 13, 0, TAU); c.fill(); } }
-      else if (weapon === 'blowgun') { c.beginPath(); c.moveTo(30, 150); c.lineTo(290, 70); c.stroke(); c.lineWidth = 4; c.beginPath(); c.moveTo(60, 170); c.lineTo(150, 145); c.stroke(); c.beginPath(); c.moveTo(150, 145); c.lineTo(140, 138); c.lineTo(160, 140); c.fill(); }
-      else { c.beginPath(); c.moveTo(40, 160); c.lineTo(230, 90); c.stroke(); c.beginPath(); c.arc(230, 90, 10, 0, TAU); c.fill(); c.lineWidth = 4; c.beginPath(); c.moveTo(60, 140); c.lineTo(300, 52); c.stroke(); c.beginPath(); c.moveTo(300, 52); c.lineTo(282, 52); c.lineTo(292, 64); c.fill(); for (let k = 0; k < 3; k++) { c.beginPath(); c.moveTo(66 + k * 8, 138 - k * 3); c.lineTo(56 + k * 8, 120 - k * 3); c.stroke(); } }
-    }), roughness: 1, side: THREE.DoubleSide }));
-    plaster.position.set(0.5, 1.45, 0); g.add(plaster);
+    const niche = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.0, 0.1), capMat); niche.position.set(0.5, 1.45, 0.05); niche.castShadow = niche.receiveShadow = true; g.add(niche);
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.8), new THREE.MeshStandardMaterial({ color: '#4a3826', roughness: 1, emissive: '#3a2410', emissiveIntensity: 0.5 })); back.position.set(0.5, 1.45, 0.101); g.add(back);
+    for (const px of [0.1, 0.9]) { const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 8).rotateX(Math.PI / 2), beamMat); peg.position.set(px, 1.36, 0.18); g.add(peg); }
+    const rack = new THREE.Group(); rack.position.set(0.5, 1.41, 0.2); g.add(rack);
     g.position.set(x + nx * 0.02, 0, z + nz * 0.02); g.rotation.y = Math.atan2(nx, nz); add(g);
-    M.wallbuys.push({ weapon, pos: new V3(x + nx * 0.8, 0, z + nz * 0.8), mesh: g });
+    M.wallbuys.push({ weapon, pos: new V3(x + nx * 0.8, 0, z + nz * 0.8), mesh: g, rack });
   };
   wallBuy('blowgun', 'tex_birds', -9, 2, 0, -1);
   wallBuy('triple', 'tex_faces', 50, -5.5, 1, 0);
@@ -776,14 +721,13 @@ export function buildMap(scene, A) {
   // ---- perk shrines: a carved altar, a stele with the object's photo set into it, the scan itself where we have one,
   // and an offering fire in the perk's colour
   M.shrines = [];
-  const altarTex = canvasTex(256, 192, (g, W, H) => {
-    g.fillStyle = '#6e6152'; g.fillRect(0, 0, W, H); speckle(g, 0, 0, W, H, 3000, 0.22);
-    relief(g, W, H, (m) => { m.lineWidth = 5; m.strokeRect(10, 10, W - 20, H - 20); for (let x = 22; x < W - 40; x += 44) { stepFret(m, x, 24, 34); stepFret(m, x, H - 58, 34); } }, 3);
-  });
+  // the altar fronts carry the band of nine frontal faces from a woven textile in the collection
+  const altarTex = carveTex(384, 288, [{ im: A.img.tex_faces.image, x: 0.03, y: 0.06, w: 0.94, h: 0.88 }], { hue: 30, sat: 9, lit: 44, pigment: 0.12 });
   const altarMat = new THREE.MeshStandardMaterial({ map: altarTex, roughness: 0.9 });
   const altarSide = new THREE.MeshStandardMaterial({ map: stoneTex(30, 9, 42), roughness: 0.95 });
   const shrine = (perk, imgId, modelId, color, x, z, nx, nz) => {
     const g = new THREE.Group();
+    let held = null; // the scan on the altar: the game lifts this very piece into your hands when you drink
     const altar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 0.6), [altarSide, altarSide, altarSide, altarSide, altarMat, altarSide]);
     altar.position.set(0, 0.425, 0.1); altar.castShadow = altar.receiveShadow = true; g.add(altar);
     const im = A.img[imgId].image;
@@ -793,15 +737,16 @@ export function buildMap(scene, A) {
       c.fillStyle = '#0d0907'; c.fillRect(28, 28, W - 56, H - 56);
       const s = Math.min((W - 64) / im.width, (H - 64) / im.height);
       c.drawImage(im, W / 2 - (im.width * s) / 2, H / 2 - (im.height * s) / 2, im.width * s, im.height * s);
-      relief(c, W, H, (m) => { m.lineWidth = 4; for (let x = 6; x < W - 12; x += 20) { m.beginPath(); m.moveTo(x, 8); m.lineTo(x + 10, 8); m.stroke(); m.beginPath(); m.moveTo(x, H - 8); m.lineTo(x + 10, H - 8); m.stroke(); } }, 2);
     });
     const stele = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.5, 0.14), [altarSide, altarSide, altarSide, altarSide, new THREE.MeshStandardMaterial({ map: steleTex, roughness: 0.8, emissive: '#ffffff', emissiveMap: steleTex, emissiveIntensity: 0.18 }), altarSide]);
     stele.position.set(0, 1.6, -0.2); stele.castShadow = true; g.add(stele);
     if (modelId && A.models[modelId]) {
-      const o = A.models[modelId].clone(true), sz = A.meta.models[modelId].size, s = 0.42 / sz[1];
+      const o = A.models[modelId].clone(true), sz = A.meta.models[modelId].size, s = 0.42 / Math.max(sz[0], sz[1], sz[2]);
       o.scale.setScalar(s); o.position.set(0, 0.85, 0.12);
-      o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(color); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.25; } });
-      g.add(o);
+      if (modelId === 'bowl') o.rotation.x = Math.PI; // the scan lies rim-down; a bowl you drink from stands rim-up
+      { o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o); o.position.y += 0.85 - bb.min.y; } // rest it on the altar top
+      o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(color); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.25; c.castShadow = true; } });
+      g.add(o); held = o;
     } else { // a small cup of the offering on the altar
       const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.16, 16), new THREE.MeshStandardMaterial({ color: '#8a3e22', roughness: 0.6 }));
       cup.position.set(0, 0.93, 0.15); g.add(cup);
@@ -810,21 +755,26 @@ export function buildMap(scene, A) {
     glow.scale.setScalar(1.6); glow.position.set(0, 1.15, 0.05); g.add(glow);
     g.position.set(x, 0, z); g.rotation.y = Math.atan2(nx, nz); add(g);
     paintCircle(M.grid, x + nx * 0.1, z + nz * 0.1, 0.65, 0);
-    M.shrines.push({ perk, pos: new V3(x + nx * 1.1, 0, z + nz * 1.1), base: new V3(x, 0, z), glow, color });
+    M.shrines.push({ perk, pos: new V3(x + nx * 1.1, 0, z + nz * 1.1), base: new V3(x, 0, z), glow, color, model: modelId, held });
   };
   shrine('breath', 'maize_p', 'maize', '#e0b45a', -15.55, 0, 1, 0);
   shrine('quick', 'monkey_p', 'monkey', '#3fa860', 9, -1.62, 0, 1);
-  { const a = -2.3, r = 9.45; shrine('stone', 'serpent', null, '#c8372a', 34 + Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a)); }
-  { const a = -0.9, r = 9.45; shrine('run', 'chicome', null, '#6a8ad8', 34 + Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a)); }
-  shrine('fang', 'poporo', null, '#e08a2a', 38, -25.12, 0, 1);
+  { const a = -2.3, r = 9.45; shrine('stone', 'bowl_p', 'bowl', '#c8372a', 34 + Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a)); }
+  { const a = -0.9, r = 9.45; shrine('run', 'raptor_p', 'raptor', '#6a8ad8', 34 + Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a)); }
+  shrine('fang', 'fanged_p', 'fanged', '#e08a2a', 38, -25.12, 0, 1);
 
   // ---- torches inside
   for (const [x, z, sd] of [[-14.5, -1, -1], [-3, 1, 1], [3, -1, -1], [14.5, 1, 1], [20.5, 1, 1]]) M.flames.push(lamp(x, 2.0, z + sd * 0.78, 1, true, true));
 
   // ---- outside: the Old Temple's U, tenon heads, the Black-and-White Portal, the Andes
-  const tTex = tenonTex();
-  const headMat = new THREE.MeshStandardMaterial({ map: tTex, roughness: 0.9 });
   const headSide = new THREE.MeshStandardMaterial({ color: '#7d7264', roughness: 0.95 });
+  // tenon heads: the collection's scan of a Chavín fanged deity, turned to grey stone
+  const tenonHead = (() => {
+    const tpl = A.models.fanged; if (!tpl) return null;
+    const g = tpl.clone(true), sz = A.meta.models.fanged.size;
+    g.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.color = new THREE.Color('#b9b2a6'); c.material.roughness = 0.95; c.material.emissive = new THREE.Color('#000'); c.castShadow = false; } });
+    g.scale.setScalar(1.25 / sz[1]); return g;
+  })();
   const hiddenMat = new THREE.MeshBasicMaterial({ visible: false });
   const block = (x0, z0, x1, z1, y0, y1, mat = facadeMat) => {
     const b = mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), [mat, mat, mat, hiddenMat, mat, mat], true, true); b.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2); // no bottom: chambers rise into it
@@ -835,8 +785,9 @@ export function buildMap(scene, A) {
   const tenons = (x0, z0, x1, z1, y, nx, nz) => { // a row of heads tenoned into the facade, glaring out
     const len = Math.hypot(x1 - x0, z1 - z0), n = Math.floor(len / 3.2);
     for (let k = 0; k < n; k++) {
-      const t = (k + 0.5) / n, h = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.85, 0.8), [headSide, headSide, headSide, headSide, headMat, headSide]);
-      h.position.set(x0 + (x1 - x0) * t + nx * 0.4, y, z0 + (z1 - z0) * t + nz * 0.4); h.rotation.y = Math.atan2(nx, nz) + rr(-0.12, 0.12); h.castShadow = true; add(h);
+      const t = (k + 0.5) / n, px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t;
+      const tn = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), headSide); tn.position.set(px + nx * 0.25, y + 0.2, pz + nz * 0.25); add(tn); // the tenon in the wall
+      if (tenonHead) { const h = tenonHead.clone(true); h.position.set(px + nx * 0.55, y - 0.45, pz + nz * 0.55); h.rotation.y = Math.atan2(nx, nz) + rr(-0.15, 0.15); add(h); }
     }
   };
   const cornice = (x0, z0, x1, z1, y) => block(x0, z0, x1, z1, y, y + 0.45, capMat);
