@@ -244,9 +244,9 @@ const PERKS = {
 };
 const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
-const ASSET_V = 5; // bump when models/ or img/ change, so browsers drop their cached copies
+const ASSET_V = 6; // bump when models/ or img/ change, so browsers drop their cached copies
 async function load() {
-  A.meta = await (await fetch('assets.json?v=12')).json();
+  A.meta = await (await fetch('assets.json?v=13')).json();
   // photos only the other map hangs aren't fetched
   const skip = MAPS[MAP_ID].skipImg;
   if (skip) for (const id of Object.keys(A.meta.images)) if (skip.test(id)) delete A.meta.images[id];
