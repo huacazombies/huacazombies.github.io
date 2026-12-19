@@ -84,12 +84,25 @@ function flagTex() { // 512 px = 3 m
   });
 }
 
+let _flameTexs = null;
+function flameTexs() {
+  if (_flameTexs) return _flameTexs;
+  const flameTex = canvasTex(64, 128, (g, w, h) => {
+    g.save(); g.translate(w / 2, h * 0.72); g.scale(1, 2.3);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, w / 2);
+    gr.addColorStop(0, 'rgba(255,246,210,1)'); gr.addColorStop(0.25, 'rgba(255,200,110,.95)'); gr.addColorStop(0.55, 'rgba(255,120,40,.55)'); gr.addColorStop(1, 'rgba(200,50,10,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, w / 2, 0, Math.PI * 2); g.fill(); g.restore();
+  });
+  const haloTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,170,90,.9)'); gr.addColorStop(0.3, 'rgba(255,120,50,.3)'); gr.addColorStop(1, 'rgba(255,90,30,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+  return (_flameTexs = { flameTex, haloTex });
+}
+
 function slabCeilTex() { // long roof slabs spanning the gallery
   return canvasTex(512, 512, (g, W) => {
     g.fillStyle = '#16110d'; g.fillRect(0, 0, W, W);
     let x = 0;
-    while (x < W) { const w = Math.min(rr(90, 150), W - x); for (let k = 0; k < 2; k++) stone(g, W, x, k * 256, w, 256 + 2, 28, 10, 26); x += w; }
-    g.fillStyle = 'rgba(0,0,0,.35)'; for (let i = 0; i < 18; i++) g.fillRect(rnd() * W, 0, rr(10, 40), W); // soot
+    while (x < W) { const w = Math.min(rr(90, 150), W - x); for (let k = 0; k < 2; k++) stone(g, W, x, k * 256, w, 256 + 2, 28, 12, 36); x += w; }
+    g.fillStyle = 'rgba(0,0,0,.22)'; for (let i = 0; i < 14; i++) g.fillRect(rnd() * W, 0, rr(10, 40), W); // soot
   });
 }
 
@@ -487,6 +500,9 @@ export function buildMap(scene, A) {
     if (A.models.strombus) { const o = A.models.strombus.clone(true); o.scale.setScalar(1.6); o.position.set(33.1, 0.25, -24.4); o.rotation.y = 0.6; add(o); }
     if (A.models.bowl) { const o = A.models.bowl.clone(true); o.scale.setScalar(2.2); o.position.set(34.9, 0.25, -24.3); add(o); }
     M.flames.push(lamp(32.0, 1.9, -20.4, 1, true), lamp(36.0, 1.9, -20.4, 1, true));
+    // torches down both arms of the cross and one high on the back wall, so the chamber isn't a black void round the blade
+    for (const x of [29.5, 38.5]) M.flames.push(lamp(x, 1.9, -22.72, 1, true, true), lamp(x, 1.9, -25.28, 1, true, true));
+    M.flames.push(lamp(34, 2.9, -27.78, 1.1, true, true));
     const glow = new THREE.PointLight('#7fd6c0', 0, 7, 1.5); glow.position.set(34, 2.5, -23.6); add(glow); M.lanzonGlow = glow;
   }
 
@@ -610,6 +626,8 @@ export function buildMap(scene, A) {
       const p = mesh(new THREE.BoxGeometry(0.8, 2.7, 0.8), pil, true, true); p.position.set(x, 1.35, -18.5);
       const cap2 = mesh(new THREE.BoxGeometry(1.0, 0.2, 1.0), capMat, true, true); cap2.position.set(x, 2.6, -18.5);
       for (const sd of [-1, 1]) { const h = mesh(new THREE.BoxGeometry(0.5, 0.5, 0.06), [pil, pil, pil, pil, head, head]); h.position.set(x, 1.9, -18.5 + sd * 0.43); }
+      // a torch on each end face, so the pillars aren't black slabs when you look down the hall
+      for (const sd of [-1, 1]) { const f = lamp(x + sd * 0.56, 1.85, -18.5, 0.85, true, true); f.pl.position.x += sd * 0.55; f.pl.intensity = f.base = 6; M.flames.push(f); }
     }
     // beams across the ceiling
     for (let x = 50; x <= 72; x += 4) { const b = mesh(new THREE.BoxGeometry(0.4, 0.25, 9), beamMat, false, true); b.position.set(x, 2.57, -18.5); }
@@ -714,6 +732,9 @@ export function buildMap(scene, A) {
   wallBuy('blowgun', 'tex_birds', -9, 2, 0, -1);
   wallBuy('triple', 'tex_faces', 50, -5.5, 1, 0);
   { const a = Math.PI * 0.62; wallBuy('atlatl', 'tex_snake', 34 + Math.cos(a) * 9.97, Math.sin(a) * 9.97, -Math.cos(a), -Math.sin(a)); }
+  wallBuy('liwi', 'tex_red', 46, 14, 0, 1);       // gallery of the shells, its north wall
+  wallBuy('champi', 'tex_faces', 4, 7.5, 0, 1);   // gallery of the rocks: the star mace
+  wallBuy('bow', 'tex_birds', 67, -14, 0, -1);    // gallery of the painted cloths
   // a long textile band along the gallery's west end, and the crimson one in the passage
   { const b = mesh(new THREE.PlaneGeometry(3.6, 0.48), new THREE.MeshStandardMaterial({ map: A.img.tex_faces, roughness: 1, side: THREE.DoubleSide })); b.position.set(-15.97, 2.5, 0); b.rotation.y = Math.PI / 2; }
   { const b = mesh(new THREE.PlaneGeometry(0.42, 2.0), new THREE.MeshStandardMaterial({ map: A.img.tex_red, roughness: 1, side: THREE.DoubleSide })); b.position.set(20.5, 1.3, -1.48); }
@@ -764,7 +785,7 @@ export function buildMap(scene, A) {
   shrine('fang', 'fanged_p', 'fanged', '#e08a2a', 38, -25.12, 0, 1);
 
   // ---- torches inside
-  for (const [x, z, sd] of [[-14.5, -1, -1], [-3, 1, 1], [3, -1, -1], [14.5, 1, 1], [20.5, 1, 1]]) M.flames.push(lamp(x, 2.0, z + sd * 0.78, 1, true, true));
+  for (const [x, z, sd] of [[-14.5, -1, -1], [-9, 1, 1], [-3, 1, 1], [3, -1, -1], [9, 1, 1], [14.5, 1, 1], [20.5, 1, 1]]) M.flames.push(lamp(x, 2.0, z + sd * 0.78, 1, true, true));
 
   // ---- outside: the Old Temple's U, tenon heads, the Black-and-White Portal, the Andes
   const headSide = new THREE.MeshStandardMaterial({ color: '#7d7264', roughness: 0.95 });
@@ -864,10 +885,15 @@ export function buildMap(scene, A) {
   scene.fog = new THREE.Fog('#0f121b', 30, 420);
 
   // ---- helpers for fire
+  // a soft flame that always faces you (two layered tongues and a halo), instead of a hard-edged cone
   function flameMesh(s) {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(0.12 * s, 0.42 * s, 8), new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-    const core = new THREE.Mesh(new THREE.ConeGeometry(0.06 * s, 0.25 * s, 6), new THREE.MeshBasicMaterial({ color: '#fff1c0', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-    core.position.y = -0.05 * s; m.add(core);
+    const { flameTex, haloTex } = flameTexs(), fMat = (map, color, opacity) => new THREE.SpriteMaterial({ map, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const m = new THREE.Group();
+    const outer = new THREE.Sprite(fMat(flameTex, '#ffb060', 0.95)); outer.center.set(0.5, 0.15); outer.scale.set(0.3 * s, 0.62 * s, 1); outer.position.y = -0.2 * s;
+    const inner = new THREE.Sprite(fMat(flameTex, '#fff0c8', 0.9)); inner.center.set(0.5, 0.15); inner.scale.set(0.13 * s, 0.3 * s, 1); inner.position.y = -0.19 * s;
+    const halo = new THREE.Sprite(fMat(haloTex, '#ff9a50', 0.35)); halo.scale.set(0.9 * s, 0.9 * s, 1); halo.position.y = -0.05 * s;
+    outer.material.color.multiplyScalar(2.4); inner.material.color.multiplyScalar(3); // hotter than the lit stone, so it blooms
+    m.add(halo, outer, inner);
     return m;
   }
   function lamp(x, y, z, s, light, wall) {
@@ -875,7 +901,12 @@ export function buildMap(scene, A) {
     else { const br = mesh(new THREE.CylinderGeometry(0.07, 0.05, 0.05, 10), new THREE.MeshStandardMaterial({ color: '#7a4a2c' })); br.position.set(x, y - 0.03, z); }
     const fl = add(flameMesh(s)); fl.position.set(x, y + 0.16 * s, z);
     let pl = null;
-    if (light) { pl = vlight('#ff9a48', 9, 11, 1.7); pl.position.set(x, y + 0.35, z); }
+    if (light) {
+      // a little below the flame and out from the wall, so the light reaches across the ceiling slabs instead of
+      // grazing them, and doesn't burn the stone right behind the torch white
+      pl = vlight('#ff9a48', 9, 11, 1.7); pl.position.set(x, y - 0.3, z);
+      if (wall) { let ox = 0, oz = 0; for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (M.visAt(x + dx * 0.4, z + dz * 0.4) === 0) { ox -= dx; oz -= dz; } pl.position.x += ox * 0.45; pl.position.z += oz * 0.45; }
+    }
     return { fl, pl, ph: rnd() * 10, base: pl ? 9 : 0 };
   }
   function brazier(x, z, light) {

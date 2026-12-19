@@ -59,7 +59,8 @@ input[type=range] { vertical-align: middle; accent-color: #c8372a; }
 #ptsFloat span { position: absolute; left: 0; bottom: 0; font-size: 18px; color: #ffd27a; animation: rise 0.9s ease-out forwards; }
 #ptsFloat span.neg { color: #ff6a4a; }
 @keyframes rise { from { transform: translate(0,0); opacity: 1; } to { transform: translate(30px,-70px); opacity: 0; } }
-#weapon { position: absolute; right: 28px; bottom: 30px; text-align: right; text-shadow: 0 2px 0 #000; }
+#weapon { position: absolute; right: 18px; bottom: 22px; text-align: right; text-shadow: 0 2px 0 #000, 0 0 10px rgba(0,0,0,.9);
+  padding: 8px 12px 8px 40px; border-radius: 10px; background: radial-gradient(ellipse at 80% 60%, rgba(8,5,3,.62), rgba(8,5,3,.35) 55%, rgba(8,5,3,0) 80%); }
 #wname { font-size: 20px; letter-spacing: 2px; color: #e9c27a; }
 #wname.pap { color: #7fe6cf; text-shadow: 0 0 10px rgba(127,230,207,.6), 0 2px 0 #000; }
 #ammo { font-size: 26px; color: #ddd0b8; }
@@ -67,7 +68,7 @@ input[type=range] { vertical-align: middle; accent-color: #c8372a; }
 #ammo.low b { color: #ff6a4a; }
 #slots { font-size: 13px; color: #a8957a; margin-top: 4px; }
 #powers { position: absolute; left: 50%; bottom: 28px; transform: translateX(-50%); display: flex; gap: 12px; }
-#powers .pw { width: 58px; height: 58px; border-radius: 50%; background-size: cover; background-position: center; border: 3px solid #e9c27a; box-shadow: 0 0 14px rgba(233,194,122,.7); position: relative; }
+#powers .pw { width: 58px; height: 58px; border-radius: 50%; background-size: 136%; background-position: center; border: 3px solid #e9c27a; box-shadow: 0 0 14px rgba(233,194,122,.7); position: relative; }
 #powers .pw.blink { animation: blink .35s infinite alternate; }
 @keyframes blink { to { opacity: .25; } }
 #perks { position: absolute; left: 22px; bottom: 236px; display: flex; gap: 8px; }

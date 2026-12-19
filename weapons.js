@@ -1,0 +1,337 @@
+// The weapons as objects: carved, lashed and knapped shapes whose every surface is a close crop of a real object in
+// The Precolumbian Museum's collection (img/m_*.jpg, built by tools/make_assets.py):
+//   m_wood   the shaft of an Inca carved wooden scepter       m_wood2  its weathered carved finial
+//   m_chert  a Maya eccentric flint                           m_copper a Sicán pierced copper vessel (bronze patina)
+//   m_bone   an Andean carved bone spatula                    m_stone  an Olmec dark-stone figure
+//   m_braid  the cords of an Andean braided sling             m_cradle that sling's woven cradle
+// Conventions: shafts and blades are built along +Y; things that fly (darts, arrows) have the butt at the origin and the
+// tip along +Z, so lookAt() aims them. Sizes in metres, life size.
+import * as THREE from 'three';
+
+const V3 = THREE.Vector3, TAU = Math.PI * 2;
+let IMG = {};
+export function setWeaponImages(img) { IMG = img; }
+
+// ---------------------------------------------------------------- materials
+// The photo is both the colour and the relief (bump) of the surface. Mirrored repeats hide the seams of the crops.
+const _mats = {};
+export function wmat(id, o = {}) {
+  const key = id + '|' + JSON.stringify(o);
+  if (_mats[key]) return _mats[key];
+  let map = null;
+  if (id && IMG[id]) {
+    map = IMG[id].clone();
+    map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+    map.repeat.set(o.rx ?? 1, o.ry ?? 1);
+    if (o.rot) { map.center.set(0.5, 0.5); map.rotation = o.rot; }
+    map.needsUpdate = true;
+  }
+  const m = new THREE.MeshStandardMaterial({
+    map, bumpMap: o.bump === 0 ? null : map, bumpScale: o.bump ?? 2,
+    color: o.color ?? '#ffffff', roughness: o.rough ?? 0.75, metalness: o.metal ?? 0,
+    emissive: o.emissive ?? '#000000', emissiveIntensity: o.ei ?? 0, side: o.side ?? THREE.FrontSide,
+  });
+  return (_mats[key] = m);
+}
+const PAPGLOW = { emissive: '#1f9a82', ei: 0.75 };
+export const M = {
+  wood: (pap) => wmat('m_wood', { rx: 2, ry: 3, rough: 0.6, color: pap ? '#6a7a78' : '#ffffff' }),
+  wood2: (pap) => wmat('m_wood2', { rx: 2, ry: 2, rough: 0.7, color: pap ? '#6a7a78' : '#ffffff' }),
+  cane: () => wmat('m_wood2', { rx: 2, ry: 6, rough: 0.55, color: '#f0d0a0' }),
+  chert: (pap) => wmat('m_chert', { rx: 2, ry: 2, rough: 0.35, metal: 0.05, bump: 3, ...(pap ? PAPGLOW : {}) }),
+  obsidian: (pap) => wmat('m_chert', { rx: 2, ry: 2, rough: 0.1, metal: 0.35, bump: 2, color: '#3a3646', ...(pap ? PAPGLOW : {}) }),
+  copper: (pap) => wmat('m_copper', { rx: 1, ry: 1, rough: 0.5, metal: 0.55, bump: 3, ...(pap ? PAPGLOW : {}) }),
+  bone: () => wmat('m_bone', { rx: 2, ry: 1, rough: 0.55 }),
+  stone: (pap) => wmat('m_stone', { rx: 1, ry: 1, rough: 0.6, bump: 3, ...(pap ? { emissive: '#1f9a82', ei: 0.5 } : {}) }),
+  // cords are tubes: their texture runs along u, so the crop is turned a quarter
+  cord: (pap, tint) => wmat('m_braid', { rot: Math.PI / 2, rx: 14, ry: 2, rough: 0.9, bump: 1.5, color: tint || '#ffffff', ...(pap ? PAPGLOW : {}) }),
+  lash: (pap) => wmat('m_braid', { rot: Math.PI / 2, rx: 40, ry: 1, rough: 0.9, bump: 1.5, color: '#d6ccbc', ...(pap ? PAPGLOW : {}) }),
+  cradle: (pap) => wmat('m_cradle', { rx: 1, ry: 1, rough: 0.95, bump: 1.5, side: THREE.DoubleSide, ...(pap ? PAPGLOW : {}) }),
+  feather: () => wmat('m_braid', { rx: 1, ry: 1, rough: 0.9, bump: 0, side: THREE.DoubleSide, color: '#f4ead8' }),
+  resin: () => new THREE.MeshStandardMaterial({ color: '#1c120c', roughness: 0.35 }),
+};
+
+// ---------------------------------------------------------------- shapes
+// a surface swept along v (0..1) with a closed cross-section in u (0..1): fn(v, u) -> [x, y, z]
+export function loft(nv, nu, fn, closed = true) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= nv; i++) for (let j = 0; j <= nu; j++) { const p = fn(i / nv, j / nu); pos.push(p[0], p[1], p[2]); uv.push(j / nu, i / nv); }
+  const row = nu + 1;
+  for (let i = 0; i < nv; i++) for (let j = 0; j < nu; j++) { const a = i * row + j, b = a + row; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  if (closed) seamNormals(g, nv, nu);
+  return g;
+}
+// average the normals across the u seam, so a closed loft has no visible crease where it wraps round
+function seamNormals(g, nv, nu) {
+  const n = g.attributes.normal, row = nu + 1;
+  for (let i = 0; i <= nv; i++) {
+    const a = i * row, b = a + nu;
+    const x = n.getX(a) + n.getX(b), y = n.getY(a) + n.getY(b), z = n.getZ(a) + n.getZ(b), l = Math.hypot(x, y, z) || 1;
+    n.setXYZ(a, x / l, y / l, z / l); n.setXYZ(b, x / l, y / l, z / l);
+  }
+}
+// a deterministic random, so each piece always comes out the same
+function rng(seed) { let s = seed * 9301 + 49297; return () => ((s = (s * 9301 + 49297) % 233280) / 233280); }
+// knapping: flake scars (shallow scoops) over a thin stone blade, as a Voronoi of scar centres in the blade's plane
+function scars(n, seed) { const r = rng(seed), pts = []; for (let k = 0; k < n; k++) pts.push([r() * 2 - 1, r()]); return (x, y) => { let d = 9; for (const p of pts) d = Math.min(d, Math.hypot(x - p[0], (y - p[1]) * 1.6)); return d; }; }
+
+// a stone point (chert or obsidian), leaf-shaped with a short stem, tip along +Y from the origin
+export function pointGeo(len, w, t, seed = 1) {
+  const sc = scars(14, seed);
+  return loft(28, 16, (v, u) => {
+    const a = u * TAU;
+    const lv = Math.max(0, (v - 0.14) / 0.86); // along the leaf, past the stem
+    const half = v < 0.14 ? 0.24 + v * 0.8 : 0.5 * Math.pow(Math.max(0, Math.sin(Math.PI * (0.35 + 0.65 * lv))), 0.8);
+    const W = w * half, x = Math.cos(a) * W, s = Math.sin(a);
+    const d = sc(Math.cos(a), v);
+    const T = t * (1 - v * 0.6) * (0.65 + 0.35 * Math.min(1, d * 2.2)); // scooped where a flake came off
+    return [x, v * len, s * T * 0.5 * (1 - Math.pow(Math.abs(Math.cos(a)), 6) * 0.6)];
+  });
+}
+// a wooden rod between two points, tapering r0 -> r1
+export function rod(a, b, r0, r1, mat, seg = 12) {
+  const len = a.distanceTo(b);
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, len, seg, 1), mat);
+  m.position.copy(a).lerp(b, 0.5);
+  m.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+  return m;
+}
+// cord wound tight round a shaft from a to b: a lashing
+export function lashing(a, b, r, turns, mat, thick = 0.0018) {
+  const ax = b.clone().sub(a), len = ax.length(); ax.normalize();
+  const u = new V3(1, 0, 0); if (Math.abs(ax.x) > 0.9) u.set(0, 1, 0);
+  u.addScaledVector(ax, -u.dot(ax)).normalize(); const w = new V3().crossVectors(ax, u);
+  const pts = [], n = Math.max(8, Math.round(turns * 10));
+  for (let i = 0; i <= n; i++) { const t = i / n, ang = t * turns * TAU; pts.push(a.clone().addScaledVector(ax, t * len).addScaledVector(u, Math.cos(ang) * r).addScaledVector(w, Math.sin(ang) * r)); }
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, thick, 5, false), mat);
+}
+// a river stone (sling shot, bola weight): an egg with low bumps; grooved round its middle for a bola cord
+export function stoneGeo(r, seed = 1, groove = false) {
+  const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position, q = rng(seed), f = [q() * 9, q() * 9, q() * 9];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r;
+    let k = 1 + 0.06 * Math.sin(x * 3 + f[0]) * Math.sin(y * 2.5 + f[1]) + 0.04 * Math.sin(z * 4 + f[2]);
+    if (groove) k *= 1 - 0.13 * Math.exp(-Math.pow(y / 0.16, 2));
+    p.setXYZ(i, x * r * k * 1.08, y * r * k * 0.86, z * r * k * 0.96);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+// ---------------------------------------------------------------- the weapons
+// Cerbatana: a palm-wood blowgun, mouth at the origin and muzzle along -Z. A carved mouthpiece of dark resin, the tube
+// wrapped end to end in a spiral bark strip, lashed at three places, a resin sighting lump and a bone muzzle ring.
+export function blowgunMesh(L = 1.8, pap = false) {
+  const g = new THREE.Group();
+  const prof = [[0.011, 0], [0.026, 0.002], [0.031, 0.02], [0.029, 0.055], [0.023, 0.075], [0.0215, 0.12], [0.019, L * 0.6], [0.0168, L - 0.035], [0.0168, L]];
+  const tube = new THREE.Mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 16), wmat('m_wood', { rx: 2, ry: L / 0.28, rough: 0.5, color: pap ? '#4f6a66' : '#c89878' }));
+  g.add(tube);
+  const mouth = new THREE.Mesh(new THREE.LatheGeometry([[0.0105, -0.004], [0.028, 0], [0.033, 0.022], [0.03, 0.052], [0.0225, 0.07]].map(([r, y]) => new THREE.Vector2(r, y)), 16), M.resin());
+  g.add(mouth);
+  const ring = new THREE.Mesh(new THREE.LatheGeometry([[0.0168, L - 0.04], [0.0205, L - 0.036], [0.021, L - 0.004], [0.017, L], [0.009, L + 0.0005]].map(([r, y]) => new THREE.Vector2(r, y)), 16), M.bone());
+  g.add(ring);
+  const bore = new THREE.Mesh(new THREE.CircleGeometry(0.009, 12), new THREE.MeshBasicMaterial({ color: '#050302' })); bore.position.y = L + 0.0008; bore.rotation.x = -Math.PI / 2; g.add(bore);
+  const lash = M.lash(pap);
+  const rAt = (y) => 0.0215 + (0.0168 - 0.0215) * Math.min(1, y / L);
+  for (const f of [0.18, 0.5, 0.82]) { const y = f * L; g.add(lashing(new V3(0, y - 0.03, 0), new V3(0, y + 0.03, 0), rAt(y) + 0.0015, 16, lash, 0.0016)); }
+  // the bark strip spiralling down the whole tube
+  const bark = wmat('m_wood2', { rot: Math.PI / 2, rx: 30, ry: 1, rough: 0.8, color: '#a07858' });
+  { const pts = [], n = 160; for (let i = 0; i <= n; i++) { const t = i / n, y = 0.09 + t * (L - 0.15), a = t * 22 * TAU; pts.push(new V3(Math.cos(a) * (rAt(y) + 0.0006), y, Math.sin(a) * (rAt(y) + 0.0006))); }
+    const s = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 600, 0.0012, 3, false), bark); s.scale.set(1, 1, 1); g.add(s); }
+  const sight = new THREE.Mesh(new THREE.SphereGeometry(0.006, 10, 8), M.resin()); sight.scale.set(1, 2.2, 1); sight.position.set(0, L - 0.12, rAt(L) + 0.002); g.add(sight);
+  g.rotation.x = -Math.PI / 2; // along -Z
+  const out = new THREE.Group(); out.add(g);
+  return out;
+}
+
+// a blowgun dart: a palm splinter with a tuft of kapok fluff at the butt; tip along +Z
+export function blowDartMesh(pap = false) {
+  const g = new THREE.Group();
+  g.add(rod(new V3(0, 0, 0), new V3(0, 0, 0.24), 0.0022, 0.0008, wmat('m_wood', { rx: 1, ry: 1, color: '#e0b080' }), 5));
+  const tuft = new THREE.Mesh(new THREE.LatheGeometry([[0.0005, -0.004], [0.007, 0.002], [0.0085, 0.012], [0.006, 0.024], [0.002, 0.03]].map(([r, y]) => new THREE.Vector2(r, y)), 10), new THREE.MeshStandardMaterial({ color: pap ? '#9ff2dd' : '#efe7d4', roughness: 1, emissive: pap ? '#1f9a82' : '#000' }));
+  tuft.rotation.x = Math.PI / 2; g.add(tuft);
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.0012, 0.03, 5), new THREE.MeshStandardMaterial({ color: '#2a1a10', roughness: 0.4 })); tip.rotation.x = Math.PI / 2; tip.position.z = 0.25; g.add(tip); // curare-dark
+  return g;
+}
+
+// two feathers set into a shaft just ahead of the butt, a little spiralled so it spins
+function fletching(g, z0, z1, r, n, seed) {
+  const q = rng(seed);
+  for (let k = 0; k < n; k++) {
+    const a0 = (k / n) * TAU + q() * 0.2;
+    const geo = loft(10, 1, (v, u) => { const z = z0 + (z1 - z0) * v, h = 0.004 + 0.016 * Math.sin(Math.PI * Math.min(1, v * 1.15)) * (u ? 1 : 0), a = a0 + v * 0.25; return [Math.cos(a) * (r + h), Math.sin(a) * (r + h), z]; }, false);
+    g.add(new THREE.Mesh(geo, M.feather()));
+  }
+}
+// an atlatl dart: cane shaft, hardwood foreshaft, a knapped chert point lashed on with sinew; butt at the origin, tip along +Z
+export function atlatlDartMesh(pap = false, L = 1.55) {
+  const g = new THREE.Group(), lash = M.lash(pap);
+  const cup = new THREE.Mesh(new THREE.LatheGeometry([[0.003, -0.002], [0.0085, 0], [0.0085, 0.02]].map(([r, y]) => new THREE.Vector2(r, y)), 10), M.bone()); cup.rotation.x = Math.PI / 2; g.add(cup);
+  const fs = L - 0.24;
+  g.add(rod(new V3(0, 0, 0.0), new V3(0, 0, fs), 0.0078, 0.0088, wmat('m_wood2', { rx: 2, ry: 12, rough: 0.55, color: '#f2d6a8' }), 10));
+  g.add(rod(new V3(0, 0, fs - 0.02), new V3(0, 0, L), 0.0072, 0.0058, M.wood(pap), 10));
+  g.add(lashing(new V3(0, 0, fs - 0.03), new V3(0, 0, fs + 0.02), 0.0095, 10, lash));
+  g.add(lashing(new V3(0, 0, L - 0.035), new V3(0, 0, L + 0.004), 0.0072, 8, lash));
+  g.add(lashing(new V3(0, 0, 0.02), new V3(0, 0, 0.04), 0.009, 5, lash));
+  g.add(lashing(new V3(0, 0, 0.2), new V3(0, 0, 0.215), 0.009, 4, lash));
+  fletching(g, 0.035, 0.205, 0.0085, 2, 3);
+  const pt = new THREE.Mesh(pointGeo(0.095, 0.034, 0.008, 7), pap ? M.chert(true) : M.chert(false)); pt.rotation.x = Math.PI / 2; pt.position.z = L - 0.02; g.add(pt);
+  return g;
+}
+// a bow arrow: a lighter cane shaft with three feathers and a small chert point; butt at the origin, tip along +Z
+export function arrowMesh(pap = false, L = 0.92) {
+  const g = new THREE.Group(), lash = M.lash(pap);
+  g.add(rod(new V3(0, 0, 0), new V3(0, 0, L), 0.0045, 0.005, wmat('m_wood2', { rx: 2, ry: 8, rough: 0.55, color: '#f4dcb0' }), 8));
+  const nock = new THREE.Mesh(new THREE.CylinderGeometry(0.0052, 0.0052, 0.012, 8), M.bone()); nock.rotation.x = Math.PI / 2; nock.position.z = 0.006; g.add(nock);
+  g.add(lashing(new V3(0, 0, 0.018), new V3(0, 0, 0.03), 0.0055, 4, lash));
+  g.add(lashing(new V3(0, 0, 0.15), new V3(0, 0, 0.16), 0.0055, 3, lash));
+  fletching(g, 0.025, 0.155, 0.0048, 3, 11);
+  g.add(lashing(new V3(0, 0, L - 0.025), new V3(0, 0, L + 0.002), 0.0055, 6, lash));
+  const pt = new THREE.Mesh(pointGeo(0.06, 0.022, 0.006, 5), M.chert(pap)); pt.rotation.x = Math.PI / 2; pt.position.z = L - 0.012; g.add(pt);
+  return g;
+}
+
+// Atlatl: a hardwood spear-thrower. Grip at the origin, the board running back along +Z to a bone hook that takes the
+// dart's butt; a cast copper finial on the grip end (Moche atlatls carry little bronze figures there), shell finger loops.
+export function atlatlMesh(pap = false, L = 0.52) {
+  const g = new THREE.Group();
+  const board = loft(30, 14, (v, u) => {
+    const z = -0.05 + v * (L + 0.05), a = u * TAU;
+    const W = 0.02 - 0.006 * v + 0.004 * Math.exp(-Math.pow((v - 0.08) / 0.06, 2)), T = 0.0048 - 0.0012 * v;
+    const y = -Math.sin(a) * T; // (minus: so the surface faces outward, lofted along +Z)
+    return [Math.cos(a) * W, y * (y > 0 ? 0.8 : 1), z];
+  });
+  g.add(new THREE.Mesh(board, wmat('m_wood2', { rx: 2, ry: 4, rough: 0.6, color: pap ? '#6a7a78' : '#ffffff' })));
+  // the hook: a carved bone spur standing up off the back end
+  const hook = new THREE.Mesh(new THREE.LatheGeometry([[0.0065, 0], [0.006, 0.008], [0.0045, 0.018], [0.002, 0.026], [0.0005, 0.028]].map(([r, y]) => new THREE.Vector2(r, y)), 10), M.bone());
+  hook.position.set(0, 0.004, L - 0.012); hook.rotation.x = -0.35; g.add(hook);
+  g.add(lashing(new V3(0, 0, L - 0.04), new V3(0, 0, L - 0.015), 0.0115, 7, M.lash(pap)));
+  // the copper finial: a stepped knob with a little crested head
+  const fin = new THREE.Mesh(new THREE.LatheGeometry([[0.004, 0], [0.016, 0.002], [0.018, 0.01], [0.012, 0.016], [0.014, 0.024], [0.009, 0.034], [0.011, 0.042], [0.004, 0.052], [0.0005, 0.054]].map(([r, y]) => new THREE.Vector2(r, y)), 14), M.copper(pap));
+  fin.rotation.x = -Math.PI / 2; fin.position.set(0, 0, -0.045); g.add(fin);
+  // finger loops of shell either side of the grip
+  for (const sx of [-1, 1]) { const loop = new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0032, 8, 18), M.bone()); loop.position.set(sx * 0.026, -0.002, 0.03); loop.rotation.set(0, Math.PI / 2, 0); g.add(loop); }
+  g.add(lashing(new V3(0, 0, 0.012), new V3(0, 0, 0.05), 0.02, 10, M.lash(pap), 0.0022));
+  return g;
+}
+
+// Macana: a hardwood war club, its paddle edged both sides with knapped obsidian blades set into the wood.
+// Grip at the origin, the club along +Y.
+export function macanaMesh(pap = false) {
+  const g = new THREE.Group();
+  g.add(rod(new V3(0, -0.1, 0), new V3(0, 0.22, 0), 0.0175, 0.02, M.wood(pap), 12));
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), M.wood(pap)); knob.scale.set(1, 0.7, 1); knob.position.y = -0.105; g.add(knob);
+  g.add(lashing(new V3(0, -0.08, 0), new V3(0, 0.12, 0), 0.0195, 26, M.lash(pap), 0.0024));
+  const paddle = loft(36, 16, (v, u) => {
+    const y = 0.16 + v * 0.62, a = u * TAU;
+    const W = (0.02 + 0.034 * Math.min(1, v / 0.22)) * (v > 0.9 ? Math.sqrt(Math.max(0, 1 - Math.pow((v - 0.9) / 0.1, 2))) * 0.85 + 0.15 : 1);
+    const T = 0.012 - 0.003 * v;
+    return [Math.cos(a) * W, y, Math.sin(a) * T];
+  });
+  g.add(new THREE.Mesh(paddle, wmat('m_wood', { rx: 2, ry: 2, rough: 0.55, color: pap ? '#6a7a78' : '#e0b898' })));
+  const obs = M.obsidian(pap), q = rng(5);
+  for (const sx of [-1, 1]) for (let k = 0; k < 8; k++) {
+    const y = 0.3 + k * 0.058 + (q() - 0.5) * 0.01, half = 0.054 * (k > 6 ? 0.75 : 1);
+    const b = new THREE.Mesh(pointGeo(0.034 + q() * 0.008, 0.034 + q() * 0.01, 0.007, 20 + k + (sx > 0 ? 50 : 0)), obs);
+    b.position.set(sx * (half - 0.012), y, 0); b.rotation.z = -sx * (Math.PI / 2 + (q() - 0.5) * 0.25); g.add(b);
+  }
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.03, 0.0025, 6, 20), M.cord(pap)); loop.position.y = -0.14; loop.rotation.y = 0.3; loop.scale.set(1, 1.6, 1); g.add(loop);
+  return g;
+}
+
+// Champi: the Inca star-headed mace. A six-pointed bronze star on a hardwood haft. Grip at the origin, along +Y.
+export function champiMesh(pap = false) {
+  const g = new THREE.Group();
+  g.add(rod(new V3(0, -0.12, 0), new V3(0, 0.52, 0), 0.0165, 0.0135, M.wood(pap), 12));
+  g.add(lashing(new V3(0, -0.1, 0), new V3(0, 0.13, 0), 0.018, 30, M.lash(pap), 0.0024));
+  const butt = new THREE.Mesh(new THREE.LatheGeometry([[0.0005, -0.14], [0.015, -0.135], [0.019, -0.125], [0.017, -0.112], [0.0165, -0.105]].map(([r, y]) => new THREE.Vector2(r, y)), 14), M.copper(pap)); g.add(butt);
+  // the star: six pyramidal points round a socket
+  const s = new THREE.Shape(), R = 0.068, r0 = 0.036;
+  for (let k = 0; k < 12; k++) { const a = (k / 12) * TAU, rr = k % 2 ? r0 : R; const x = Math.cos(a) * rr, y = Math.sin(a) * rr; if (k) s.lineTo(x, y); else s.moveTo(x, y); }
+  s.closePath();
+  const hole = new THREE.Path(); hole.absarc(0, 0, 0.0135, 0, TAU, true); s.holes.push(hole);
+  const star = new THREE.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.006, bevelSegments: 3, curveSegments: 16 });
+  star.translate(0, 0, -0.006); star.rotateX(Math.PI / 2);
+  const head = new THREE.Mesh(star, wmat('m_copper', { rx: 14, ry: 14, rough: 0.48, metal: 0.6, bump: 3, ...(pap ? PAPGLOW : {}) }));
+  head.position.y = 0.46; g.add(head);
+  for (const dy of [-0.03, 0.03]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.017, 0.022, 14), M.copper(pap)); c.position.y = 0.46 + dy; g.add(c); }
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.017, 12, 8, 0, TAU, 0, Math.PI / 2), M.copper(pap)); cap.position.y = 0.501; g.add(cap);
+  return g;
+}
+
+// Bow of chonta palm, as the archers of the Antisuyu (the Amazon side of the empire) carried. Grip at the origin, limbs
+// along ±Y, the string on the +Z side (toward the archer). bend(k) flexes the limbs as it is drawn (0 braced .. 1 full).
+export function bowMesh(pap = false, H = 0.72) {
+  const g = new THREE.Group(), wood = wmat('m_wood', { rx: 2, ry: 6, rough: 0.5, color: pap ? '#5f7470' : '#b08068' });
+  const BRACE = 0.14, PIV = 0.07;
+  const limbs = [];
+  for (const sy of [1, -1]) {
+    const piv = new THREE.Group(); piv.position.y = sy * PIV; g.add(piv);
+    const geo = loft(28, 10, (v, u) => {
+      const y = sy * v * (H - PIV), a = sy * u * TAU, t = v; // (the lower limb is mirrored: so is its winding)
+      const W = 0.0145 - 0.0075 * t, T = 0.0115 - 0.0055 * t; // flat limbs that taper to the tips
+      const z = BRACE * Math.pow((Math.abs(y) + PIV) / H, 2.2) - BRACE * Math.pow(PIV / H, 2.2);
+      return [Math.cos(a) * W, y, z + Math.sin(a) * T];
+    });
+    piv.add(new THREE.Mesh(geo, wood));
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.0075, 8, 6), M.bone()); tip.position.set(0, sy * (H - PIV), BRACE - BRACE * Math.pow(PIV / H, 2.2)); tip.scale.set(1, 2.2, 1); piv.add(tip);
+    limbs.push({ piv, tip, sy });
+  }
+  g.add(rod(new V3(0, -PIV - 0.003, 0), new V3(0, PIV + 0.003, 0), 0.0155, 0.0155, wood, 10));
+  g.add(lashing(new V3(0, -0.055, 0), new V3(0, 0.055, 0), 0.0172, 22, M.lash(pap), 0.0022));
+  const strMat = wmat('m_braid', { rot: Math.PI / 2, rx: 60, ry: 1, rough: 0.9, bump: 0, color: '#f0e2c0', ...(pap ? PAPGLOW : {}) });
+  const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 1, 5), strMat), s2 = s1.clone();
+  g.add(s1, s2);
+  const _b = new V3(), up = new V3(0, 1, 0);
+  const place = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.y = a.distanceTo(b); m.quaternion.setFromUnitVectors(up, _b.copy(b).sub(a).normalize()); };
+  const tipAt = (l) => l.tip.position.clone().applyEuler(l.piv.rotation).add(l.piv.position);
+  // k: how far it is drawn (the limbs flex, tips toward the archer); nock: where the string is held, in the bow's frame
+  g.userData.set = (k, nock) => {
+    for (const l of limbs) l.piv.rotation.x = l.sy * k * 0.22;
+    const t1 = tipAt(limbs[0]), t2 = tipAt(limbs[1]);
+    const n = nock || t1.clone().lerp(t2, 0.5);
+    place(s1, t1, n); place(s2, t2, n);
+  };
+  g.userData.brace = BRACE - BRACE * Math.pow(PIV / H, 2.2);
+  g.userData.set(0);
+  return g;
+}
+
+// Liwi: three grooved stones, each on a braided cord, the cords knotted together. The stones and cords are returned
+// apart so the hand can whirl them; liwiMesh() lays them out still.
+export function liwiStone(pap = false, k = 0) { return new THREE.Mesh(stoneGeo(0.028, 31 + k, true), M.stone(pap)); }
+export function liwiMesh(pap = false, spread = 0.32) {
+  const g = new THREE.Group(), cm = M.cord(pap, '#e8d8b8');
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), cm); g.add(knot);
+  for (let k = 0; k < 3; k++) {
+    const a = (k / 3) * TAU + 0.4, p = new V3(Math.cos(a) * spread, -0.02 * k, Math.sin(a) * spread);
+    const st = liwiStone(pap, k); st.position.copy(p); st.lookAt(0, 0, 0); g.add(st);
+    const mid = p.clone().multiplyScalar(0.5).add(new V3(0, -0.03, 0));
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(), mid, p]), 12, 0.0032, 5), cm));
+  }
+  return g;
+}
+
+// the sling's cradle: a lens of the woven cradle folded round the stone. Its ends (where the cords tie on) are at
+// (±0.046, 0, 0.022) in its own frame; the hand is toward +Z.
+export const CRADLE_ENDS = [new V3(-0.046, 0, 0.024), new V3(0.046, 0, 0.024)];
+export function cradleMesh(pap = false) {
+  const geo = loft(20, 10, (v, u) => {
+    const x = (v - 0.5) * 0.092, w = 0.006 + 0.026 * Math.pow(Math.sin(Math.PI * v), 0.8), y = (u - 0.5) * 2 * w;
+    const fold = 0.024 * Math.pow(Math.abs(2 * v - 1), 2), cup = 0.01 * (1 - Math.pow((u - 0.5) * 2, 2)) * Math.sin(Math.PI * v);
+    return [x, y, fold - cup - 0.006];
+  }, false);
+  return new THREE.Mesh(geo, wmat('m_cradle', { rot: Math.PI / 2, rx: 1, ry: 1, rough: 0.95, bump: 1.5, side: THREE.DoubleSide, ...(pap ? PAPGLOW : {}) }));
+}
+export function slingStone(pap = false, seed = 2) { return new THREE.Mesh(stoneGeo(0.024, seed), M.stone(pap)); }
+// a tassel: the cord's frayed end, knotted
+export function tasselMesh(pap = false) {
+  const g = new THREE.Group(), cm = M.cord(pap);
+  const knot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), cm); g.add(knot);
+  const fr = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.05, 8, 1, true), cm); fr.position.y = -0.028; fr.rotation.x = Math.PI; g.add(fr);
+  return g;
+}

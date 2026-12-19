@@ -108,12 +108,32 @@ function splitGeometry(id, src) {
     for (let p = 0; p < pieces.length; p++) if (pieces[p].test(x, y, z)) { owner[v] = p; break; }
   }
   const index = geo.index ? geo.index.array : Array.from({ length: pos.count }, (_, i) => i);
+  // smooth shading: the scan's vertices are split wherever its texture atlas has a seam, which left creases
+  // and faceting across the figure; average the normals of every vertex that shares a position
+  {
+    const n = new Float32Array(pos.count * 3), key = new Map(), q = (v) => Math.round(v * 1e4);
+    const ids = new Int32Array(pos.count);
+    for (let v = 0; v < pos.count; v++) { const k = q(pos.getX(v)) + ',' + q(pos.getY(v)) + ',' + q(pos.getZ(v)); let id = key.get(k); if (id === undefined) { id = key.size; key.set(k, id); } ids[v] = id; }
+    const acc = new Float32Array(key.size * 3);
+    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+    for (let t = 0; t < index.length; t += 3) {
+      A.fromBufferAttribute(pos, index[t]); B.fromBufferAttribute(pos, index[t + 1]); C.fromBufferAttribute(pos, index[t + 2]);
+      e1.subVectors(B, A); e2.subVectors(C, A); e1.cross(e2); // area-weighted face normal
+      for (let k = 0; k < 3; k++) { const id = ids[index[t + k]] * 3; acc[id] += e1.x; acc[id + 1] += e1.y; acc[id + 2] += e1.z; }
+    }
+    for (let v = 0; v < pos.count; v++) { const id = ids[v] * 3, x = acc[id], y = acc[id + 1], z = acc[id + 2], l = Math.hypot(x, y, z) || 1; n[v * 3] = x / l; n[v * 3 + 1] = y / l; n[v * 3 + 2] = z / l; }
+    geo.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+  }
   const lists = [[], ...pieces.map(() => [])];
   for (let t = 0; t < index.length; t += 3) {
     const a = owner[index[t]], b = owner[index[t + 1]], c = owner[index[t + 2]];
     let o = -1;
     if (a >= 0 && (a === b || a === c)) o = a; else if (b >= 0 && b === c) o = b;
     lists[o + 1].push(index[t], index[t + 1], index[t + 2]);
+    // a triangle straddling a joint also goes to the neighbouring piece, so the two overlap there: when a head or
+    // arm swings, the joint stays closed instead of opening into a jagged sawtooth gap
+    const extra = new Set([a, b, c]); extra.delete(o);
+    for (const w of extra) lists[w + 1].push(index[t], index[t + 1], index[t + 2]);
   }
   const out = lists.map((l) => {
     const g = new THREE.BufferGeometry();
@@ -148,7 +168,9 @@ export class Statue {
     this.mat = src.material.clone();
     this.mat.roughness = 0.78; this.mat.metalness = 0;
     this.mat.emissive = new THREE.Color(0, 0, 0);
-    if (!innerMats.has(id)) { const m = src.material.clone(); m.side = THREE.BackSide; m.color = new THREE.Color(0.3, 0.2, 0.15); innerMats.set(id, m); }
+    this.mat.side = THREE.FrontSide; // the inside is drawn by the inner material below (both at once flickered)
+    // where a piece is cut free (neck, arms) you see into it: make that read as broken fired clay, not a black hole
+    if (!innerMats.has(id)) { const m = src.material.clone(); m.side = THREE.BackSide; m.color = new THREE.Color(0.68, 0.54, 0.42); m.roughness = 0.95; m.metalness = 0; innerMats.set(id, m); }
     const inner = innerMats.get(id);
     const mk = (g) => { const grp = new THREE.Group(); grp.add(new THREE.Mesh(g, this.mat), new THREE.Mesh(g, inner)); return grp; };
     this.model = new THREE.Group();

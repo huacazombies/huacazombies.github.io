@@ -8,9 +8,9 @@
    "accession": "PC 2026.100",
    "url": "https://precolumbian.com/collection/polychrome-standing-figure-diamond-cape.html",
    "size": [
-    0.2036,
-    0.4211,
-    0.1023
+    0.204,
+    0.4212,
+    0.1018
    ]
   },
   "headdress": {
@@ -23,7 +23,7 @@
    "size": [
     0.2425,
     0.4784,
-    0.11
+    0.1102
    ]
   },
   "seated": {
@@ -34,9 +34,9 @@
    "accession": "PC 2025.101",
    "url": "https://precolumbian.com/collection/jalisco-burnished-redware-seated-figure.html",
    "size": [
-    0.3111,
+    0.3108,
     0.4533,
-    0.3414
+    0.3421
    ]
   },
   "warrior": {
@@ -47,9 +47,9 @@
    "accession": "PC 2025.39",
    "url": "https://precolumbian.com/collection/jalisco-seated-warrior.html",
    "size": [
-    0.3011,
-    0.4341,
-    0.3307
+    0.3016,
+    0.4342,
+    0.3309
    ]
   },
   "maize": {
@@ -191,8 +191,8 @@
    "url": "https://precolumbian.com/collection/colima-redware-dog-human-mask.html",
    "size": [
     0.1543,
-    0.2284,
-    0.3288
+    0.2285,
+    0.3286
    ]
   },
   "dog2": {
@@ -203,9 +203,9 @@
    "accession": "PC 2025.102",
    "url": "https://precolumbian.com/collection/colima-burnished-redware-masked-dog.html",
    "size": [
-    0.1784,
-    0.2065,
-    0.3432
+    0.1785,
+    0.2066,
+    0.3433
    ]
   },
   "crab": {
@@ -216,9 +216,9 @@
    "accession": "PC 2026.87",
    "url": "https://precolumbian.com/collection/moche-ai-apaec-crab-figure-vessel.html",
    "size": [
-    0.1795,
-    0.2123,
-    0.2123
+    0.1794,
+    0.2126,
+    0.2126
    ]
   },
   "crab2": {
@@ -231,7 +231,7 @@
    "size": [
     0.1356,
     0.2197,
-    0.1745
+    0.1743
    ]
   },
   "crab3": {
@@ -242,9 +242,9 @@
    "accession": "PC 2025.89",
    "url": "https://precolumbian.com/collection/moche-inlaid-blackware-crab-deity-vessel.html",
    "size": [
-    0.1398,
-    0.2794,
-    0.176
+    0.1397,
+    0.2795,
+    0.1759
    ]
   },
   "crab4": {
@@ -256,8 +256,8 @@
    "url": "https://precolumbian.com/collection/moche-stirrup-vessel-crab-deity.html",
    "size": [
     0.15,
-    0.2622,
-    0.2002
+    0.2624,
+    0.2
    ]
   },
   "nazca": {
@@ -269,8 +269,8 @@
    "url": "https://precolumbian.com/collection/nazca-polychrome-figural-effigy-vessel.html",
    "size": [
     0.3234,
-    0.5474,
-    0.3385
+    0.5472,
+    0.3383
    ]
   },
   "tank": {
@@ -281,9 +281,9 @@
    "accession": "PC 2025.1",
    "url": "https://precolumbian.com/collection/maya-three-part-effigy-vessel.html",
    "size": [
-    0.2102,
+    0.2101,
     0.29,
-    0.1981
+    0.1978
    ]
   },
   "boss": {
@@ -294,9 +294,9 @@
    "accession": "PC 2025.20",
    "url": "https://precolumbian.com/collection/chavin-fanged-deity-stirrup.html",
    "size": [
-    0.134,
+    0.1339,
     0.2135,
-    0.1213
+    0.1214
    ]
   },
   "janus": {
@@ -949,6 +949,110 @@
    "px": [
     411,
     640
+   ]
+  },
+  "m_wood": {
+   "source": "inca-carved-wooden-ceremonial-scepter-red-inlay",
+   "title": "Inca carved wooden ceremonial scepter with red pigment bands",
+   "culture": "Inca",
+   "date": "Radiocarbon date of sampled wood",
+   "accession": "PC 2026.742",
+   "url": "https://precolumbian.com/collection/inca-carved-wooden-ceremonial-scepter-red-inlay.html",
+   "file": "inca-carved-wooden-ceremonial-scepter-red-inlay-pointed-tip-818.jpg",
+   "px": [
+    31,
+    512
+   ]
+  },
+  "m_wood2": {
+   "source": "inca-carved-wooden-ceremonial-scepter-red-inlay",
+   "title": "Inca carved wooden ceremonial scepter with red pigment bands",
+   "culture": "Inca",
+   "date": "Radiocarbon date of sampled wood",
+   "accession": "PC 2026.742",
+   "url": "https://precolumbian.com/collection/inca-carved-wooden-ceremonial-scepter-red-inlay.html",
+   "file": "inca-carved-wooden-ceremonial-scepter-red-inlay-carved-finial-818.jpg",
+   "px": [
+    28,
+    171
+   ]
+  },
+  "m_chert": {
+   "source": "maya-openwork-chert-eccentric-flint-ceremonial-blade",
+   "title": "Maya openwork obsidian eccentric",
+   "culture": "Maya",
+   "date": "550–900 CE",
+   "accession": "PC 2026.480",
+   "url": "https://precolumbian.com/collection/maya-openwork-chert-eccentric-flint-ceremonial-blade.html",
+   "file": "maya-openwork-chert-eccentric-flint-ceremonial-blade-front.jpg",
+   "px": [
+    131,
+    401
+   ]
+  },
+  "m_copper": {
+   "source": "sican-pierced-copper-pedestal-vessel",
+   "title": "Sicán pierced copper pedestal vessel",
+   "culture": "Sicán",
+   "date": "about 800–1000 CE",
+   "accession": "PC 2026.343",
+   "url": "https://precolumbian.com/collection/sican-pierced-copper-pedestal-vessel.html",
+   "file": "sican-pierced-copper-pedestal-vessel-side-1-1440.jpg",
+   "px": [
+    512,
+    270
+   ]
+  },
+  "m_bone": {
+   "source": "andean-carved-incised-bone-ceremonial-spatula",
+   "title": "Mixtec incised bone spatula",
+   "culture": "Mixtec",
+   "date": "Date not assigned",
+   "accession": "PC 2026.622",
+   "url": "https://precolumbian.com/collection/andean-carved-incised-bone-ceremonial-spatula.html",
+   "file": "andean-carved-incised-bone-ceremonial-spatula-rear-688.jpg",
+   "px": [
+    61,
+    512
+   ]
+  },
+  "m_stone": {
+   "source": "olmec-obsidian-standing-figure",
+   "title": "Olmec dark-stone standing figure with an incised headband",
+   "culture": "Olmec (attribution recorded by CIRAM)",
+   "date": "900–600 BCE",
+   "accession": "PC 2026.155",
+   "url": "https://precolumbian.com/collection/olmec-obsidian-standing-figure.html",
+   "file": "olmec-obsidian-standing-figure-front.jpg",
+   "px": [
+    210,
+    240
+   ]
+  },
+  "m_braid": {
+   "source": "andean-braided-polychrome-ceremonial-sling",
+   "title": "Braided polychrome sling",
+   "culture": "Attribution uncertain",
+   "date": "Date uncertain",
+   "accession": "PC 2026.724",
+   "url": "https://precolumbian.com/collection/andean-braided-polychrome-ceremonial-sling.html",
+   "file": "andean-braided-polychrome-ceremonial-sling-front.jpg",
+   "px": [
+    10,
+    512
+   ]
+  },
+  "m_cradle": {
+   "source": "andean-braided-polychrome-ceremonial-sling",
+   "title": "Braided polychrome sling",
+   "culture": "Attribution uncertain",
+   "date": "Date uncertain",
+   "accession": "PC 2026.724",
+   "url": "https://precolumbian.com/collection/andean-braided-polychrome-ceremonial-sling.html",
+   "file": "andean-braided-polychrome-ceremonial-sling-front.jpg",
+   "px": [
+    224,
+    27
    ]
   }
  }

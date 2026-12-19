@@ -8,8 +8,10 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { buildMap, canvasTex, CELL, GX0, GZ0, GW, GH } from './map.js?v=29';
-import { Statue, FIGS } from './statue.js?v=23';
+import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=4';
+import { buildMap, canvasTex, CELL, GX0, GZ0, GW, GH } from './map.js?v=67';
+import { Statue, FIGS } from './statue.js?v=61';
+import * as WM from './weapons.js?v=1';
 
 const $ = (s) => document.querySelector(s);
 const V3 = THREE.Vector3;
@@ -32,8 +34,19 @@ const WEAPONS = {
              pap: { name: 'Hail of the Huaca', dmg: 400, mag: 8, res: 72, pellets: 10 } },
   illapa:  { name: "Illapa's Sling", sub: 'sling of the thunder god', dmg: 4000, rate: 0.75, mag: 8, res: 40, reload: 2.2, speed: 140, grav: 0, spread: 0.002, chain: 7, proj: 'bolt', wonder: true,
              pap: { name: 'Illapa Unbound', dmg: 12000, mag: 10, res: 60, chain: 12 } },
+  // three grooved stones on cords: whirled overhead and thrown, they wrap a guardian's legs and hold it where it stands
+  liwi:    { name: 'Liwi', sub: 'bolas of the Andean herders', dmg: 300, rate: 0.85, mag: 3, res: 30, reload: 1.5, speed: 34, grav: 5, spread: 0.004, snare: 4, proj: 'bola', cost: 1250, ammo: 600,
+             pap: { name: "Condor's Liwi", dmg: 900, mag: 5, res: 50, snare: 6, snareR: 2.6 } },
+  // the palm-wood bow of the Antisuyu archers; its chert-tipped arrows go through one guardian into the next
+  bow:     { name: 'Chonta Bow', sub: 'palm-wood bow of the Antisuyu', dmg: 650, rate: 0.6, mag: 12, res: 72, reload: 1.7, speed: 115, grav: 1.5, spread: 0.0015, pierce: 3, proj: 'arrow', cost: 2000, ammo: 1000,
+             pap: { name: "Amaru's Bow", dmg: 1900, mag: 18, res: 108, pierce: 8, blast: 1.2 } },
 };
-const BOX_POOL = [['sling', 2], ['blowgun', 4], ['atlatl', 4], ['triple', 4], ['illapa', 1]];
+// the melee weapons: the macana you start with, and the champi (the Inca star mace) bought off a wall to replace it
+const MELEE = {
+  macana: { name: 'Macana', sub: 'obsidian-edged war club' },
+  champi: { name: 'Champi', sub: 'the bronze star mace of the Inca', cost: 3000 },
+};
+const BOX_POOL = [['sling', 2], ['blowgun', 4], ['atlatl', 4], ['triple', 4], ['liwi', 3], ['bow', 3], ['illapa', 1]];
 const BOX_COST = 950, PAP_COST = 5000;
 function weaponStats(slot) { const w = WEAPONS[slot.id]; return slot.pap ? { ...w, ...w.pap } : w; }
 
@@ -138,6 +151,11 @@ const sfx = {
   sling() { noise(0.22, 400, 2, 0.35, 'bandpass', 2400); noise(0.05, 3000, 1, 0.25, 'highpass', null, 0.18); },
   dart() { noise(0.09, 2500, 3, 0.4, 'bandpass', 900); tone(1800, 0.05, 0.05, 'sine', 900); },
   spear() { noise(0.35, 250, 1.5, 0.5, 'bandpass', 1200); tone(120, 0.2, 0.2, 'triangle', 60); },
+  // the bowstring: a low twang that dies fast, and the arrow's hiss
+  bow() { tone(110, 0.25, 0.35, 'triangle', 70); tone(220, 0.12, 0.12, 'sawtooth', 140); noise(0.2, 1800, 2, 0.25, 'bandpass', 700, 0.02); },
+  // the liwi: cords whirring overhead, then let go
+  bola() { for (let k = 0; k < 3; k++) noise(0.12, 500 + k * 150, 3, 0.22, 'bandpass', 1400, k * 0.1); noise(0.3, 900, 1.5, 0.3, 'bandpass', 300, 0.32); },
+  snare(pan) { noise(0.15, 700, 2, 0.4, 'bandpass', 250, 0, pan); tone(90, 0.12, 0.25, 'sine', 60, 0.04, pan); },
   thunder() { noise(0.12, 5000, 0.7, 0.7, 'highpass'); noise(1.3, 600, 0.8, 0.9, 'lowpass', 40, 0.03); tone(60, 0.8, 0.6, 'sine', 30, 0.02); },
   clay(head, pan) { tone(head ? 900 : 420, 0.07, 0.3, 'triangle', head ? 500 : 250, 0, pan); noise(0.06, head ? 4000 : 2200, 1, 0.35, 'highpass', null, 0, pan); },
   shatter(pan, big = 1) { noise(0.25 * big, 300, 1, 0.6, 'lowpass', 80, 0, pan); for (let k = 0; k < 7; k++) { noise(rand(0.03, 0.08), rand(2500, 6500), 3, rand(0.1, 0.3), 'bandpass', null, rand(0, 0.35), pan); tone(rand(1500, 3800), 0.06, 0.04, 'sine', null, rand(0.02, 0.4), pan); } },
@@ -200,9 +218,9 @@ const PERKS = {
 };
 const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
-const ASSET_V = 3; // bump when models/ or img/ change, so browsers drop their cached copies
+const ASSET_V = 5; // bump when models/ or img/ change, so browsers drop their cached copies
 async function load() {
-  A.meta = await (await fetch('assets.json?v=3')).json();
+  A.meta = await (await fetch('assets.json?v=5')).json();
   const loader = new GLTFLoader(), tl = new THREE.TextureLoader();
   const ids = [...WALKERS, ...DOGS, ...CRABS, 'nazca', 'tank', 'boss', ...OFFERINGS];
   let done = 0;
@@ -217,6 +235,7 @@ async function load() {
     }),
     ...Object.keys(A.meta.images).map(async (id) => { const t = await tl.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; A.img[id] = t; tick(); }),
   ]);
+  WM.setWeaponImages(A.img);
 }
 
 // ---------------------------------------------------------------- game state
@@ -229,7 +248,7 @@ const G = {
 };
 const P = {
   pos: new V3(), vel: new V3(), yaw: 0, pitch: 0, onGround: true, hp: 100, hurtT: 9, regen: 0,
-  slots: [], cur: 0, fireT: 0, reloadT: 0, reloadDur: 1, meleeT: 0, swapT: 0, aim: 0, bob: 0, bobAmp: 0, kick: 0, stepT: 0, sens: 1,
+  slots: [], cur: 0, fireT: 0, reloadT: 0, reloadDur: 1, meleeT: 0, swapT: 0, aim: 0, bob: 0, bobAmp: 0, kick: 0, stepT: 0, sens: 1, melee: 'macana',
   maxHp: 100, perks: [], drinkT: 0, drinkPerk: null, grabT: 0, invT: 0, shake: 0,
 };
 const zombies = [];
@@ -318,12 +337,19 @@ function flowNext(x, z, outV) {
 }
 
 // ---------------------------------------------------------------- fx
-const shardGeo = new THREE.TetrahedronGeometry(0.06);
+// broken clay: irregular flattened chips (sherds), not flat triangles, with a fired-clay grain so they read in torchlight
+const shardGeos = [0, 1, 2, 3, 4, 5].map((k) => {
+  const g = new THREE.IcosahedronGeometry(0.06, 0), p = g.attributes.position;
+  const sx = 0.8 + Math.random() * 0.6, sy = 0.28 + Math.random() * 0.22, sz = 0.7 + Math.random() * 0.6;
+  for (let i = 0; i < p.count; i++) { const j = 0.75 + Math.random() * 0.5; p.setXYZ(i, p.getX(i) * sx * j, p.getY(i) * sy * j, p.getZ(i) * sz * j); }
+  g.computeVertexNormals(); return g;
+});
+const clayGrain = canvasTex(64, 64, (g, w) => { g.fillStyle = '#d8d0c4'; g.fillRect(0, 0, w, w); for (let i = 0; i < 700; i++) { const v = 150 + Math.random() * 105; g.fillStyle = `rgba(${v},${v * 0.92},${v * 0.84},${0.4 + Math.random() * 0.5})`; g.fillRect(Math.random() * w, Math.random() * w, 1 + Math.random() * 2, 1 + Math.random() * 2); } });
 const shardMats = {};
-const matFor = (c) => (shardMats[c] ||= new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+const matFor = (c) => (shardMats[c] ||= new THREE.MeshStandardMaterial({ color: c, map: clayGrain, roughness: 0.8, flatShading: true, emissive: c, emissiveIntensity: 0.08 }));
 function burst(pos, n, color, speed = 4, size = 1, up = 2) {
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Mesh(shardGeo, matFor(color));
+    const m = new THREE.Mesh(shardGeos[i % shardGeos.length], matFor(color));
     m.position.copy(pos);
     const s = size * rand(0.5, 1.5); m.scale.setScalar(s);
     const v = new V3(rand(-1, 1), rand(-0.2, 1), rand(-1, 1)).normalize().multiplyScalar(speed * rand(0.3, 1)); v.y += up;
@@ -575,7 +601,7 @@ function volOf(p) { return clamp(1.4 / (1 + P.pos.distanceTo(p) * 0.25), 0, 1); 
 
 function killZombie(z, how, dir) {
   if (!z.alive) return;
-  z.alive = false;
+  z.alive = false; unsnare(z);
   G.kills++; G.roundKills++;
   if (how === 'head') G.heads++;
   if (how !== 'nuke') award(z.kind === 'boss' ? 5000 : z.kind === 'tank' ? 600 : how === 'melee' ? 130 : how === 'head' ? 100 : 60);
@@ -595,7 +621,7 @@ function killZombie(z, how, dir) {
     o.scale.multiplyScalar(0.999);
   }
   const mid = z.pos.clone().setY(z.root.position.y + z.h * 0.5);
-  burst(mid, z.kind === 'tank' ? 60 : 26, z.color, 5, z.kind === 'tank' ? 2.6 : 1.6, 2.5); burst(mid, 10, '#2a1c14', 4, 1.2, 2);
+  burst(mid, z.kind === 'tank' ? 60 : 26, z.color, 5, z.kind === 'tank' ? 2.6 : 1.6, 2.5); burst(mid, 10, '#5a3e2a', 4, 1.2, 2);
   dust(mid, 5, '#7a6a58', 1.2, 0.5);
   sfx.shatter(panOf(z.pos), 1);
   if (z.window && z.window.user === z) z.window.user = null;
@@ -611,7 +637,8 @@ function damageZombie(z, dmg, head, dir, how = 'shot') {
   const big = z.kind === 'boss' || z.kind === 'tank';
   if (G.powers.insta > 0 && !big) dmg = 1e9;
   if (z.kind === 'roller' && z.state === 'stand') dmg *= 2; // dazed and upright: its weak moment
-  z.hp -= dmg * (head ? 2.5 : 1);
+  // the Fanged One can't be burst down: no single blow takes more than 5% of it (Illapa's Sling used to end the finale in 4 shots)
+  z.hp -= z.kind === 'boss' ? Math.min(dmg * (head ? 2.5 : 1), z.maxHp * 0.05) : dmg * (head ? 2.5 : 1);
   if (z.kind === 'tank' && !z.lift && z.hp < z.maxHp * 0.5) { // hurt, the upper body lifts off the bowl and it comes faster
     z.lift = 1; z.run = true; z.speed = 2.3; sfx.roar(0.8);
     z.st.mat.emissive = new THREE.Color('#ff4a18'); z.st.mat.emissiveMap = z.st.mat.map;
@@ -726,6 +753,22 @@ function updateFog(dt) {
 }
 
 // ---------------------------------------------------------------- power-ups
+// a museum photo's object lifted off its backdrop (black, white or grey) onto a transparent w×w canvas, scaled by s
+function cutout(im, w, s) {
+  const cut = document.createElement('canvas'); cut.width = cut.height = w; const cg = cut.getContext('2d', { willReadFrequently: true });
+  cg.drawImage(im, w / 2 - (im.width * s) / 2, w / 2 - (im.height * s) / 2, im.width * s, im.height * s);
+  const id = cg.getImageData(0, 0, w, w), px = id.data;
+  // the backdrop colour: the median of the photo's border pixels
+  const x0 = Math.max(0, Math.round(w / 2 - (im.width * s) / 2)), y0 = Math.max(0, Math.round(w / 2 - (im.height * s) / 2)), x1 = w - 1 - x0, y1 = w - 1 - y0, bs = [[], [], []];
+  for (let k = 0; k < 200; k++) { const t = k / 200, side = k % 4, x = side < 2 ? Math.round(x0 + t * (x1 - x0)) : side === 2 ? x0 + 2 : x1 - 2, y = side >= 2 ? Math.round(y0 + t * (y1 - y0)) : side === 0 ? y0 + 2 : y1 - 2, i = (y * w + x) * 4; for (let c = 0; c < 3; c++) bs[c].push(px[i + c]); }
+  const bg = bs.map((a) => a.sort((p, q) => p - q)[a.length >> 1]);
+  for (let i = 0; i < px.length; i += 4) {
+    const d = Math.hypot(px[i] - bg[0], px[i + 1] - bg[1], px[i + 2] - bg[2]);
+    px[i + 3] = Math.round(px[i + 3] * clamp((d - 18) / 40, 0, 1));
+  }
+  cg.putImageData(id, 0, 0);
+  return cut;
+}
 function medallion(imgId) {
   return canvasTex(256, 256, (g, w) => {
     g.clearRect(0, 0, w, w);
@@ -733,9 +776,14 @@ function medallion(imgId) {
     gr.addColorStop(0, 'rgba(255,210,120,.0)'); gr.addColorStop(0.75, 'rgba(255,190,90,.55)'); gr.addColorStop(1, 'rgba(255,190,90,0)');
     g.fillStyle = gr; g.fillRect(0, 0, w, w);
     g.save(); g.beginPath(); g.arc(w / 2, w / 2, w * 0.36, 0, TAU); g.clip();
-    const im = A.img[imgId].image, s = Math.max(w * 0.72 / im.width, w * 0.72 / im.height);
-    g.fillStyle = '#120c08'; g.fillRect(0, 0, w, w);
-    g.drawImage(im, w / 2 - (im.width * s) / 2, w / 2 - (im.height * s) / 2, im.width * s, im.height * s);
+    const im = A.img[imgId].image, s = Math.min(w * 0.7 / im.width, w * 0.7 / im.height) * 1.08; // the whole object fits the disc
+    // the object cut out of its photo backdrop (black, white or grey) and set on a warm gold disc: the bare photo
+    // left a black hole in the middle of the medallion for objects shot on black
+    const cut = cutout(im, w, s);
+    const disc = g.createRadialGradient(w / 2, w * 0.4, w * 0.04, w / 2, w / 2, w * 0.38);
+    disc.addColorStop(0, '#e8c27a'); disc.addColorStop(0.7, '#a8702e'); disc.addColorStop(1, '#5a3414');
+    g.fillStyle = disc; g.fillRect(0, 0, w, w);
+    g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10; g.drawImage(cut, 0, 0); g.shadowBlur = 0;
     g.restore();
     g.strokeStyle = '#e9c27a'; g.lineWidth = 9; g.beginPath(); g.arc(w / 2, w / 2, w * 0.37, 0, TAU); g.stroke();
     g.strokeStyle = '#7a2a16'; g.lineWidth = 3; g.beginPath(); g.arc(w / 2, w / 2, w * 0.405, 0, TAU); g.stroke();
@@ -779,7 +827,9 @@ function renderPowers() {
   const el = $('#powers'); el.innerHTML = '';
   for (const [k, t] of Object.entries(G.powers)) if (t > 0) {
     const d = document.createElement('div'); d.className = 'pw' + (t < 5 ? ' blink' : '');
-    d.style.backgroundImage = `url(img/${POWERS[k].img}.jpg)`; d.title = POWERS[k].name; el.appendChild(d);
+    // the same gold medallion that floated over the floor (the bare photo is a black hole for objects shot on black)
+    const tex = (medTex[k] ||= medallion(POWERS[k].img));
+    d.style.backgroundImage = `url(${(tex.userData.url ||= tex.image.toDataURL())})`; d.title = POWERS[k].name; el.appendChild(d);
   }
 }
 
@@ -814,13 +864,37 @@ function updateBlocks(dt) {
 }
 
 // ---------------------------------------------------------------- the Shell Lord (mystery box)
+// the weapon itself, laid out along X and about 1.15 m long: what the Shell Lord holds up and what hangs in the wall niches
 function weaponModel(id, pap) {
-  const g = new THREE.Group();
-  const wood = new THREE.MeshStandardMaterial({ color: '#6b4426', roughness: 0.8 });
-  const cord = new THREE.MeshStandardMaterial({ color: pap ? '#7fe6cf' : id === 'illapa' ? '#9ad8ff' : id === 'triple' ? '#b83a22' : '#d8c08a', roughness: 0.9, emissive: pap || id === 'illapa' ? '#2a7aa0' : '#000', emissiveIntensity: 0.6 });
-  if (id === 'blowgun') { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.3, 10).rotateZ(Math.PI / 2), wood); g.add(t); for (const x of [-0.4, 0, 0.4]) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.008, 6, 12).rotateY(Math.PI / 2), cord); b.position.x = x; g.add(b); } }
-  else if (id === 'atlatl') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.03, 0.06), wood); g.add(b); const d = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.3, 6).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#c8a46a' })); d.position.y = 0.04; g.add(d); const tip = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.12, 6).rotateZ(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#111', metalness: 0.3, roughness: 0.2 })); tip.position.set(0.7, 0.04, 0); g.add(tip); }
-  else { const n = id === 'triple' ? 3 : 1; for (let k = 0; k < n; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.8, 5), cord); c.position.set(0, 0, (k - (n - 1) / 2) * 0.08); c.rotation.z = 0.3; g.add(c); const p = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), id === 'illapa' ? new THREE.MeshBasicMaterial({ color: '#bff0ff' }) : new THREE.MeshStandardMaterial({ color: '#777068' })); p.position.set(0.12, -0.38, c.position.z); g.add(p); } }
+  const g = new THREE.Group(), inner = new THREE.Group(); g.add(inner);
+  const Y = new V3(0, 1, 0), X = new V3(1, 0, 0), Z = new V3(0, 0, 1);
+  if (id === 'blowgun') { const b = WM.blowgunMesh(1.8, pap); b.quaternion.setFromUnitVectors(new V3(0, 0, -1), X); inner.add(b); }
+  else if (id === 'atlatl') {
+    const a = WM.atlatlMesh(pap); a.quaternion.setFromUnitVectors(Z, X.clone().negate()); inner.add(a);
+    const d = WM.atlatlDartMesh(pap); d.quaternion.setFromUnitVectors(Z, X); d.position.set(-0.5, 0.012, 0); inner.add(d);
+  } else if (id === 'bow') {
+    const b = WM.bowMesh(pap); b.rotation.set(Math.PI / 2, 0, Math.PI / 2); inner.add(b);
+    const ar = WM.arrowMesh(pap); ar.quaternion.setFromUnitVectors(Z, X); ar.position.set(-0.3, 0.03, 0.02); inner.add(ar);
+  } else if (id === 'liwi') { const l = WM.liwiMesh(pap, 0.42); l.rotation.x = Math.PI / 2; inner.add(l); }
+  else if (id === 'champi' || id === 'macana') { const m = id === 'champi' ? WM.champiMesh(pap) : WM.macanaMesh(pap); m.quaternion.setFromUnitVectors(Y, X); inner.add(m); }
+  else { // the slings: cords laid in a long loop from the finger loop to the tassel, the cradle and its stone at the bottom
+    const n = id === 'triple' ? 3 : 1, cm = WM.M.cord(pap, id === 'illapa' ? '#bfe6ff' : id === 'triple' ? '#e8a890' : null);
+    for (let k = 0; k < n; k++) {
+      // (shown bigger than life: a sling laid out full length is otherwise a thread you can't see across a room)
+      const z = (k - (n - 1) / 2) * 0.16, S = 2.2;
+      const cr = WM.cradleMesh(pap); cr.scale.setScalar(S); cr.position.set(0, -0.02 * S, z); cr.rotation.set(-Math.PI / 2, 0, 0); inner.add(cr);
+      const st = id === 'illapa' ? new THREE.Mesh(WM.stoneGeo(0.026, 3), new THREE.MeshBasicMaterial({ color: '#d8f6ff' })) : WM.slingStone(pap, 2 + k); st.scale.setScalar(S); st.position.set(0, 0.006 * S, z); inner.add(st);
+      for (const sx of [-1, 1]) {
+        const end = new V3(sx * 0.55, 0.0, z + sx * 0.02), a = new V3(sx * 0.046 * S, -0.02 * S, z), mid = a.clone().lerp(end, 0.5).add(new V3(0, 0.01, 0.04 * sx));
+        inner.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([a, mid, end]), 20, 0.0085, 6), cm));
+        if (sx > 0) { const t = WM.tasselMesh(pap); t.scale.setScalar(S); t.position.copy(end); t.rotation.z = Math.PI / 2; inner.add(t); }
+        else { const loop = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 6, 14), cm); loop.position.copy(end).add(new V3(-0.035, 0, 0)); loop.rotation.x = Math.PI / 2; inner.add(loop); }
+      }
+    }
+  }
+  // the same size whatever it is
+  const bb = new THREE.Box3().setFromObject(inner), sz = bb.getSize(new V3()), mid = bb.getCenter(new V3()), s = 1.15 / Math.max(sz.x, sz.y, sz.z);
+  inner.scale.setScalar(s); inner.position.copy(mid).multiplyScalar(-s);
   return g;
 }
 // The Shell Lord: the Wari Spondylus-shell lord from the collection (a real scan), standing life-size on a stone dais.
@@ -842,7 +916,10 @@ function buildBox() {
     const sx = c.createLinearGradient(0, 0, w, 0); sx.addColorStop(0, 'rgba(0,0,0,1)'); sx.addColorStop(0.5, 'rgba(0,0,0,0)'); sx.addColorStop(1, 'rgba(0,0,0,1)'); c.globalCompositeOperation = 'destination-out'; c.fillStyle = sx; c.fillRect(0, 0, w, h); });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.55, 30, 20, 1, true), new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   beam.position.y = 15.4; g.add(beam);
-  const llama = new THREE.Sprite(new THREE.SpriteMaterial({ map: A.img.llama, transparent: true })); llama.scale.set(0.9, 0.9, 1); llama.visible = false; g.add(llama);
+  const llamaIm = A.img.llama.image, llamaTex = new THREE.CanvasTexture(cutout(llamaIm, 256, 256 / Math.max(llamaIm.width, llamaIm.height)));
+  llamaTex.colorSpace = THREE.SRGBColorSpace;
+  // the llama that carries him off, without its photo's black backdrop
+  const llama = new THREE.Sprite(new THREE.SpriteMaterial({ map: llamaTex, transparent: true })); llama.scale.set(0.9, 0.9, 1); llama.visible = false; g.add(llama);
   scene.add(g);
   box = { g, roofPivot, sm, glow, beam, llama, state: 'idle', t: 0, weapon: null, show: null, spot: 0, uses: 0, moveAt: 4 + Math.floor(Math.random() * 4), pos: new V3() };
   placeBox(0);
@@ -1004,11 +1081,6 @@ function drawQuipu() {
 // Real hands: a palm, four three-jointed fingers with nails, a two-jointed thumb, a wrist wrapped in a woven band
 // and a sleeve cut from a museum textile. Each weapon says where each hand grips it and the hand is built round that grip.
 let vm = null;
-const skinMat = new THREE.MeshStandardMaterial({ roughness: 0.58, map: canvasTex(128, 128, (g, W) => {
-  g.fillStyle = '#9b6446'; g.fillRect(0, 0, W, W);
-  for (let k = 0; k < 1600; k++) { g.fillStyle = `rgba(${60 + Math.random() * 60 | 0},${30 + Math.random() * 30 | 0},${20 + Math.random() * 20 | 0},${0.04 + Math.random() * 0.12})`; g.fillRect(Math.random() * W, Math.random() * W, 1 + Math.random() * 2, 1 + Math.random() * 2); }
-}) });
-const nailMat = new THREE.MeshStandardMaterial({ color: '#d6a88c', roughness: 0.3 });
 const bandMat = new THREE.MeshStandardMaterial({ map: canvasTex(64, 32, (g, w, h) => { const c = ['#b83a22', '#e0b45a', '#efe2c4', '#2a1a10']; for (let k = 0; k < 8; k++) { g.fillStyle = c[k % 4]; g.fillRect(k * 8, 0, 8, h); } }), roughness: 0.9 });
 let sleeveMat = null;
 const UP = new V3(0, 1, 0), FWD = new V3(0, 0, 1);
@@ -1022,43 +1094,16 @@ function limb(a, b, r0, r1, mat, seg = 10) {
 // hand frame: wrist at the origin, fingers along -z, palm facing -y, thumb on the -x side of a right hand (side 1)
 const GRIP = new V3(0, -0.026, -0.068); // where a handle sits inside the closed fist
 function makeHand(side, curl, thumbCurl, forearm = true) {
+  // one smooth sculpted hand per pose (hands.js), a tapering forearm, the woven band over the wrist, the sleeve
   const g = new THREE.Group();
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), skinMat);
-  palm.scale.set(0.039, 0.017, 0.046); palm.position.set(0, 0, -0.042); g.add(palm);
-  const knuck = new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.05, 4, 10), skinMat); knuck.rotation.z = Math.PI / 2; knuck.position.set(0, 0.001, -0.08); g.add(knuck);
-  const LEN = [[0.026, 0.017, 0.013], [0.029, 0.019, 0.014], [0.027, 0.018, 0.013], [0.021, 0.014, 0.011]];
-  for (let f = 0; f < 4; f++) {
-    let parent = g, base = new V3(side * (-0.025 + f * 0.0168), 0, -0.085 + Math.abs(f - 1.2) * 0.005);
-    const r = 0.0088 - f * 0.0007;
-    for (let s = 0; s < 3; s++) {
-      const j = new THREE.Group(); j.position.copy(base); parent.add(j);
-      j.rotation.x = -curl * [0.95, 1.35, 0.95][s] * (f === 3 ? 1.08 : 1);
-      const len = LEN[f][s], rr = r * (1 - s * 0.1);
-      const seg = new THREE.Mesh(new THREE.CapsuleGeometry(rr, len, 3, 8), skinMat); seg.rotation.x = Math.PI / 2; seg.position.z = -len / 2; j.add(seg);
-      if (s === 2) { const n = new THREE.Mesh(new THREE.SphereGeometry(rr * 0.85, 8, 6), nailMat); n.scale.set(1, 0.35, 1.3); n.position.set(0, rr * 0.72, -len * 0.62); j.add(n); }
-      parent = j; base = new V3(0, 0, -len);
-    }
-  }
-  // the thumb comes off the side of the palm and folds across the front of the fingers
-  const t0 = new THREE.Group(); t0.position.set(side * -0.03, -0.01, -0.022); g.add(t0);
-  t0.rotation.set(-0.45 - thumbCurl * 0.45, -side * (0.1 + thumbCurl * 0.6), 0);
-  const tb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0125, 0.03, 3, 8), skinMat); tb.rotation.x = Math.PI / 2; tb.position.z = -0.018; t0.add(tb);
-  let tp = t0, tz = -0.036;
-  for (let s = 0; s < 2; s++) {
-    const j = new THREE.Group(); j.position.set(0, 0, tz); tp.add(j); j.rotation.y = -side * thumbCurl * 0.45; j.rotation.x = -thumbCurl * 0.4;
-    const len = [0.022, 0.018][s];
-    const seg = new THREE.Mesh(new THREE.CapsuleGeometry(0.0105 - s * 0.001, len, 3, 8), skinMat); seg.rotation.x = Math.PI / 2; seg.position.z = -len / 2; j.add(seg);
-    if (s === 1) { const n = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), nailMat); n.scale.set(1, 0.35, 1.3); n.position.set(0, 0.008, -len * 0.6); j.add(n); }
-    tp = j; tz = -len;
-  }
-  // wrist, forearm and sleeve, pointing back along +z (aimed at the elbow by placeHand)
+  g.add(handMesh(side, curl, thumbCurl));
   const fa = new THREE.Group(); g.add(fa);
   if (forearm) {
-    fa.add(limb(new V3(0, 0, 0.005), new V3(0, -0.004, 0.36), 0.025, 0.037, skinMat, 14));
-    const wb = limb(new V3(0, 0, 0.01), new V3(0, 0, 0.045), 0.031, 0.03, bandMat, 14); fa.add(wb);
+    fa.add(forearmMesh());
+    fa.add(limb(new V3(0, 0, 0.008), new V3(0, 0, 0.042), 0.0265, 0.0285, bandMat, 20));
     sleeveMat = sleeveMat || new THREE.MeshStandardMaterial({ map: A.img.tex_red || null, color: A.img.tex_red ? '#ffffff' : '#9a2a1a', roughness: 0.95 });
-    const sl = limb(new V3(0, -0.002, 0.15), new V3(0, -0.006, 0.5), 0.046, 0.052, sleeveMat, 14); fa.add(sl);
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.046, 0.007, 6, 18), bandMat); cuff.position.set(0, -0.002, 0.15); fa.add(cuff);
+    fa.add(limb(new V3(0, -0.002, 0.15), new V3(0, -0.006, 0.5), 0.042, 0.05, sleeveMat, 20));
+    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.006, 8, 24), bandMat); cuff.position.set(0, -0.002, 0.15); fa.add(cuff);
   }
   return { g, fa };
 }
@@ -1083,8 +1128,13 @@ function setCord(m, pts, r = 0.0045) {
   m.geometry.dispose();
   m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 5, false);
 }
+const _arcP = new V3();
+let _haloVM = null;
+function haloTexVM() {
+  return (_haloVM ||= canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }));
+}
 function buildViewmodel() {
-  if (vm) { vmScene.remove(vm.root); vm.root.traverse((o) => o.geometry && o.geometry.dispose()); }
+  if (vm) { vm.cup?.clear(); /* the held vessels are cached: never dispose them */ vmScene.remove(vm.root); vm.root.traverse((o) => o.geometry && !o.geometry.userData.keep && o.geometry.dispose()); }
   const s = P.slots[P.cur]; if (!s) return;
   const id = s.id, pap = s.pap;
   const root = new THREE.Group(), arm = new THREE.Group();
@@ -1098,63 +1148,84 @@ function buildViewmodel() {
     const lh = placeHand(makeHand(-1, 0.8, 0.7), L, new V3(-0.05, 1, 0.05), new V3(0.45, 0, -1), new V3(-0.35, -0.6, -0.05));
     arm.add(rh.g, lh.g);
     vm.rh = rh; vm.lh = lh; vm.R = R; vm.L = L; vm.lhHome = lh.g.position.clone();
-    const cordCol = pap ? '#7fe6cf' : id === 'illapa' ? '#9ad8ff' : id === 'triple' ? '#c8452a' : '#e3cfa0';
-    const glowing = pap || id === 'illapa';
-    const cordMat = new THREE.MeshStandardMaterial({ color: cordCol, roughness: 0.85, emissive: glowing ? cordCol : '#000', emissiveIntensity: glowing ? 0.7 : 0, map: canvasTex(16, 64, (c, w, h) => { c.fillStyle = '#fff'; c.fillRect(0, 0, w, h); c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 3; for (let y = -16; y < h; y += 8) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y + 8); c.stroke(); } }) });
+    // the cords are the museum's braided sling; Illapa's glow pale blue, the Lanzón's blessing teal
+    const cordMat = id === 'illapa' && !pap ? WM.wmat('m_braid', { rot: Math.PI / 2, rx: 14, ry: 2, rough: 0.9, bump: 1.5, color: '#cfe8ff', emissive: '#3a8ae0', ei: 0.7 })
+      : WM.M.cord(pap, id === 'triple' ? '#f0b8a0' : null);
     const n = id === 'triple' ? 3 : 1;
     vm.cords = [];
     for (let k = 0; k < n; k++) {
       const c1 = cordMesh(cordMat), c2 = cordMesh(cordMat);
       const pouch = new THREE.Group();
-      const cradle = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10, 0, TAU, Math.PI * 0.35, Math.PI * 0.65), new THREE.MeshStandardMaterial({ map: A.img.tex_birds || null, color: pap ? '#f0d08a' : '#ffffff', roughness: 0.95, side: THREE.DoubleSide }));
-      cradle.scale.set(1.25, 0.8, 1); pouch.add(cradle);
-      const stone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.03, 1), id === 'illapa' ? new THREE.MeshBasicMaterial({ color: '#d8f6ff' }) : new THREE.MeshStandardMaterial({ color: pap ? '#3fbfa6' : '#6f6a60', roughness: 0.55, emissive: pap ? '#1a6a5a' : '#000' }));
-      stone.position.y = 0.006; pouch.add(stone);
+      pouch.add(WM.cradleMesh(pap));
+      const stone = WM.slingStone(pap, 2 + k);
+      stone.position.z = 0.008; pouch.add(stone);
       arm.add(c1, c2, pouch);
       vm.cords.push({ c1, c2, pouch, stone, off: k });
     }
+    // the release cord's knotted tassel hangs out under the fist
+    const tas = WM.tasselMesh(pap); tas.position.copy(R).add(new V3(-0.01, -0.07, 0.01)); arm.add(tas);
+    const tc = cordMesh(cordMat); setCord(tc, [R.clone().add(new V3(0, -0.02, 0)), R.clone().add(new V3(-0.006, -0.045, 0.006)), tas.position.clone()], 0.0035); arm.add(tc);
     if (id === 'illapa' || pap) { const l = new THREE.PointLight(glowCol, 0.3, 0.5, 2); l.position.copy(L); arm.add(l); vm.glow = l; }
+    if (id === 'illapa') {
+      // the thunder god's stone: white-hot (bright enough to bloom), a halo, and lightning crackling off the pouch
+      vm.cords[0].stone.material = new THREE.MeshBasicMaterial({ color: pap ? new THREE.Color(0.7, 1, 0.92).multiplyScalar(1.5) : new THREE.Color(0.72, 0.9, 1).multiplyScalar(1.5) });
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTexVM(), color: (pap ? new THREE.Color(0.2, 0.9, 0.7) : new THREE.Color(0.25, 0.55, 1)).multiplyScalar(2.2), transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+      halo.scale.setScalar(0.2); halo.renderOrder = 5; arm.add(halo); vm.halo = halo;
+      const arcMat = new THREE.MeshBasicMaterial({ color: pap ? new THREE.Color(0.75, 1, 0.95).multiplyScalar(2) : new THREE.Color(0.8, 0.93, 1).multiplyScalar(2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      vm.arcs = [];
+      for (let k = 0; k < 4; k++) { const ln = new THREE.Mesh(new THREE.BufferGeometry(), arcMat); ln.frustumCulled = false; ln.renderOrder = 6; arm.add(ln); vm.arcs.push(ln); }
+    }
   } else if (id === 'blowgun') {
-    // a long cane tube raised to the mouth, held in both hands
+    // the palm-wood blowgun raised to the mouth, held in both hands
     const A0 = new V3(0.09, -0.14, -0.1), A1 = new V3(0.02, -0.05, -1.75), dir = A1.clone().sub(A0).normalize();
-    const caneTex = canvasTex(32, 256, (c, w, h) => { c.fillStyle = pap ? '#24343a' : '#7a5530'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.15})`; c.fillRect(0, y, w, 1); } c.fillStyle = 'rgba(0,0,0,.4)'; for (let y = 40; y < h; y += 64) c.fillRect(0, y, w, 4); });
-    const tube = limb(A0, A1, 0.024, 0.019, new THREE.MeshStandardMaterial({ map: caneTex, roughness: 0.55 }), 14);
-    arm.add(tube);
-    const bindMat = new THREE.MeshStandardMaterial({ map: bandMat.map, roughness: 0.9, emissive: pap ? '#1f8a76' : '#000', emissiveIntensity: pap ? 0.6 : 0 });
-    for (const t of [0.04, 0.3, 0.55, 0.8, 0.97]) { const p = A0.clone().lerp(A1, t), b = limb(p.clone().addScaledVector(dir, -0.018), p.clone().addScaledVector(dir, 0.018), 0.027 - t * 0.004, 0.027 - t * 0.004, bindMat, 12); arm.add(b); }
-    const mouth = limb(A0.clone().addScaledVector(dir, -0.05), A0, 0.03, 0.026, new THREE.MeshStandardMaterial({ color: '#2a1a10', roughness: 0.6 }), 12); arm.add(mouth);
+    const bg = WM.blowgunMesh(A0.distanceTo(A1) + 0.05, pap);
+    bg.position.copy(A0).addScaledVector(dir, -0.05); bg.quaternion.setFromUnitVectors(new V3(0, 0, -1), dir); arm.add(bg);
     const rh = placeHand(makeHand(1, 1.0, 0.8), A0.clone().lerp(A1, 0.2), dir, new V3(-1, 0.55, 0), new V3(0.38, -0.55, 0.1));
     const lh = placeHand(makeHand(-1, 0.95, 0.75), A0.clone().lerp(A1, 0.5), dir, new V3(1, 0.5, 0), new V3(-0.42, -0.5, -0.45));
     arm.add(rh.g, lh.g);
-    const dart = new THREE.Group(); // the next dart, seen sliding in on reload
-    dart.add(limb(new V3(0, 0, 0), new V3(0, 0, -0.25), 0.004, 0.004, new THREE.MeshStandardMaterial({ color: '#d8c08a' }), 5)); vm.blowDart = dart; dart.visible = false; arm.add(dart);
+    const dart = WM.blowDartMesh(pap); vm.blowDart = dart; dart.visible = false; arm.add(dart); // the next dart, seen sliding in on reload
     vm.A0 = A0; vm.dir = dir;
   } else if (id === 'atlatl') {
     // right hand raised by the shoulder, gripping the spear-thrower with the dart laid along it;
     // the left hand reaches out ahead, pointing at the target the way throwers aim
     const H = new V3(0.2, -0.16, -0.44), hook = new V3(0.24, -0.17, 0.1);
     const boardDir = hook.clone().sub(H).normalize();
-    const boardTex = canvasTex(32, 256, (c, w, h) => { c.fillStyle = pap ? '#3a2a1a' : '#8a5c32'; c.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 3) { c.fillStyle = `rgba(40,20,5,${Math.random() * 0.25})`; c.fillRect(Math.random() * w, y, 4, 3); } c.fillStyle = pap ? '#7fe6cf' : '#e0b45a'; for (let y = 30; y < h; y += 50) { c.fillRect(4, y, w - 8, 6); } });
-    const board = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.014, H.distanceTo(hook) + 0.08), new THREE.MeshStandardMaterial({ map: boardTex, roughness: 0.6 }));
-    board.position.copy(H).lerp(hook, 0.5); board.lookAt(hook); arm.add(board);
-    const hk = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.04, 6), new THREE.MeshStandardMaterial({ color: '#d9c7a4' })); hk.position.copy(hook).add(new V3(0, 0.02, 0)); arm.add(hk);
+    const at = WM.atlatlMesh(pap, H.distanceTo(hook));
+    { const Zb = boardDir, Xb = new V3().crossVectors(UP, Zb).normalize(), Yb = new V3().crossVectors(Zb, Xb); _m4.makeBasis(Xb, Yb, Zb); at.quaternion.setFromRotationMatrix(_m4); at.position.copy(H); }
+    arm.add(at);
     const rh = placeHand(makeHand(1, 1.0, 0.7), H, boardDir.clone().negate(), new V3(-1, 0.4, 0), new V3(0.45, -0.5, 0.1));
     const lh = placeHand(makeHand(-1, 0.25, 0.1), new V3(-0.2, -0.2, -0.72), new V3(0, -0.2, 1), new V3(0.3, 0.15, -1), new V3(-0.42, -0.55, -0.3));
     arm.add(rh.g, lh.g);
-    const dart = new THREE.Group();
-    const shaftTex = canvasTex(16, 256, (c, w, h) => { c.fillStyle = '#c8a46a'; c.fillRect(0, 0, w, h); c.fillStyle = '#7a2a16'; for (let y = 10; y < 60; y += 12) c.fillRect(0, y, w, 4); });
-    dart.add(limb(new V3(0, 0, 0), new V3(0, 0, -1.55), 0.008, 0.008, new THREE.MeshStandardMaterial({ map: shaftTex }), 6));
-    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.13, 6), new THREE.MeshStandardMaterial({ color: pap ? '#7fe6cf' : '#0d0d12', metalness: 0.4, roughness: 0.12, emissive: pap ? '#2a8a7a' : '#000' }));
-    tip.rotation.x = -Math.PI / 2; tip.position.z = -1.6; dart.add(tip);
-    for (const a of [0, 2.1, 4.2]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(0.04, 0.15), new THREE.MeshStandardMaterial({ color: '#2f6a4a', side: THREE.DoubleSide })); f.position.set(Math.cos(a) * 0.018, Math.sin(a) * 0.018, -0.09); f.rotation.set(-Math.PI / 2, 0, a); dart.add(f); }
-    dart.position.copy(hook).add(new V3(0, 0.018, 0)); dart.lookAt(new V3(0.05, -0.09, -1.6)); dart.rotateY(Math.PI);
+    const dart = WM.atlatlDartMesh(pap);
+    dart.position.copy(hook).addScaledVector(boardDir, -0.02).add(new V3(0, 0.017, 0)); dart.lookAt(new V3(0.05, -0.09, -1.6));
     arm.add(dart); vm.dart = dart; vm.lh = lh;
+  } else if (id === 'bow') {
+    // the bow upright in the left hand, canted a little; the right hand draws the string back to the cheek
+    const B = new V3(-0.11, -0.13, -0.5), up = new V3(Math.sin(0.13), Math.cos(0.13), 0);
+    const bow = WM.bowMesh(pap);
+    { const Zb = new V3(0, 0, 1).addScaledVector(up, -up.z).normalize(), Xb = new V3().crossVectors(up, Zb).normalize(); _m4.makeBasis(Xb, up, Zb); bow.quaternion.setFromRotationMatrix(_m4); bow.position.copy(B); }
+    arm.add(bow);
+    const xb = new V3(1, 0, 0).applyQuaternion(bow.quaternion);
+    const rest = B.clone().addScaledVector(xb, -0.022).addScaledVector(up, 0.03); // the arrow rides over the left fist, on the bow's left
+    const anchor = new V3(0.035, -0.085, -0.13), aim = rest.clone().sub(anchor).normalize(); // drawn to the right jaw
+    const lh = placeHand(makeHand(-1, 1.0, 0.8), B, up, new V3(1, 0, 0.35), new V3(-0.3, -0.4, -0.1));
+    const rh = makeHand(1, 0.55, 0.45); arm.add(lh.g, rh.g);
+    const arrow = WM.arrowMesh(pap); arm.add(arrow);
+    vm.bow = { bow, B, up, rest, aim, rh, arrow, inv: bow.quaternion.clone().invert(), brace: bow.userData.brace, draw: rest.distanceTo(anchor) };
+  } else if (id === 'liwi') {
+    // the right fist holds the knot, two stones swinging under it; the left hand holds the third ready
+    const R = new V3(0.16, -0.085, -0.44), L = new V3(-0.03, -0.18, -0.52);
+    const rh = placeHand(makeHand(1, 1.05, 0.8), R, new V3(0.05, -1, 0.1), new V3(-0.35, 0, -1), new V3(0.4, -0.55, 0.05));
+    const lh = placeHand(makeHand(-1, 0.85, 0.7), L, new V3(-0.05, 1, 0.05), new V3(0.45, 0, -1), new V3(-0.35, -0.6, -0.05));
+    arm.add(rh.g, lh.g);
+    const cm = WM.M.cord(pap, '#e8d8b8');
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), cm); arm.add(knot);
+    const stones = [0, 1, 2].map((k) => { const st = WM.liwiStone(pap, k); arm.add(st); const c = cordMesh(cm); arm.add(c); return { st, c, k }; });
+    vm.liwi = { R, L, knot, stones, rh, lh, lhHome: lh.g.position.clone() };
   }
-  // the macana: an obsidian-edged club, swung with the right hand
+  // the macana (an obsidian-edged war club), or the champi (the bronze star mace) once bought: swung with the right hand
   const mac = new THREE.Group();
-  mac.add(limb(new V3(0, -0.08, 0), new V3(0, 0.75, 0), 0.022, 0.034, new THREE.MeshStandardMaterial({ color: '#4a2e1a', roughness: 0.7 }), 10));
-  const obs = new THREE.MeshStandardMaterial({ color: '#0d0d12', roughness: 0.08, metalness: 0.4 });
-  for (let k = 0; k < 6; k++) for (const sd of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.075, 0.008), obs); b.position.set(sd * 0.045, 0.32 + k * 0.075, 0); b.rotation.z = sd * 0.3; mac.add(b); }
+  mac.add(P.melee === 'champi' ? WM.champiMesh(false) : WM.macanaMesh(false));
   const mh = placeHand(makeHand(1, 1.05, 0.8), new V3(0, 0, 0), new V3(0, -1, 0), new V3(-1, 0, -0.2), new V3(0.15, -0.45, 0.25)); mac.add(mh.g);
   mac.visible = false; root.add(mac); vm.mac = mac;
   // what you drink from at a shrine: the very scan standing on that altar, lifted off it in both hands (see heldVessel)
@@ -1162,8 +1233,9 @@ function buildViewmodel() {
   cup.visible = false; root.add(cup); vm.cup = cup; vm.held = {};
 }
 // the shrine's own vessel, as it stands on the altar, sized for the hands and gripped on both sides
+const heldCache = {};
 function heldVessel(sh) {
-  if (vm.held[sh.perk]) return vm.held[sh.perk];
+  if (heldCache[sh.perk]) return heldCache[sh.perk];
   const g = new THREE.Group();
   const o = sh.held.clone(true);
   o.position.set(0, 0, 0); o.scale.setScalar(1); // keeps the altar's rotation (the bowl stands rim-up)
@@ -1173,10 +1245,94 @@ function heldVessel(sh) {
   o.scale.setScalar(s); o.position.copy(mid).multiplyScalar(-s);
   const turn = new THREE.Group(); turn.rotation.y = Math.PI; turn.add(o); // its face toward you, as it faced you on the altar
   g.add(turn);
-  const hw = (Math.max(sz.x, sz.z) * s) / 2, hy = -sz.y * s * 0.12;
-  for (const sx of [-1, 1]) { const h = placeHand(makeHand(-sx, 0.6, 0.45), new V3(sx * (hw + 0.004), hy, 0.01), new V3(0, -1, 0), new V3(-sx, 0, -1), new V3(sx * 0.3, -0.4, 0.3)); g.add(h.g); }
-  vm.held[sh.perk] = g;
+  // the hands are fitted to this vessel's real shape: nothing of either hand may end up inside it
+  const shape = vesselShape(g);
+  for (const sx of [-1, 1]) { const { hy, bear } = holdSpot(shape, sx); g.add(fitHandOnVessel(g, shape, sx, hy, bear).g); }
+  heldCache[sh.perk] = g; // kept across weapon swaps: the fit is the slow part
   return g;
+}
+// The vessel's outer envelope around its upright axis: for each height and bearing, the furthest the clay reaches out.
+// Neighbouring cells are merged so the envelope errs on the side of too big. Handles and spouts count as solid.
+const VS_NY = 32, VS_NT = 48;
+function vesselShape(g) {
+  g.updateMatrixWorld(true);
+  const pts = [], p = new V3();
+  g.traverse((c) => { if (c.isMesh) { const a = c.geometry.attributes.position; for (let i = 0; i < a.count; i++) pts.push(p.fromBufferAttribute(a, i).applyMatrix4(c.matrixWorld).clone()); } });
+  let y0 = 1e9, y1 = -1e9; for (const q of pts) { y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+  const raw = new Float32Array(VS_NY * VS_NT);
+  const iy = (y) => clamp(Math.floor(((y - y0) / (y1 - y0 || 1)) * VS_NY), 0, VS_NY - 1);
+  const it = (x, z) => ((Math.floor(((Math.atan2(z, x) + Math.PI) / TAU) * VS_NT) % VS_NT) + VS_NT) % VS_NT;
+  for (const q of pts) { const k = iy(q.y) * VS_NT + it(q.x, q.z); raw[k] = Math.max(raw[k], Math.hypot(q.x, q.z)); }
+  const r = new Float32Array(VS_NY * VS_NT);
+  for (let j = 0; j < VS_NY; j++) for (let i = 0; i < VS_NT; i++) {
+    let m = 0;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const jj = j + dj; if (jj < 0 || jj >= VS_NY) continue; m = Math.max(m, raw[jj * VS_NT + ((i + di + VS_NT) % VS_NT)]); }
+    r[j * VS_NT + i] = m;
+  }
+  return { y0, y1, r, iy, it, rAt: (y, x, z) => r[iy(y) * VS_NT + it(x, z)] };
+}
+// how far the deepest point of the hand (fingers, nails, wrist band, sleeve) sits inside the vessel's envelope
+const _hv = new V3();
+function handDepthIn(h, shape, margin) {
+  h.g.updateMatrixWorld(true);
+  let worst = 0;
+  h.g.traverse((c) => {
+    if (!c.isMesh) return;
+    const a = c.geometry.attributes.position;
+    for (let i = 0; i < a.count; i++) {
+      _hv.fromBufferAttribute(a, i).applyMatrix4(c.matrixWorld);
+      if (_hv.y < shape.y0 - margin || _hv.y > shape.y1 + margin) continue;
+      const d = shape.rAt(_hv.y, _hv.x, _hv.z) + margin - Math.hypot(_hv.x, _hv.z);
+      if (d > worst) worst = d;
+    }
+  });
+  return worst;
+}
+// where to hold it: the narrowest stretch of its body near this side (a hand spans ~7 cm of height and wraps
+// ~45° round toward the front), so spouts, wings and handles are held around rather than pushed away from
+function holdSpot(shape, sx) {
+  const H = shape.y1 - shape.y0, span = 0.035;
+  let best = null;
+  for (let f = 0.22; f <= 0.66; f += 0.04) for (let b = -0.45; b <= 0.451; b += 0.15) {
+    const hy = shape.y0 + H * f, a0 = (sx > 0 ? 0 : Math.PI) + b * sx; // bearing measured round toward the front (-z)
+    let m = 0;
+    for (let y = hy - span; y <= hy + span; y += span / 3) for (let da = -0.2; da <= 0.8; da += 0.2) {
+      const a = a0 - da * sx; m = Math.max(m, shape.rAt(clamp(y, shape.y0, shape.y1), Math.cos(a), Math.sin(a)));
+    }
+    const score = m + Math.abs(f - 0.4) * 0.02 + Math.abs(b) * 0.01; // prefer the middle and the sides when it's a tie
+    if (!best || score < best.score) best = { score, hy, bear: b };
+  }
+  return best;
+}
+// one hand on one side of the vessel: the palm rests on the clay, each finger curls on its own until it meets the clay,
+// and the finished hand backs straight out from the vessel until not one vertex of it is inside
+function fitHandOnVessel(g, shape, sx, hy, bear = 0) {
+  const a = (sx > 0 ? 0 : Math.PI) + bear * sx, TC = 0.3, M2 = 0.002;
+  const out = new V3(Math.cos(a), 0, Math.sin(a)).normalize();
+  const surf = shape.rAt(hy, out.x, out.z);
+  // right hand on the right, left on the left: palm on the clay, thumb up, fingers running forward round its side
+  // (the grip point is inside the fist, -GRIP.y in front of the palm: so this puts the palm itself on the surface)
+  const grip = out.clone().multiplyScalar(surf + GRIP.y).setY(hy), axis = new V3(0, -sx, 0);
+  const fingersDir = new V3(Math.sin(a), 0, -Math.cos(a)).multiplyScalar(sx).addScaledVector(out, 0.12), elbow = new V3(sx * 0.3, -0.4, 0.3); // straight, the fingers lean off the clay; curling brings them onto it
+  const frame = placeHand({ g: new THREE.Group(), fa: new THREE.Group() }, grip, axis, fingersDir, elbow);
+  frame.g.updateMatrix();
+  const m = frame.g.matrix, q = new V3();
+  const depth = (pts, push) => { let worst = 0; for (const p of pts) { q.copy(p).applyMatrix4(m).addScaledVector(out, push); if (q.y < shape.y0 || q.y > shape.y1) continue; const d = shape.rAt(q.y, q.x, q.z) - Math.hypot(q.x, q.z); if (d > worst) worst = d; } return worst; };
+  const minPush = (pts, from) => { if (depth(pts, from) <= 0) return from; let lo = from, hi = from + 0.01; while (depth(pts, hi) > 0 && hi < 0.4) hi += 0.01; for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; if (depth(pts, mid) > 0) lo = mid; else hi = mid; } return hi; };
+  // 1: palm and thumb rest on the clay; straight fingers must clear it too before they start to curl
+  let push = minPush(handSamples(sx, 0, TC, 'palm', M2), 0);
+  for (let f = 0; f < 4; f++) push = minPush(handSamples(sx, 0, TC, f, M2), push);
+  // 2: each finger curls until the next step would put it into the clay
+  const curls = [0, 0, 0, 0];
+  for (let f = 0; f < 4; f++) for (let c = 0.05; c <= 1.05; c += 0.05) { const cs = curls.slice(); cs[f] = c; if (depth(handSamples(sx, cs, TC, f, M2), push) > 0) break; curls[f] = c; }
+  // 3: sculpt that hand; 4: the real skin (with its blends, nails, band and sleeve) gets the final say
+  const h = placeHand(makeHand(sx, curls, TC), grip, axis, fingersDir, elbow);
+  const base = h.g.position.clone();
+  const at = (p) => { h.g.position.copy(base).addScaledVector(out, p); return handDepthIn(h, shape, 0.0015); };
+  if (at(push) > 0) { let lo = push, hi = push + 0.005; while (at(hi) > 0 && hi < 0.4) hi += 0.005; for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; if (at(mid) > 0) lo = mid; else hi = mid; } push = hi; }
+  at(push);
+  h.g.userData.fit = { curls: curls.map((c) => +c.toFixed(2)), push: +push.toFixed(4) };
+  return h;
 }
 const _pp = new V3();
 function updateViewmodel(dt, moving) {
@@ -1209,8 +1365,9 @@ function updateViewmodel(dt, moving) {
   }
   const swapDip = P.swapT > 0 ? P.swapT / 0.4 : 0;
   const sk = P.sprintK;
-  vm.root.position.set(bx * (1 + sk) - aimOff * 0.1 + clamp(P.swayX, -0.04, 0.04) + sk * 0.04, by * (1 + sk) - reloadDip * 0.3 - swapDip * 0.5 - aimOff * 0.02 + clamp(P.swayY, -0.03, 0.03) - sk * 0.05, P.kick * 0.08);
-  vm.root.rotation.set(P.kick * 0.22 + reloadDip * 0.5 - sk * 0.25, aimOff * 0.08 + sk * 0.5, -reloadDip * 0.3 + sk * 0.2);
+  // reloading and sprinting tip the weapon, but it stays in view so you see the hands work (both used to drop it off screen)
+  vm.root.position.set(bx * (1 + sk) - aimOff * 0.1 + clamp(P.swayX, -0.04, 0.04) - sk * 0.02, by * (1 + sk) - reloadDip * 0.07 - swapDip * 0.5 - aimOff * 0.02 + clamp(P.swayY, -0.03, 0.03) - sk * 0.025, P.kick * 0.08);
+  vm.root.rotation.set(P.kick * 0.22 + reloadDip * 0.16 - sk * 0.1, aimOff * 0.08 + sk * 0.12, -reloadDip * 0.18 + sk * 0.24);
   const since = w.rate - P.fireT;
   if (vm.cords) {
     // sling: the left hand lets the pouch go, it whirls once round the right fist and flies, then the hand reloads it
@@ -1227,12 +1384,27 @@ function updateViewmodel(dt, moving) {
       c.pouch.lookAt(hand);
       c.stone.visible = s.mag > 0 && !(firing && since > 0.16);
       const top1 = hand.clone().add(new V3(-0.004, 0.012, 0)), top2 = hand.clone().add(new V3(0.004, -0.012, 0));
+      // each cord ties onto one end of the woven cradle
+      c.pouch.updateMatrix();
+      const e1 = WM.CRADLE_ENDS[1].clone().applyMatrix4(c.pouch.matrix), e2 = WM.CRADLE_ENDS[0].clone().applyMatrix4(c.pouch.matrix);
       const sag = firing ? 0 : 0.035;
-      const m1 = top1.clone().lerp(pp, 0.5).add(new V3(0, -sag, 0.004)), m2 = top2.clone().lerp(pp, 0.5).add(new V3(0, -sag - 0.006, -0.004));
-      setCord(c.c1, [top1, m1, pp.clone().add(new V3(0.035, 0, 0.01))]);
-      setCord(c.c2, [top2, m2, pp.clone().add(new V3(-0.035, 0, -0.01))]);
+      const m1 = top1.clone().lerp(e1, 0.5).add(new V3(0, -sag, 0.004)), m2 = top2.clone().lerp(e2, 0.5).add(new V3(0, -sag - 0.006, -0.004));
+      setCord(c.c1, [top1, m1, e1], 0.004);
+      setCord(c.c2, [top2, m2, e2], 0.004);
     }
     if (vm.glow) { vm.glow.position.copy(vm.cords[0].pouch.position); vm.glow.intensity = 0.22 + Math.random() * 0.15; }
+    if (vm.halo) {
+      const c = vm.cords[0], sp = c.stone.getWorldPosition(_arcP); vm.halo.parent.worldToLocal(sp);
+      vm.halo.position.copy(sp); vm.halo.visible = c.pouch.visible && c.stone.visible; vm.halo.scale.setScalar(0.18 + Math.random() * 0.04);
+      for (const ln of vm.arcs) {
+        if (Math.random() < 0.3) { // re-strike: a jagged bolt from the stone out into the air
+          const dir = new V3(Math.random() - 0.5, Math.random() - 0.2, Math.random() - 0.5).normalize(), len = 0.05 + Math.random() * 0.08, pts = [];
+          for (let i = 0; i < 6; i++) { const t = i / 5, j = i && i < 5 ? 0.016 : 0; pts.push(new V3(sp.x + dir.x * len * t + (Math.random() - 0.5) * j, sp.y + dir.y * len * t + (Math.random() - 0.5) * j, sp.z + dir.z * len * t + (Math.random() - 0.5) * j)); }
+          ln.geometry.dispose(); ln.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0), 10, 0.0011, 3, false);
+        }
+        ln.visible = vm.halo.visible && Math.random() < 0.6;
+      }
+    }
   }
   if (vm.dart) { // atlatl: the arm snaps forward over the shoulder and the dart leaves
     vm.dart.visible = s.mag > 0 && !(P.fireT > 0 && since < 0.4);
@@ -1242,14 +1414,56 @@ function updateViewmodel(dt, moving) {
   if (vm.blowDart) { // blowgun: the cheeks puff, the tube kicks a touch; on reload a dart is pushed into the mouthpiece
     vm.arm.position.z = P.fireT > 0 && since < 0.08 ? 0.015 : 0;
     vm.blowDart.visible = P.reloadT > 0;
-    if (vm.blowDart.visible) { const k = clamp(1 - P.reloadT / P.reloadDur, 0, 1); vm.blowDart.position.copy(vm.A0).addScaledVector(vm.dir, -0.3 + k * 0.3).add(new V3(0, 0.05 * (1 - k), 0)); vm.blowDart.lookAt(vm.blowDart.position.clone().add(vm.dir)); vm.blowDart.rotateY(Math.PI); }
+    if (vm.blowDart.visible) { const k = clamp(1 - P.reloadT / P.reloadDur, 0, 1); vm.blowDart.position.copy(vm.A0).addScaledVector(vm.dir, -0.3 + k * 0.3).add(new V3(0, 0.05 * (1 - k), 0)); vm.blowDart.lookAt(vm.blowDart.position.clone().add(vm.dir)); }
+  }
+  if (vm.bow) {
+    // the string snaps forward and the arrow is gone; a new one is nocked and drawn back to the cheek, and held there.
+    // Reloading: the right hand goes back to the quiver over the shoulder for a fresh handful
+    const b = vm.bow, shot = P.fireT > 0 ? since : 9;
+    const reloading = P.reloadT > 0, empty = s.mag <= 0;
+    let k = reloading || empty ? 0 : smooth(0.14, Math.max(0.3, w.rate * 0.95), shot);
+    const nockd = !(reloading || empty) && shot > 0.1;
+    const N = b.rest.clone().addScaledVector(b.aim, -(b.brace + 0.02 + k * (b.draw - b.brace - 0.02))); // drawn back to the cheek
+    b.bow.userData.set(k, N.clone().sub(b.B).applyQuaternion(b.inv));
+    // the drawing hand: hooked on the string, or away at the quiver
+    const away = reloading ? Math.sin(Math.PI * clamp(1 - P.reloadT / P.reloadDur, 0, 1)) : shot < 0.14 ? Math.sin((shot / 0.14) * Math.PI) * 0.4 : 0;
+    const hp = N.clone().add(new V3(0.012, -0.012, 0.01)).add(new V3(0.12, 0.08, 0.3).multiplyScalar(away));
+    placeHand(b.rh, hp, b.up, b.aim.clone().add(new V3(-0.3, 0, 0)), hp.clone().add(new V3(0.32, -0.12, 0.25)));
+    b.arrow.visible = nockd;
+    if (nockd) { b.arrow.position.copy(N); b.arrow.lookAt(N.clone().add(b.aim)); }
+  }
+  if (vm.liwi) {
+    // still: two stones swing under the fist, the left hand holds the third. Thrown: the left hand lets go, the fist goes
+    // up and whirls all three round over your head, and lets them fly; then a fresh liwi comes up from the belt
+    const l = vm.liwi, t = P.fireT > 0 ? since : 9;
+    const whirl = t < 0.32, gone = (t >= 0.32 && t < 0.55) || s.mag <= 0 || P.reloadT > 0;
+    const back = t >= 0.55 && t < 0.8 ? 1 - smooth(0.55, 0.8, t) : 0;
+    const lift = whirl ? smooth(0, 0.1, t) : 0;
+    const R = l.R.clone().add(new V3(-0.04 * lift, 0.13 * lift, 0.02 * lift)).add(new V3(0, -0.2 * back, 0));
+    placeHand(l.rh, R, new V3(0.05, -1, 0.1), new V3(-0.35, 0, -1), new V3(0.4, -0.55, 0.05));
+    const lk = whirl ? Math.sin(Math.min(1, t / 0.32) * Math.PI) : 0;
+    l.lh.g.position.copy(l.lhHome).add(_pp.set(-0.04 * lk, -0.16 * lk, 0.04 * lk));
+    const K = R.clone().add(new V3(0, 0.02, 0));
+    l.knot.position.copy(K); l.knot.visible = !gone;
+    for (const o of l.stones) {
+      let p;
+      if (whirl && lift > 0.3) { const a = t * 34 + (o.k * TAU) / 3; p = K.clone().add(new V3(Math.cos(a) * 0.28, 0.03, Math.sin(a) * 0.22)); }
+      else if (o.k === 2 && !whirl) p = l.L.clone().add(new V3(0.01, 0.025, 0)).add(new V3(0, -0.2 * back, 0)); // in the left hand
+      else { const sw = Math.sin(G.time * 2.3 + o.k * 1.7) * 0.012; p = K.clone().add(new V3((o.k - 0.5) * 0.05 + sw, -0.15 + o.k * 0.012, sw * 0.5)); }
+      o.st.position.copy(p); o.st.lookAt(K); o.st.visible = o.c.visible = !gone;
+      if (!gone) setCord(o.c, [K, K.clone().lerp(p, 0.5).add(new V3(0, whirl ? 0 : -0.012, 0)), p], 0.0032);
+    }
   }
   // macana swing
   if (P.meleeT > 0) {
+    // a diagonal chop: cocked over the right shoulder, driven down and across, then dropped away.
+    // The club only tilts a little about the view axis, so the forearm always trails back to the lower right
+    // (spinning it round the grip used to swing the whole arm flat across the screen)
     const k = 1 - P.meleeT / 0.55;
-    vm.mac.visible = k < 0.8;
-    vm.mac.position.set(0.32 - k * 0.7, -0.22 + Math.sin(k * Math.PI) * 0.12, -0.5);
-    vm.mac.rotation.set(-0.5, 0, -0.5 + k * 2.4);
+    const wind = smooth(0, 0.22, k), strike = smooth(0.22, 0.5, k), away = smooth(0.62, 0.95, k);
+    vm.mac.visible = k < 0.95;
+    vm.mac.position.set(0.26 - wind * 0.02 - strike * 0.44, -0.22 + wind * 0.08 - strike * 0.2 - away * 0.35, -0.46 - strike * 0.08);
+    vm.mac.rotation.set(0.15 + wind * 0.35 - strike * 1.25, 0.1 - strike * 0.25, -0.35 - wind * 0.3 + strike * 0.9);
     vm.arm.visible = false;
   } else vm.mac.visible = false;
   // light the hands like the room around them
@@ -1285,11 +1499,13 @@ function fire() {
   const dir = new V3(); camera.getWorldDirection(dir);
   const spread = w.spread * (1 - P.aim * 0.7) * (P.onGround ? 1 : 2) * (P.vel.lengthSq() > 4 ? 1.6 : 1);
   const n = w.pellets || 1;
-  for (let k = 0; k < n; k++) {
+  if (w.proj === 'bola') { // whirled overhead first: it leaves the hand a third of a second later, where you're looking then
+    setTimeout(() => { if (G.state === 'over' || G.state === 'title') return; const d = new V3(); camera.getWorldDirection(d); shoot(camera.position.clone(), d, w, s.pap, fang ? 1.5 : 1); }, 300);
+  } else for (let k = 0; k < n; k++) {
     const d = dir.clone().add(new V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(spread)).normalize();
     shoot(camera.position.clone(), d, w, s.pap, fang ? 1.5 : 1);
   }
-  ({ stone: sfx.sling, dart: sfx.dart, spear: sfx.spear, bolt: sfx.thunder })[w.proj]();
+  ({ stone: sfx.sling, dart: sfx.dart, spear: sfx.spear, bolt: sfx.thunder, arrow: sfx.bow, bola: sfx.bola })[w.proj]();
   if (w.proj === 'bolt') flash(0.15);
   P.pitch += (w.pellets ? 0.012 : 0.006) * (1 - P.aim * 0.5);
   if (s.mag === 0 && s.res > 0) setTimeout(() => { if (P.slots[P.cur] === s && s.mag === 0) startReload(); }, w.rate * 1000);
@@ -1313,8 +1529,23 @@ const projMat = {
   bolt: new THREE.MeshBasicMaterial({ color: '#d8f6ff' }),
   pap: new THREE.MeshBasicMaterial({ color: '#9ff2dd' }),
 };
+// what flies: the same carved darts, arrows, stones and liwi you hold, tip first (the hit point is the tip)
+const projTpl = {};
+function projObj(w, pap) {
+  const key = w.proj + (pap ? '+' : '');
+  if (!(key in projTpl)) {
+    const tipFirst = (o, len) => { const g = new THREE.Group(); o.position.z = -len; g.add(o); return g; };
+    projTpl[key] = w.proj === 'spear' ? tipFirst(WM.atlatlDartMesh(pap), 1.6)
+      : w.proj === 'arrow' ? tipFirst(WM.arrowMesh(pap), 0.97)
+      : w.proj === 'dart' ? tipFirst(WM.blowDartMesh(pap), 0.27)
+      : w.proj === 'bola' ? (() => { const g = new THREE.Group(); g.add(WM.liwiMesh(pap, 0.3)); return g; })()
+      : w.proj === 'stone' ? WM.slingStone(pap, 4)
+      : null;
+  }
+  return projTpl[key] ? projTpl[key].clone() : new THREE.Mesh(projGeo[w.proj], pap ? projMat.pap : projMat[w.proj]);
+}
 function shoot(from, dir, w, pap, mult = 1) {
-  const m = new THREE.Mesh(projGeo[w.proj], pap ? projMat.pap : projMat[w.proj]);
+  const m = projObj(w, pap);
   // the shot flies (and hits) along the exact line from your eye; only the visible stone starts at the
   // weapon in your hands and is drawn in to that line over the first few metres
   const off = new V3(0.16, -0.14, 0).applyQuaternion(camera.quaternion).multiplyScalar(1 - P.aim * 0.8);
@@ -1390,24 +1621,40 @@ function updateProjectiles(dt) {
         lightning(camera.position.clone().add(new V3(0, -0.2, 0)), at);
       }
       if (pr.w.blast) blast(at, pr.w.blast, pr.dmg * 0.5);
-      if (--pr.pierce <= 0 || (!killed && pr.w.proj !== 'spear')) { dead = true; break; }
+      if (pr.w.snare) snare(h.z, pr.w, at, pr.pap);
+      if (--pr.pierce <= 0 || (!killed && pr.w.proj !== 'spear' && pr.w.proj !== 'arrow')) { dead = true; break; }
     }
     if (!dead && wallT < Infinity) {
       // walls, floor, ceiling: chips of stone, a puff, and a mark that stays a while
       dead = true;
       const q = pr.p.clone().addScaledVector(dir, Math.max(0, wallT - 0.08));
       burst(q, pr.w.proj === 'spear' ? 8 : 5, '#9a8a76', 2.5, 0.7, 1.2); dust(q, 2, '#9a8a76', 0.45, 0.3);
-      impactMark(q, dir, pr.w.proj === 'bolt' ? 0.5 : pr.w.proj === 'spear' ? 0.28 : pr.w.proj === 'dart' ? 0.08 : 0.16);
+      impactMark(q, dir, pr.w.proj === 'bolt' ? 0.5 : pr.w.proj === 'spear' ? 0.28 : pr.w.proj === 'dart' || pr.w.proj === 'arrow' ? 0.08 : 0.16);
       if (pr.w.blast) blast(q, pr.w.blast, pr.dmg * 0.5);
       if (P.pos.distanceTo(q) < 20) sfx.wallHit();
     }
     pr.p.addScaledVector(dir, len);
     pr.off.multiplyScalar(Math.max(0, 1 - dt * 14));
     pr.m.position.copy(pr.p).add(pr.off); pr.m.lookAt(pr.m.position.clone().add(dir)); pr.m.visible = true;
+    if (pr.w.proj === 'bola') pr.m.children[0].rotation.y = pr.age * 26; // the liwi spins flat as it flies
     pr.life -= dt;
     if (dead || pr.life <= 0) { scene.remove(pr.m); projectiles.splice(i, 1); }
   }
 }
+// the liwi wraps a guardian's legs: it stands where it is (it can still swing at you if you're in reach).
+// The Condor's Liwi wraps every guardian near the one it hits.
+function snare(z0, w, at, pap) {
+  const list = w.snareR ? zombies.filter((z) => z.alive && z.pos.distanceTo(z0.pos) < w.snareR) : [z0];
+  for (const z of list) {
+    if (!z.alive || z.kind === 'boss') continue;
+    z.snareT = w.snare * (z.kind === 'tank' ? 0.5 : 1);
+    if (!z.snareMesh) {
+      const g = new THREE.Group(), l = WM.liwiMesh(pap, clamp(z.r * 0.75, 0.18, 0.5)); g.add(l); scene.add(g); z.snareMesh = g;
+    }
+  }
+  sfx.snare(panOf(at));
+}
+function unsnare(z) { z.snareT = 0; if (z.snareMesh) { scene.remove(z.snareMesh); z.snareMesh = null; } }
 function blast(at, r, dmg) {
   burst(at, 14, '#ffd27a', 5, 0.8, 2); dust(at, 3, '#ffcf8a', 1.0, 0.6);
   for (const z of zombies) if (z.alive && z.pos.distanceTo(at) < r + z.r) damageZombie(z, dmg, false, z.pos.clone().sub(at).normalize());
@@ -1417,14 +1664,18 @@ function melee() {
   P.meleeT = 0.55; sfx.swing();
   setTimeout(() => {
     const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
-    let best = null, bd = 1.9;
+    // the champi reaches a little further and kills a walker or a soul guide with one blow, every round
+    const champi = P.melee === 'champi';
+    let best = null, bd = champi ? 2.15 : 1.9;
     for (const z of zombies) {
       if (!z.alive) continue;
       const d = z.pos.clone().sub(P.pos); d.y = 0;
       const dist = d.length() - z.r;
       if (dist < bd && d.normalize().dot(f) > 0.55) { bd = dist; best = z; }
     }
-    if (best) { sfx.clay(false, 0); burst(best.pos.clone().setY(best.h * 0.6), 10, best.color, 3, 1, 1.5); hitmark(false); damageZombie(best, best.kind === 'walker' || best.kind === 'dog' ? Math.max(250, G.zhp * 0.5) : 250, false, f, 'melee'); }
+    const light = best && (best.kind === 'walker' || best.kind === 'dog');
+    const dmg = champi ? (light ? Math.max(1000, best.maxHp) : 1000) : light ? Math.max(250, G.zhp * 0.5) : 250;
+    if (best) { sfx.clay(false, 0); burst(best.pos.clone().setY(best.h * 0.6), champi ? 16 : 10, best.color, 3, 1, 1.5); hitmark(false); damageZombie(best, dmg, false, f, 'melee'); }
   }, 150);
 }
 
@@ -1435,6 +1686,7 @@ function updateZombies(dt) {
     if (!z.alive) continue;
     z.t += dt;
     if (z.stagT > 0) z.stagT -= dt;
+    if (z.snareT > 0) { z.snareT -= dt; if (z.snareT <= 0) unsnare(z); else z.snareMesh.position.set(z.pos.x, z.root.position.y + z.h * 0.2, z.pos.z); }
     const toP = new V3(P.pos.x - z.pos.x, 0, P.pos.z - z.pos.z);
     const dist = toP.length();
     let moveSpeed = 0, faceYaw = z.yaw;
@@ -1519,7 +1771,7 @@ function updateZombies(dt) {
         else { z.wayT -= dt; if (z.wayT <= 0) { flowNext(z.pos.x, z.pos.z, z.way); z.wayT = 0.15; } tx = z.way.x; tz = z.way.z; }
         _w.set(tx - z.pos.x, 0, tz - z.pos.z);
         const l = _w.length();
-        moveSpeed = z.speed * (z.stagT > 0 ? 0.1 : 1);
+        moveSpeed = z.speed * (z.stagT > 0 ? 0.1 : 1) * (z.snareT > 0 ? 0 : 1);
         if (l > 0.01) {
           _w.multiplyScalar(1 / l);
           faceYaw = Math.atan2(_w.x, _w.z);
@@ -1587,7 +1839,7 @@ function updateZombies(dt) {
   for (let i = zombies.length - 1; i >= 0; i--) if (!zombies[i].alive) zombies.splice(i, 1);
 }
 function respawnZombie(z) {
-  z.alive = false; scene.remove(z.root);
+  z.alive = false; scene.remove(z.root); unsnare(z);
   if (z.window && z.window.user === z) z.window.user = null;
   G.toSpawn++;
 }
@@ -1721,6 +1973,12 @@ function interactions(dt) {
   const facing = (p) => { const d = new V3(p.x - P.pos.x, 0, p.z - P.pos.z).normalize(); return d.dot(look) > 0.3; };
   for (const d of M.doors) if (!d.open && near(d.pos, 2.6)) { prompt = `Press <b>E</b> to move the carved stone · <b>${d.cost}</b> shells`; act = () => { if (spend(d.cost)) openDoor(d); }; }
   for (const wb of M.wallbuys) if (near(wb.pos, 1.5)) {
+    if (MELEE[wb.weapon]) { // the champi replaces the macana for good
+      const mw = MELEE[wb.weapon];
+      if (P.melee === wb.weapon) prompt = `The ${mw.name} is already in your hand`;
+      else { prompt = `Press <b>E</b> to take the ${mw.name} (${mw.sub}) · <b>${mw.cost}</b>`; act = () => { if (spend(mw.cost)) { P.melee = wb.weapon; buildViewmodel(); banner(mw.name.toUpperCase(), `${mw.sub} · swing it with V`); } }; }
+      continue;
+    }
     const w = WEAPONS[wb.weapon], have = P.slots.find((s) => s.id === wb.weapon);
     const cost = have ? (have.pap ? 4500 : w.ammo) : w.cost;
     prompt = have ? `Press <b>E</b> for ${w.name} stones and darts · <b>${cost}</b>` : `Press <b>E</b> to take the ${w.name} (${w.sub}) · <b>${cost}</b>`;
@@ -2046,6 +2304,7 @@ function showWin() {
   saveBest();
   $('#winStats').innerHTML = [['Rounds survived', G.round], ['Guardians broken', G.kills], ['Headshots', G.heads], ['Spondylus left', G.points]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
   $('#win').classList.remove('hidden');
+  $('#banner').classList.remove('show'); bannerT = 0; // a round banner mustn't show through the ending
 }
 // best runs, kept in this browser
 function loadBest() { try { return JSON.parse(localStorage.getItem('huacaZombiesBest') || '{}'); } catch (e) { return {}; } }
@@ -2070,7 +2329,7 @@ function updateHud(dt) {
     $('#wname').textContent = w.name; $('#wname').classList.toggle('pap', !!s.pap);
     $('#mag').textContent = s.mag; $('#res').textContent = s.res;
     $('#ammo').classList.toggle('low', s.mag <= Math.ceil(w.mag / 4));
-    $('#slots').textContent = P.slots.map((x, i) => (i === P.cur ? '▸ ' : '  ') + weaponStats(x).name).join('   ');
+    $('#slots').textContent = P.slots.length < 2 ? '' : P.slots.map((x, i) => (i === P.cur ? '▸ ' : '  ') + weaponStats(x).name).join('   ');
   }
   const spread = (s ? weaponStats(s).spread : 0.01) * 600 * (1 - P.aim * 0.7) + (P.vel.lengthSq() > 4 ? 5 : 0) + P.kick * 8;
   $('#cross').style.setProperty('--sp', (4 + spread).toFixed(1) + 'px');
@@ -2091,7 +2350,7 @@ function updateHud(dt) {
 
 // ---------------------------------------------------------------- flow of the game
 function resetGame() {
-  for (const z of zombies) scene.remove(z.root);
+  for (const z of zombies) { scene.remove(z.root); unsnare(z); }
   zombies.length = 0;
   for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
   for (const d of drops) { scene.remove(d.s); scene.remove(d.pl); } drops.length = 0;
@@ -2099,7 +2358,7 @@ function resetGame() {
   M.zoneOpen = [false, true, false, false, false, false, false, false, false];
   for (const w of M.windows) { w.n = w.max; w.user = null; w.blocks.forEach((b, k) => { b.visible = true; b.position.copy(w.home[k]); b.rotation.x = 0; }); }
   Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: 3, powers: {}, boxUses: 0, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
-  Object.assign(P, { hp: 100, maxHp: 100, hurtT: 9, slots: [], cur: 0, fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, aim: 0, pitch: 0, yaw: M.start.yaw, perks: [], drinkT: 0, grabT: 0, grabber: null, invT: 0 });
+  Object.assign(P, { hp: 100, maxHp: 100, hurtT: 9, slots: [], cur: 0, melee: 'macana', fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, aim: 0, pitch: 0, yaw: M.start.yaw, perks: [], drinkT: 0, grabT: 0, grabber: null, invT: 0 });
   renderPerks();
   if (bossFall && !bossFall.burst) scene.remove(bossFall.z.root);
   resetQuest();
@@ -2300,9 +2559,14 @@ $('#btnPlay').onclick = () => {
   try { await load(); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
   M = buildMap(scene, A);
   // each wall-buy's weapon, racked in its niche
-  for (const wb of M.wallbuys) if (wb.rack) { const w = weaponModel(wb.weapon, false); w.scale.setScalar(wb.weapon === 'blowgun' || wb.weapon === 'atlatl' ? 0.85 : 1); if (wb.weapon !== 'blowgun' && wb.weapon !== 'atlatl') w.rotation.z = -0.3; w.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.material = c.material.clone(); if (c.material.emissive) { c.material.emissive.set('#ff9a50'); c.material.emissiveIntensity = 0.18; } } }); wb.rack.add(w); }
+  // the weapon racked in its niche, lit a little from within (its own surface, warm) so it reads in the dark gallery
+  for (const wb of M.wallbuys) if (wb.rack) { const w = weaponModel(wb.weapon, false); w.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.material = c.material.clone(); if (c.material.emissive) { c.material.emissive.set('#ffb070'); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.3; } } }); wb.rack.add(w); }
   for (let k = 0; k < POOL; k++) { const l = new THREE.PointLight('#ffffff', 0, 10, 2); scene.add(l); pool.push(l); }
   buildBox();
+  // sculpt every hand pose the weapons use now, so the first swap to each weapon doesn't stall
+  for (const [sd, c, t] of [[1, 1.05, 0.75], [-1, 0.8, 0.7], [1, 1.0, 0.8], [-1, 0.95, 0.75], [1, 1.0, 0.7], [-1, 0.25, 0.1], [1, 1.05, 0.8], [1, 0.6, 0.45], [-1, 0.6, 0.45]]) handGeometry(sd, c, t);
+  // fit the hands to every perk vessel in the background, one every 400 ms, so the first drink never stalls
+  M.shrines.forEach((sh, k) => setTimeout(() => { if (sh.held) heldVessel(sh); }, 1500 + k * 400));
   lanzon = { busy: 0 };
   P.pos.set(M.start.x, 0, M.start.z); P.yaw = M.start.yaw;
   camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
@@ -2313,5 +2577,5 @@ $('#btnPlay').onclick = () => {
   $('#loading').classList.add('hidden');
   G.state = 'title';
   requestAnimationFrame(loop);
-  window.__z = { G, P, M, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel };
+  window.__z = { G, P, M, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
 })();
