@@ -408,6 +408,7 @@ export function buildMap(scene, A) {
     g.userData = { w: ar, h: 1 - yMin, d: 2 * dmax * cell * depthK };
     return (geoCache[key] = g);
   };
+  const OPENWORK = { 'nayarit-circular-platform-five-figure-ring': 0.3, 'nayarit-funeral-procession': 0.3 };
   const shown = {}, labels = {};
   // put object `id` standing at (x, y, z), facing (sin ry, cos ry); it is `size` tall unless that makes it wider than maxW
   const shadows = [];
@@ -425,6 +426,10 @@ export function buildMap(scene, A) {
       return { h: h * s, w: w * s, room: meta.room };
     }
     const o = A.meta.objects?.[id]; if (!o || !pix(o.room)) return null;
+    // openwork scenes (a ring of dancers, a procession on a bier) are mostly air: rounding every row of the outline into a
+    // pot makes them a lumpy crown, so they get a fine grid and a shallow relief instead
+    const flat = OPENWORK[o.source];
+    if (flat) { N = Math.max(N, 84); depth = flat; }
     const g0 = inflate(id, N, depth), u = g0.userData;
     const s = Math.min(size / u.h, maxW / u.w, maxD / Math.max(u.d, 0.01));
     const yaw = ry + rr(-0.1, 0.1);
