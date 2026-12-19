@@ -7,6 +7,7 @@
 // Galleries are closed by roll-up security shutters; the guardians break in through the storerooms' plank barricades.
 // Same interface as map.js: buildMap(scene, A) returns M.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { canvasTex, speckle, masonryTex, stoneTex, carveTex, quadGeo, flatGeo, arcGeo, flameTexs } from './map.js?v=68';
 
 const V3 = THREE.Vector3;
@@ -320,11 +321,231 @@ export function buildMap(scene, A) {
   };
   const rises = (zone, pts) => { for (const [x, z] of pts) M.rises.push({ zone, pos: new V3(x, 0, z) }); };
 
+  // ---- the collection on display: the museum's own object photos, cut out of their backdrops (tools/make_objects.py),
+  // given rounded depth from their outlines, so they stand in the cases as solid pieces. One merged mesh per gallery.
+  const atlasPix = {};
+  const pix = (room) => {
+    if (atlasPix[room]) return atlasPix[room];
+    const im = A.atlas?.[room]?.image; if (!im) return null;
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
+    return (atlasPix[room] = { data: g.getImageData(0, 0, c.width, c.height).data, w: c.width, h: c.height });
+  };
+  const geoCache = {};
+  const inflate = (id, N = 44, depthK = 1) => {
+    const key = `${id}|${N}|${depthK}`; if (geoCache[key]) return geoCache[key];
+    const o = A.meta.objects[id], P = pix(o.room);
+    const [u0, v0, u1, v1] = o.rect, ar = o.ar;
+    const nx = ar >= 1 ? N : Math.max(4, Math.round(N * ar)), ny = ar >= 1 ? Math.max(4, Math.round(N / ar)) : N;
+    const W = nx + 1, H = ny + 1;
+    // a grid point is inside the object where the cut-out is opaque (a few samples round it, so thin parts survive)
+    const alphaAt = (fx, fy) => {
+      let m = 0;
+      for (const [ox, oy] of [[0, 0], [-0.3, 0], [0.3, 0], [0, -0.3], [0, 0.3]]) {
+        const x = Math.min(P.w - 1, Math.max(0, Math.round((u0 + ((fx + ox) / nx) * (u1 - u0)) * P.w - 0.5)));
+        const y = Math.min(P.h - 1, Math.max(0, Math.round((v0 + ((fy + oy) / ny) * (v1 - v0)) * P.h - 0.5)));
+        m = Math.max(m, P.data[(y * P.w + x) * 4 + 3]);
+      }
+      return m;
+    };
+    const inside = new Uint8Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) inside[j * W + i] = alphaAt(i, j) > 128 ? 1 : 0;
+    // distance to the outline (two-pass chamfer), then a rounded profile: round bodies get depth equal to their width,
+    // thin parts (handles, spouts, limbs) stay thin
+    const BIG = 1e6, d = new Float32Array(W * H);
+    for (let k = 0; k < W * H; k++) d[k] = inside[k] ? BIG : 0;
+    const R2 = Math.SQRT2;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i; if (!d[k]) continue; let v = d[k]; if (i > 0) v = Math.min(v, d[k - 1] + 1); else v = Math.min(v, 1); if (j > 0) { v = Math.min(v, d[k - W] + 1); if (i > 0) v = Math.min(v, d[k - W - 1] + R2); if (i < W - 1) v = Math.min(v, d[k - W + 1] + R2); } else v = Math.min(v, 1); d[k] = v; }
+    for (let j = H - 1; j >= 0; j--) for (let i = W - 1; i >= 0; i--) { const k = j * W + i; if (!d[k]) continue; let v = d[k]; if (i < W - 1) v = Math.min(v, d[k + 1] + 1); else v = Math.min(v, 1); if (j < H - 1) { v = Math.min(v, d[k + W] + 1); if (i < W - 1) v = Math.min(v, d[k + W + 1] + R2); if (i > 0) v = Math.min(v, d[k + W - 1] + R2); } else v = Math.min(v, 1); d[k] = v; }
+    // round cross-sections: most pieces are vessels and figures, as deep as they are wide. Each horizontal run of the
+    // outline becomes a circle (so a pot is round, not a pillow); the vertical run caps it (handles, stirrups, rims stay
+    // slim); a little of the outline distance keeps the rim soft where runs jump from row to row
+    const hr = new Float32Array(W * H), hc = new Float32Array(W * H);
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; ) {
+      if (!inside[j * W + i]) { i++; continue; }
+      let e = i; while (e + 1 < W && inside[j * W + e + 1]) e++;
+      const r = (e - i) / 2 + 0.5, c = (i + e) / 2;
+      for (let a = i; a <= e; a++) hr[j * W + a] = Math.sqrt(Math.max(0, r * r - (a - c) * (a - c)));
+      i = e + 1;
+    }
+    for (let i = 0; i < W; i++) for (let j = 0; j < H; ) {
+      if (!inside[j * W + i]) { j++; continue; }
+      let e = j; while (e + 1 < H && inside[(e + 1) * W + i]) e++;
+      const r = (e - j) / 2 + 0.5, c = (j + e) / 2;
+      for (let b = j; b <= e; b++) hc[b * W + i] = Math.sqrt(Math.max(0, r * r - (b - c) * (b - c)));
+      j = e + 1;
+    }
+    let dmax = 1;
+    let hgt = new Float32Array(W * H);
+    for (let k = 0; k < W * H; k++) { if (!inside[k]) continue; hgt[k] = Math.min(hr[k], 1.3 * hc[k] + 0.5, 2.6 * d[k]); dmax = Math.max(dmax, hgt[k]); }
+    for (let pass = 0; pass < 3; pass++) { // smooth the profile (outside stays flat)
+      const s = new Float32Array(W * H);
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const k = j * W + i; if (!inside[k]) continue;
+        let sum = 0, n = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { const ii = i + a, jj = j + b; if (ii < 0 || jj < 0 || ii >= W || jj >= H) { n++; continue; } sum += hgt[jj * W + ii]; n++; }
+        s[k] = sum / n;
+      }
+      hgt = s;
+    }
+    const cell = 1 / ny, pos = new Float32Array(W * H * 2 * 3), uv = new Float32Array(W * H * 2 * 2), idx = [];
+    let jmax = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+      const k = j * W + i, x = (i / nx - 0.5) * ar, y = 1 - j / ny, z = hgt[k] * cell * depthK;
+      pos.set([x, y, z], k * 3); pos.set([x, y, -z], (W * H + k) * 3);
+      const u = u0 + (i / nx) * (u1 - u0), v = 1 - (v0 + (j / ny) * (v1 - v0));
+      uv.set([u, v], k * 2); uv.set([u, v], (W * H + k) * 2);
+    }
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      const a = j * W + i, b = a + 1, c = a + W, e = c + 1;
+      if (!(inside[a] | inside[b] | inside[c] | inside[e])) continue;
+      jmax = Math.max(jmax, j + 1);
+      idx.push(a, c, b, b, c, e);
+      const o2 = W * H; idx.push(o2 + a, o2 + b, o2 + c, o2 + b, o2 + e, o2 + c);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+    const yMin = 1 - jmax / ny; g.translate(0, -yMin, 0); g.computeVertexNormals();
+    g.userData = { w: ar, h: 1 - yMin, d: 2 * dmax * cell * depthK };
+    return (geoCache[key] = g);
+  };
+  const shown = {}, labels = {};
+  // put object `id` standing at (x, y, z), facing (sin ry, cos ry); it is `size` tall unless that makes it wider than maxW
+  const shadows = [];
+  const showObj = (id, x, y, z, ry, size, { N = 52, depth = 1, maxW = 9, maxD = 9 } = {}) => {
+    if (isScan(id)) { // a real scan: placed as it is, facing the room
+      const meta = A.meta.scans[id], [w, h, d] = meta.size;
+      const s = Math.min(size / h, maxW / w, maxD / d);
+      const o = A.scan[id].clone(true); o.scale.setScalar(s);
+      const yaw = ry + rr(-0.12, 0.12); o.position.set(x, y, z); o.rotation.y = yaw;
+      o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.material = c.material.clone(); c.material.emissive = new THREE.Color('#ffffff'); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.12; } });
+      add(o);
+      const sh = new THREE.PlaneGeometry(w * s * 1.15, Math.max(d * s * 1.15, 0.08)).rotateX(-Math.PI / 2);
+      sh.rotateY(yaw); sh.translate(x, y + 0.002, z); shadows.push(sh);
+      M.offerings.push({ id, pos: new V3(x + Math.sin(ry) * 1.3, 0, z + Math.cos(ry) * 1.3), look: new V3(x, y + h * s * 0.5, z), meta });
+      return { h: h * s, w: w * s, room: meta.room };
+    }
+    const o = A.meta.objects?.[id]; if (!o || !pix(o.room)) return null;
+    const g0 = inflate(id, N, depth), u = g0.userData;
+    const s = Math.min(size / u.h, maxW / u.w, maxD / Math.max(u.d, 0.01));
+    const yaw = ry + rr(-0.1, 0.1);
+    const g = g0.clone(); g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y, z);
+    (shown[o.room] ||= []).push(g);
+    // a soft contact shadow where it stands, so nothing seems to hover
+    const sh = new THREE.PlaneGeometry(u.w * s * 1.15, Math.max(u.d * s * 1.3, 0.08)).rotateX(-Math.PI / 2);
+    sh.rotateY(yaw); sh.translate(x, y + 0.002, z); shadows.push(sh);
+    M.offerings.push({ id, pos: new V3(x + Math.sin(ry) * 1.3, 0, z + Math.cos(ry) * 1.3), look: new V3(x, y + u.h * s * 0.5, z), meta: o });
+    return { h: u.h * s, w: u.w * s, room: o.room };
+  };
+  // an object label: a little card with the record's title, culture, date and accession number (lettering only)
+  const labelAt = (id, x, y, z, ry, tilt = -1.0) => {
+    const o = A.meta.objects?.[id] || A.meta.scans?.[id]; if (!o) return;
+    (labels[o.room] ||= []).push({ o, x, y, z, ry, tilt });
+  };
+  // the gallery's pieces in the order they get a place: its real 3D scans first, then the photo pieces
+  // (a photo piece of an object that also has a scan is left out)
+  const scanned = new Set(Object.values(A.meta.scans || {}).map((s) => s.source));
+  const isScan = (id) => !!A.meta.scans?.[id];
+  const arOf = (id) => isScan(id) ? A.meta.scans[id].size[0] / A.meta.scans[id].size[1] : A.meta.objects[id].ar;
+  const queue = {};
+  const take = (room, n, wide) => { // next n pieces of a gallery; the deck of a case gets the widest ones
+    if (!queue[room]) queue[room] = [
+      ...Object.keys(A.meta.scans || {}).filter((k) => A.meta.scans[k].room === room && A.scan[k]),
+      ...Object.keys(A.meta.objects || {}).filter((k) => A.meta.objects[k].room === room && !scanned.has(A.meta.objects[k].source)),
+    ];
+    const q = queue[room];
+    if (wide) q.sort((a, b) => (isScan(b) - isScan(a)) || (arOf(b) - arOf(a)));
+    return q.splice(0, n);
+  };
+  const caseDark = new THREE.MeshStandardMaterial({ color: '#1b1917', roughness: 0.55 });
+  const deckMat = new THREE.MeshStandardMaterial({ color: '#cfc6b4', roughness: 0.95 });
+  const caseGlass = new THREE.MeshStandardMaterial({ color: '#cfe4ee', transparent: true, opacity: 0.08, roughness: 0.04, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide });
+  const shelfGlass = new THREE.MeshStandardMaterial({ color: '#d6ecf2', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false });
+  const ledMat = new THREE.MeshBasicMaterial({ color: '#fff1dc' });
+  const railMat = new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.5, metalness: 0.5 });
+  const cans = []; // track-light heads (one instanced mesh at the end)
+  const trackLights = (ax, az, bx, bz, ceil, n, aimX, aimZ) => { // a ceiling rail from a to b with n heads aimed at (aimX, aimZ)
+    const L = Math.hypot(bx - ax, bz - az), r = mesh(new THREE.BoxGeometry(L, 0.035, 0.05), railMat, false, false);
+    r.position.set((ax + bx) / 2, ceil - 0.02, (az + bz) / 2); r.rotation.y = -Math.atan2(bz - az, bx - ax);
+    for (let k = 0; k < n; k++) {
+      const t = (k + 0.5) / n, p = new V3(ax + (bx - ax) * t, ceil - 0.17, az + (bz - az) * t);
+      const q = new THREE.Quaternion().setFromUnitVectors(new V3(0, -1, 0), new V3(aimX + (bx - ax) * (t - 0.5) * 0.3 - p.x, 0.9 - p.y, aimZ + (bz - az) * (t - 0.5) * 0.3 - p.z).normalize());
+      cans.push(new THREE.Matrix4().compose(p, q, new V3(1, 1, 1)));
+    }
+  };
+  const backMats = {};
+  // a built-in wall case: from (ax, az) to (bx, bz) along a wall, opening toward the room's normal (nx, nz);
+  // `room` names the atlas, deck/shelf how many pieces sit on the floor of the case and on its glass shelf
+  const wallCase = (room, ax, az, bx, bz, nx, nz, deck, shelf, { ceil = GAL_H, back = '#2a2622' } = {}) => {
+    const L = Math.hypot(bx - ax, bz - az), D = 0.66, ry = Math.atan2(nx, nz);
+    const rx = nz, rz = -nx; // the case's right-hand direction, seen from the room
+    const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+    const at = (lx, lz) => [mx + rx * lx + nx * lz, mz + rz * lx + nz * lz];
+    const part = (geo, mat, lx, y, lz, cast = true) => { const m = mesh(geo, mat, cast, true); const [x, z] = at(lx, lz); m.position.set(x, y, z); m.rotation.y = ry; return m; };
+    part(new THREE.BoxGeometry(L, 0.8, D), caseDark, 0, 0.4, D / 2);                      // the cabinet
+    part(new THREE.BoxGeometry(L - 0.04, 0.02, D - 0.06), deckMat, 0, 0.81, D / 2 - 0.01);  // the deck: linen
+    backMats[back] ||= new THREE.MeshStandardMaterial({ map: plasterTex(back, 0.6), roughness: 1, emissive: back, emissiveIntensity: 0.35 });
+    part(new THREE.BoxGeometry(L, 1.45, 0.03), backMats[back], 0, 1.55, 0.02);              // the back panel
+    part(new THREE.BoxGeometry(L, 0.22, D), caseDark, 0, 2.39, D / 2);                       // the light box on top
+    part(new THREE.PlaneGeometry(L - 0.1, 0.05).rotateX(Math.PI / 2), ledMat, 0, 2.275, D * 0.75, false); // its LED strip
+    part(new THREE.BoxGeometry(L - 0.04, 0.014, 0.42), shelfGlass, 0, 1.46, 0.24, false);   // the glass shelf
+    for (const s of [-1, 1]) { part(new THREE.BoxGeometry(0.05, 1.46, D), caseDark, s * (L / 2 - 0.025), 1.55, D / 2); }
+    const fr = part(new THREE.PlaneGeometry(L - 0.1, 1.46), caseGlass, 0, 1.55, D - 0.01, false); fr.renderOrder = 3;
+    for (const lx of L > 3.2 ? [-L / 4, L / 4] : [0]) { const v = vlight('#ffeedd', 2.6, 2.6, 1.4); const [x, z] = at(lx, D * 0.6); v.position.set(x, 2.2, z); }
+    // the pieces: the deck along the front, the shelf behind and above
+    const put = (ids, y, lz, hmax, dmax, ly, risers) => {
+      const n = ids.length, slot = (L - 0.3) / Math.max(1, n);
+      ids.forEach((id, k) => {
+        const lx = -L / 2 + 0.15 + slot * (k + 0.5);
+        // every other piece on the deck stands on a linen-covered riser, as in a real case
+        const rh = risers && k % 2 ? 0.12 : 0;
+        if (rh) part(new THREE.BoxGeometry(Math.min(0.5, slot * 0.7), rh, 0.42), deckMat, lx, y + rh / 2, lz);
+        const [x, z] = at(lx, lz);
+        showObj(id, x, y + rh, z, ry, hmax - rh, { maxW: slot * 0.8, maxD: dmax });
+        const [lxw, lzw] = at(lx + Math.min(0.3, slot * 0.36), ly); labelAt(id, lxw, y + 0.004, lzw, ry);
+      });
+    };
+    put(take(room, deck, true), 0.82, 0.38, 0.6, 0.5, D - 0.05, true);
+    put(take(room, shelf), 1.468, 0.21, 0.66, 0.4, 0.41);
+    trackLights(...at(-L / 2, D + 1.0), ...at(L / 2, D + 1.0), ceil, Math.max(2, Math.round(L / 1.6)), ...at(0, D / 2));
+    const [x0, z0] = at(-L / 2 - 0.05, -0.05), [x1, z1] = at(L / 2 + 0.05, D + 0.15);
+    block(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
+  };
+  // a freestanding pedestal with an acrylic cover over one or two pieces, a spot above, a label on its face
+  const pedestal = (room, x, z, ry, n = 1, { w = n > 1 ? 1.25 : 0.8, h = 1.0, size = 0.62, ceil = GAL_H } = {}) => {
+    const pl = mesh(new THREE.BoxGeometry(w, h, w * 0.8), plinthMat, true, true); pl.position.set(x, h / 2, z); pl.rotation.y = ry;
+    const cap = mesh(new THREE.BoxGeometry(w + 0.03, 0.03, w * 0.8 + 0.03), capMat, false, true); cap.position.set(x, h + 0.015, z); cap.rotation.y = ry;
+    const ax = Math.cos(ry), az = -Math.sin(ry), fx = Math.sin(ry), fz = Math.cos(ry);
+    let top = 0;
+    take(room, n, n > 1).forEach((id, k) => {
+      const t = n > 1 ? (k - (n - 1) / 2) * (w / n) : 0;
+      const r = showObj(id, x + ax * t, h + 0.03, z + az * t, ry, size, { N: 64, maxW: (w / n) * 0.9, maxD: w * 0.7 });
+      if (r) top = Math.max(top, r.h);
+      labelAt(id, x + ax * t + fx * (w * 0.4 + 0.012), h - 0.16, z + az * t + fz * (w * 0.4 + 0.012), ry, 0);
+    });
+    const gh = top + 0.16, g = new THREE.BoxGeometry(w - 0.04, gh, w * 0.8 - 0.04);
+    const c = mesh(g, glassMat, false, false); c.position.set(x, h + 0.03 + gh / 2, z); c.rotation.y = ry; c.renderOrder = 3;
+    const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), glassEdge); e.position.copy(c.position); e.rotation.y = ry; add(e);
+    spot(x, z, ceil, 8);
+    const hw = Math.abs(ax) * w / 2 + Math.abs(az) * w * 0.4 + 0.15, hd = Math.abs(az) * w / 2 + Math.abs(ax) * w * 0.4 + 0.15;
+    block(x - hw, z - hd, x + hw, z + hd);
+  };
+  // the little things every gallery has: a camera in two corners, STAFF ONLY over the storerooms
+  const camMat = new THREE.MeshStandardMaterial({ color: '#e8e6e0', roughness: 0.4 });
+  const domeMat = new THREE.MeshStandardMaterial({ color: '#0c0c0e', roughness: 0.1, metalness: 0.4 });
+  const ledRed = new THREE.MeshBasicMaterial({ color: '#ff2a1a' });
+  const secCam = (x, z, h) => {
+    const b = mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.05, 16), camMat, false, false); b.position.set(x, h - 0.025, z);
+    const d = mesh(new THREE.SphereGeometry(0.085, 16, 8, 0, TAU, Math.PI / 2, Math.PI / 2), domeMat, false, false); d.position.set(x, h - 0.05, z);
+    const l = mesh(new THREE.SphereGeometry(0.012, 6, 4), ledRed, false, false); l.position.set(x + 0.09, h - 0.04, z);
+  };
+  const staffTex = canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#e9e6df'; g.fillRect(0, 0, w, h); g.fillStyle = '#1a1a1a'; g.font = '700 58px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('STAFF ONLY', w / 2, h / 2 + 2); }, [1, 1]);
+  const staffMat = new THREE.MeshStandardMaterial({ map: staffTex, roughness: 0.7 });
+
   // ================================================================== 1. the Andean highlands (start)
   vitrine(['cape'], -22, -2.6, { w: 0.9, d: 0.9, ph: 0.8, size: 0.75 });
   vitrine(['headdress'], -22, 2.6, { w: 0.9, d: 0.9, ph: 0.8, size: 0.75 });
-  printAt('h_snakes', -18.5, -6, 0, 1); printAt('h_twin', -16, -6, 0, 1, 0.9);
-  printAt('h_bag', -27, 6, 0, -1); printAt('h_face', -24.8, 6, 0, -1, 0.7);
+  wallCase('andes', -19.9, -6, -14.5, -6, 0, 1, 4, 3, { back: '#1e2833' });
+  wallCase('andes', -29.6, 6, -24.2, 6, 0, -1, 3, 3, { back: '#1e2833' });
   printAt('h_cape', -14, -4, -1, 0, 1.2); printAt('h_head', -14, 4, -1, 0, 1.2);
   bannerAt('h_head', 'ANDES', 'Marañón · Recuay', '#26323f', -30, 0, 1, 0);
   bench(-17.5, 0, false);
@@ -334,8 +555,9 @@ export function buildMap(scene, A) {
   // ================================================================== 2. Jalisco
   vitrine(['seated'], -25, -17, { w: 0.9, d: 0.9, ph: 0.8, size: 0.65 });
   vitrine(['warrior'], -19, -17, { w: 0.9, d: 0.9, ph: 0.8, size: 0.65 });
-  printAt('j_couple', -27, -24, 0, 1); printAt('j_matron', -19.5, -24, 0, 1);
-  printAt('j_mask', -17.5, -10, 0, -1, 0.8); printAt('j_child', -25.2, -10, 0, -1, 0.9);
+  wallCase('jalisco', -29.6, -24, -24.0, -24, 0, 1, 4, 3, { back: '#3e1d14' });
+  wallCase('jalisco', -20.2, -10, -14.5, -10, 0, -1, 3, 2, { back: '#3e1d14' });
+  printAt('j_matron', -19.5, -24, 0, 1); printAt('j_child', -25.2, -10, 0, -1, 0.9);
   printAt('j_nayarit', -14, -22, -1, 0, 1.1); printAt('j_warrior', -14, -12.5, -1, 0);
   bannerAt('j_couple', 'JALISCO', 'shaft-tomb figures', '#4a2418', -30, -21.5, 1, 0);
   signAt('COLIMA', null, -14, -18, -1, 0); signAt('THE ANDES', null, -22, -10, 0, -1);
@@ -346,7 +568,9 @@ export function buildMap(scene, A) {
   vitrine(['dogs'], -9, -22.5, { w: 1.0, d: 0.9, ph: 0.85, size: 0.5 });
   vitrine(['dog2'], 0.8, -22.5, { w: 0.9, d: 0.9, ph: 0.85, size: 0.5 });
   printAt('c_village', -4, -26, 0, 1, 0.9); printAt('c_parrot', -10.6, -26, 0, 1, 0.9); printAt('c_dancer', 2.4, -26, 0, 1, 1.0);
-  printAt('c_sleep', -9, -12, 0, -1, 0.8); printAt('c_shark', -5, -12, 0, -1, 0.8); printAt('c_scratch', 3, -12, 0, -1, 0.9);
+  wallCase('colima', -11.5, -12, -7.1, -12, 0, -1, 4, 4, { back: '#4a3114' });
+  wallCase('colima', -6.4, -12, -2.2, -12, 0, -1, 4, 3, { back: '#4a3114' });
+  printAt('c_scratch', 3, -12, 0, -1, 0.9);
   bannerAt('c_scratch', 'COLIMA', 'the dogs of the dead', '#4f3414', -12, -23.5, 1, 0);
   signAt('THE GREAT ROTUNDA', null, 0, -12, 0, -1); signAt('MOCHE', null, 4, -19, -1, 0); signAt('JALISCO', null, -12, -18, 1, 0);
   rises(3, [[-6, -14], [-2, -24.5], [-10.5, -19], [2, -16.5], [-5.5, -23]]);
@@ -355,8 +579,10 @@ export function buildMap(scene, A) {
   vitrine(['crab', 'crab2', 'crab3', 'crab4'], 13, -19, { w: 4.4, d: 1.0, ph: 0.85, size: 0.42, lit: false });
   vitrine(['shelled', 'crabjar', 'strombus'], 19.2, -19, { w: 3.2, d: 1.0, ph: 0.85, size: 0.4, lit: false });
   for (const x of [11.3, 14.7, 18.3, 20.3]) spot(x, -19, GAL_H, 7);
-  printAt('mo_owl', 7.5, -26, 0, 1); printAt('mo_runners', 14, -26, 0, 1, 1.1); printAt('mo_combat', 21.5, -26, 0, 1);
-  printAt('mo_portrait', 8, -12, 0, -1); printAt('mo_mask', 16, -12, 0, -1, 0.85); printAt('mo_drummer', 23, -12, 0, -1, 0.9);
+  wallCase('moche', 13.6, -12, 18.6, -12, 0, -1, 4, 3, { back: '#3a0e0c' });
+  wallCase('moche', 11.8, -26, 16.2, -26, 0, 1, 4, 3, { back: '#3a0e0c' });
+  printAt('mo_owl', 7.5, -26, 0, 1); printAt('mo_combat', 21.5, -26, 0, 1);
+  printAt('mo_portrait', 8, -12, 0, -1); printAt('mo_drummer', 23, -12, 0, -1, 0.9);
   printAt('mo_fisher', 24, -14.3, -1, 0);
   bannerAt('mo_mask', 'MOCHE', 'lords of the north coast', '#3e0d0a', 24, -23.4, -1, 0);
   signAt('COLIMA', null, 6, -19, 1, 0); signAt('THE CHAVÍN HALL', null, 20.5, -12, 0, -1);
@@ -364,8 +590,11 @@ export function buildMap(scene, A) {
 
   // ================================================================== 6. Nazca
   vitrine(['nazca'], -4, 19, { w: 1.1, d: 1.1, ph: 0.8, size: 0.7 });
-  printAt('p_monkey', -10.3, 12, 0, 1, 0.9); printAt('n_orca', -4.5, 12, 0, 1, 0.9); printAt('n_feline', 2.9, 12, 0, 1, 0.9);
-  printAt('n_demon', -10.4, 26, 0, -1, 0.9); printAt('n_hunter', -4, 26, 0, -1); printAt('n_trophy', 2.6, 26, 0, -1, 0.9);
+  wallCase('nazca', -6.3, 26, -1.7, 26, 0, -1, 5, 3, { back: '#43301c' });
+  wallCase('nazca', -6.0, 12, -1.9, 12, 0, 1, 5, 4, { back: '#43301c' });
+  wallCase('nazca', -12, 16.2, -12, 21.8, 1, 0, 5, 5, { back: '#43301c' }); // the Paracas and Topará bottles
+  printAt('p_monkey', -10.3, 12, 0, 1, 0.9); printAt('n_feline', 2.9, 12, 0, 1, 0.9);
+  printAt('n_demon', -10.4, 26, 0, -1, 0.9); printAt('n_trophy', 2.6, 26, 0, -1, 0.9);
   printAt('n_horned', -12, 14.2, 1, 0, 0.9); printAt('p_serp', -12, 23.6, 1, 0, 0.7);
   bannerAt('n_orca', 'NAZCA', 'painters of the desert', '#4a3420', 4, 14.2, -1, 0);
   bench(-4, 23.2, true);
@@ -379,8 +608,10 @@ export function buildMap(scene, A) {
     block(13.9, 15.5, 16.1, 17.7);
   }
   vitrine(['maize', 'monkey', 'flute'], 9.2, 21.6, { w: 2.2, d: 0.8, ph: 0.9, size: 0.34, ry: Math.PI / 2 });
-  printAt('y_warriors', 8, 12, 0, 1, 0.9); printAt('y_mask', 16.2, 12, 0, 1, 0.9); printAt('y_yoke', 23, 12, 0, 1, 0.6);
-  printAt('y_split', 7.4, 26, 0, -1, 1.1); printAt('y_urn', 14, 26, 0, -1, 1.0); printAt('y_dignitary', 22, 26, 0, -1, 1.0);
+  wallCase('maya', 13.6, 12, 18.6, 12, 0, 1, 4, 3, { back: '#10281f' });
+  wallCase('maya', 6.3, 26, 8.3, 26, 0, -1, 2, 2, { back: '#10281f' });
+  printAt('y_warriors', 8, 12, 0, 1, 0.9); printAt('y_yoke', 23, 12, 0, 1, 0.6);
+  printAt('y_urn', 14, 26, 0, -1, 1.0); printAt('y_dignitary', 22, 26, 0, -1, 1.0);
   printAt('p_deer', 24, 14.6, -1, 0, 0.9); printAt('p_bee', 24, 23.4, -1, 0, 0.9);
   bannerAt('y_mask', 'MAYA', 'the lowland kingdoms', '#173a30', 6, 14.2, 1, 0);
   signAt('NAZCA', null, 6, 19, 1, 0); signAt('THE CHAVÍN HALL', null, 20.5, 12, 0, 1);
@@ -411,8 +642,10 @@ export function buildMap(scene, A) {
     const obBase = mesh(new THREE.BoxGeometry(1.4, 0.25, 1.2), capMat, true, true); obBase.position.set(24, 0.125, 3.4); block(23.2, 2.7, 24.8, 4.1);
     spot(24, 2.4, HALL_H, 9);
     vitrine(['raptor'], 24, -3.4, { w: 0.8, d: 0.8, ph: 1.0, size: 0.42, ceil: HALL_H });
-    printAt('p_staff', 25, -6, 0, 1, 1.5, 2.1); printAt('ch_jaguar', 31, -6, 0, 1, 0.9);
-    printAt('p_fanged', 16.2, 6, 0, -1, 1.0, 2.0); printAt('ch_mortar', 25, 6, 0, -1, 0.9); printAt('ch_feline', 31, 6, 0, -1, 0.9);
+    wallCase('chavin', 22.4, -6, 26.2, -6, 0, 1, 3, 3, { ceil: HALL_H, back: '#1a1a1a' });
+    wallCase('chavin', 22.4, 6, 26.2, 6, 0, -1, 2, 2, { ceil: HALL_H, back: '#1a1a1a' });
+    printAt('p_staff', 17.6, 6, 0, -1, 1.5, 2.1); printAt('ch_jaguar', 31, -6, 0, 1, 0.9);
+    printAt('ch_mortar', 31, 6, 0, -1, 0.9);
     printAt('p_face', 14, -4, 1, 0, 1.0); printAt('p_eyes', 14, 4, 1, 0, 1.0);
     signAt('THE GREAT ROTUNDA', null, 14, 0, 1, 0); signAt('MOCHE', null, 20.5, -6, 0, 1); signAt('MAYA', null, 20.5, 6, 0, -1);
     rises(8, [[18, -3], [18, 3], [22, 0], [27, -4], [27, 4]]);
@@ -452,8 +685,12 @@ export function buildMap(scene, A) {
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.5, v = vlight('#ffd9a8', 8, 12, 1.5); v.position.set(Math.cos(a) * 7.5, 4.6, Math.sin(a) * 7.5); }
   }
   // the photos round the drum, and the passages' signs
-  for (const [id, a, h] of [['t_condors', -2.75, 1.0], ['t_hat', -0.8, 1.0], ['t_kero', 0.8, 1.0], ['t_jar', 2.75, 1.0], ['p_pumas', -1.15, 1.0], ['p_mantle', 1.2, 0.8]]) {
+  for (const [id, a, h] of [['t_condors', -2.88, 1.0], ['t_hat', -0.8, 1.0], ['t_kero', 0.8, 1.0], ['t_jar', 2.88, 1.0], ['p_pumas', -1.15, 1.0], ['p_mantle', 1.2, 0.8]]) {
     const r = ROT_R - 0.03; printAt(id, Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a), h, 1.85);
+  }
+  // masterpieces of the other cultures on pedestals round the drum, two more inside the ring
+  for (const [a, r, n] of [[0.45, 8.2, 2], [-0.45, 8.2, 2], [1.0, 8.2, 2], [-1.0, 8.2, 2], [-2.05, 8.2, 2], [2.62, 8.2, 2], [-2.62, 8.2, 2], [0.785, 5.3, 1], [-2.36, 5.3, 1], [2.36, 5.3, 1], [-0.785, 5.3, 1], [2.05, 8.2, 2]]) {
+    pedestal('rotunda', Math.cos(a) * r, Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)), n, { ceil: ROT_WALL, h: 0.95, w: n > 1 ? 1.4 : 0.85, size: n > 1 ? 0.68 : 0.8 });
   }
   for (const [t, a] of [['THE ANDES', Math.PI], ['COLIMA', -Math.PI / 2], ['NAZCA', Math.PI / 2], ['THE CHAVÍN HALL', 0]]) signAt(t, null, Math.cos(a) * (ROT_R - 0.32), Math.sin(a) * (ROT_R - 0.32), -Math.cos(a), -Math.sin(a), 3.5);
   // the Two-Faced Shaman on its pedestal at the heart of the rotunda: where it is woken
@@ -657,6 +894,47 @@ export function buildMap(scene, A) {
   scene.add(moonL, moonL.target);
   M.moonLow = { light: moonL, high: 2.2, low: 0.12 }; // without shadows (LOW graphics) the moon would light every floor
   scene.fog = new THREE.Fog('#0b0d14', 26, 140);
+
+  // ---- the displays, finished: one mesh per gallery's pieces, one label sheet per gallery, the track-light heads
+  for (const [room, list] of Object.entries(shown)) {
+    const t = A.atlas[room];
+    const mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.62, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.2 });
+    const m = mesh(mergeGeometries(list), mat, true, true); m.name = 'display_' + room;
+    list.forEach((g) => g.dispose());
+  }
+  if (shadows.length) {
+    const st = canvasTex(64, 64, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(0,0,0,0.75)'); r.addColorStop(0.55, 'rgba(0,0,0,0.35)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }, [1, 1]);
+    const sm = mesh(mergeGeometries(shadows), new THREE.MeshBasicMaterial({ map: st, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), false, false);
+    sm.renderOrder = 1; shadows.forEach((g) => g.dispose());
+  }
+  for (const [room, list] of Object.entries(labels)) {
+    const cols = 4, CW = 256, CH = 96, rows = Math.ceil(list.length / cols);
+    const tex = canvasTex(cols * CW, rows * CH, (g) => {
+      list.forEach(({ o }, k) => {
+        const x = (k % cols) * CW, y = Math.floor(k / cols) * CH;
+        g.fillStyle = '#efebe2'; g.fillRect(x + 2, y + 2, CW - 4, CH - 4);
+        g.fillStyle = '#1b1814'; g.textBaseline = 'top'; g.font = '600 17px Georgia, serif';
+        const words = (o.title || '').split(' '); let line = '', ly = y + 9, lines = 0;
+        for (const wd of words) { if (g.measureText(line + wd).width > CW - 24 && line) { g.fillText(line.trim(), x + 12, ly); ly += 20; line = ''; if (++lines === 2) break; } line += wd + ' '; }
+        if (lines < 2 && line) g.fillText(line.trim(), x + 12, ly);
+        g.fillStyle = '#5a5248'; g.font = 'italic 14px Georgia, serif'; g.fillText(`${o.culture || ''}${o.date ? ' · ' + o.date : ''}`.slice(0, 40), x + 12, y + 54);
+        g.font = '12px Arial, sans-serif'; g.fillText(o.accession || '', x + 12, y + 74);
+      });
+    }, [1, 1]);
+    const geos = list.map(({ x, y, z, ry, tilt }, k) => {
+      const w = tilt ? 0.17 : 0.22, p = new THREE.PlaneGeometry(w, w * CH / CW);
+      const c = k % cols, r = Math.floor(k / cols), uv = p.attributes.uv;
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (c + uv.getX(i)) / cols, 1 - (r + 1 - uv.getY(i)) / rows);
+      p.rotateX(tilt); p.rotateY(ry); p.translate(x, y + (tilt ? 0.02 : 0), z); return p;
+    });
+    mesh(mergeGeometries(geos), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.85, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.05 }), false, true);
+  }
+  if (cans.length) {
+    const im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.065, 0.2, 10).translate(0, -0.06, 0), canMat, cans.length);
+    cans.forEach((mx, k) => im.setMatrixAt(k, mx)); add(im);
+  }
+  for (const [x, z, nx, nz] of STORES) { const s = mesh(new THREE.PlaneGeometry(0.8, 0.2), staffMat, false, false); s.position.set(x - nx * 0.02, 2.25, z - nz * 0.02); s.rotation.y = Math.atan2(-nx, -nz); }
+  for (const [zn, [x0, z0, x1, z1]] of Object.entries(R)) { const h = +zn === 8 ? HALL_H : GAL_H; secCam(x0 + 0.3, z0 + 0.3, h); secCam(x1 - 0.3, z1 - 0.3, h); }
 
   M.update = () => {};
 

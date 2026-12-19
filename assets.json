@@ -1666,5 +1666,2784 @@
     640
    ]
   }
+ },
+ "objects": {
+  "oa00": {
+   "source": "andean-banded-globular-jar-twin-zoomorphic-spout",
+   "title": "Recuay painted bottle with modeled animal-head spout",
+   "culture": "Recuay",
+   "date": "ca. 600–800 CE",
+   "accession": "PC 2026.399",
+   "url": "https://precolumbian.com/collection/andean-banded-globular-jar-twin-zoomorphic-spout.html",
+   "type": "Single-spout effigy bottle",
+   "room": "andes",
+   "rect": [
+    0.02448,
+    0.00347,
+    0.175,
+    0.32986
+   ],
+   "ar": 0.7686
+  },
+  "oa01": {
+   "source": "inca-colonial-lacquered-wood-qero-stepped-chevrons",
+   "title": "Polychrome lacquered wooden qero with figures and stepped chevrons",
+   "culture": "Inca",
+   "date": "Radiocarbon date of sampled wood",
+   "accession": "PC 2026.994",
+   "url": "https://precolumbian.com/collection/inca-colonial-lacquered-wood-qero-stepped-chevrons.html",
+   "type": "Kero beaker",
+   "room": "andes",
+   "rect": [
+    0.21719,
+    0.00347,
+    0.38229,
+    0.32986
+   ],
+   "ar": 0.8431
+  },
+  "oa02": {
+   "source": "inca-molded-bossed-terracotta-vessel",
+   "title": "Molded four-lobed terracotta vessel with conical bosses",
+   "culture": "Inca",
+   "date": "Last firing",
+   "accession": "PC 2026.971",
+   "url": "https://precolumbian.com/collection/inca-molded-bossed-terracotta-vessel.html",
+   "type": "Vessel",
+   "room": "andes",
+   "rect": [
+    0.42396,
+    0.00347,
+    0.57604,
+    0.32986
+   ],
+   "ar": 0.7766
+  },
+  "oa03": {
+   "source": "inca-standing-dignitary-whistling-stirrup-spout-vessel",
+   "title": "Standing dignitary whistling stirrup-spout vessel",
+   "culture": "Inca",
+   "date": "Last firing",
+   "accession": "PC 2026.845",
+   "url": "https://precolumbian.com/collection/inca-standing-dignitary-whistling-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "andes",
+   "rect": [
+    0.64479,
+    0.00347,
+    0.75469,
+    0.32986
+   ],
+   "ar": 0.5612
+  },
+  "oa04": {
+   "source": "tiwanaku-owl-neck-bottle-two-figures",
+   "title": "Owl-neck bottle with two modeled figures",
+   "culture": "Tiwanaku",
+   "date": "Last firing",
+   "accession": "PC 2025.1021",
+   "url": "https://precolumbian.com/collection/tiwanaku-owl-neck-bottle-two-figures.html",
+   "type": "Single-spout effigy bottle",
+   "room": "andes",
+   "rect": [
+    0.83229,
+    0.00347,
+    0.96719,
+    0.32986
+   ],
+   "ar": 0.6888
+  },
+  "oa05": {
+   "source": "pachacamac-grayware-sun-deity-relief-vessel",
+   "title": "Pachacamac grayware sun-deity relief vessel",
+   "culture": "Wari",
+   "date": "about 600–1000 CE",
+   "accession": "PC 2026.319",
+   "url": "https://precolumbian.com/collection/pachacamac-grayware-sun-deity-relief-vessel.html",
+   "type": "Jar",
+   "room": "andes",
+   "rect": [
+    0.02969,
+    0.33681,
+    0.17031,
+    0.66319
+   ],
+   "ar": 0.7181
+  },
+  "oa06": {
+   "source": "wari-polychrome-anthropomorphic-bottle-crossed-strap-tunic",
+   "title": "Polychrome anthropomorphic bottle with crossed-strap tunic",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2026.882",
+   "url": "https://precolumbian.com/collection/wari-polychrome-anthropomorphic-bottle-crossed-strap-tunic.html",
+   "type": "Single-spout effigy bottle",
+   "room": "andes",
+   "rect": [
+    0.24063,
+    0.33681,
+    0.35938,
+    0.66319
+   ],
+   "ar": 0.6064
+  },
+  "oa07": {
+   "source": "wari-polychrome-janiform-human-head-cup",
+   "title": "Wari polychrome janiform human head cup with geometric headband",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2026.632",
+   "url": "https://precolumbian.com/collection/wari-polychrome-janiform-human-head-cup.html",
+   "type": "Head beaker",
+   "room": "andes",
+   "rect": [
+    0.40208,
+    0.36024,
+    0.59792,
+    0.63889
+   ],
+   "ar": 1.1713
+  },
+  "oa08": {
+   "source": "wari-polychrome-portrait-head-double-spout-vessel-pierced-ears",
+   "title": "Wari polychrome portrait-head double-spout vessel with painted cheek disks",
+   "culture": "Wari",
+   "date": "about 700–1000 CE",
+   "accession": "PC 2026.505",
+   "url": "https://precolumbian.com/collection/wari-polychrome-portrait-head-double-spout-vessel-pierced-ears.html",
+   "type": "Double-spout vessel",
+   "room": "andes",
+   "rect": [
+    0.60573,
+    0.33681,
+    0.79375,
+    0.66319
+   ],
+   "ar": 0.9601
+  },
+  "oa09": {
+   "source": "wari-serpent-face-double-spout-vessel",
+   "title": "Wari polychrome serpent-face double-spout vessel",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2025.339",
+   "url": "https://precolumbian.com/collection/wari-serpent-face-double-spout-vessel.html",
+   "type": "Double-spout vessel",
+   "room": "andes",
+   "rect": [
+    0.80208,
+    0.35503,
+    0.99792,
+    0.6441
+   ],
+   "ar": 1.1291
+  },
+  "oa10": {
+   "source": "wari-shell-shaped-double-spout-vessel",
+   "title": "Double-spout vessel in the form of a shell",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2026.1010",
+   "url": "https://precolumbian.com/collection/wari-shell-shaped-double-spout-vessel.html",
+   "type": "Double-spout-and-bridge vessel",
+   "room": "andes",
+   "rect": [
+    0.00208,
+    0.67882,
+    0.19792,
+    0.98785
+   ],
+   "ar": 1.0562
+  },
+  "oa11": {
+   "source": "wari-spondylus-shell-figure-silver-headband",
+   "title": "Wari Spondylus shell figure with silver headband",
+   "culture": "Wari",
+   "date": "Wari; the sampled shell dates to 856–1166 CE",
+   "accession": "PC 2025.169",
+   "url": "https://precolumbian.com/collection/wari-spondylus-shell-figure-silver-headband.html",
+   "type": "Pendant",
+   "room": "andes",
+   "rect": [
+    0.21354,
+    0.67014,
+    0.38594,
+    0.99653
+   ],
+   "ar": 0.8803
+  },
+  "oa12": {
+   "source": "andean-carved-sandstone-stylized-zoomorphic-figure",
+   "title": "Carved sandstone stylized zoomorphic figure",
+   "culture": "Andean",
+   "date": "Pre-Columbian",
+   "accession": "PC 2026.856",
+   "url": "https://precolumbian.com/collection/andean-carved-sandstone-stylized-zoomorphic-figure.html",
+   "type": "Carving",
+   "room": "andes",
+   "rect": [
+    0.43333,
+    0.67014,
+    0.56615,
+    0.99653
+   ],
+   "ar": 0.6782
+  },
+  "oj00": {
+   "source": "chinesco-red-slipped-seated-female-figure-outstretched-legs",
+   "title": "Nayarit red-slipped seated female ceramic figure (Chinesco influence)",
+   "culture": "Nayarit",
+   "date": "100 BCE–200 CE",
+   "accession": "PC 2026.490",
+   "url": "https://precolumbian.com/collection/chinesco-red-slipped-seated-female-figure-outstretched-legs.html",
+   "type": "Seated figure",
+   "room": "jalisco",
+   "rect": [
+    0.05573,
+    0.00347,
+    0.14427,
+    0.32986
+   ],
+   "ar": 0.4521
+  },
+  "oj01": {
+   "source": "nayarit-circular-platform-five-figure-ring",
+   "title": "Nayarit circular dance group of five figures on a platform",
+   "culture": "Nayarit",
+   "date": "about 100 BCE–300 CE",
+   "accession": "PC 2025.363",
+   "url": "https://precolumbian.com/collection/nayarit-circular-platform-five-figure-ring.html",
+   "type": "Figural group",
+   "room": "jalisco",
+   "rect": [
+    0.20208,
+    0.04167,
+    0.39792,
+    0.2908
+   ],
+   "ar": 1.3101
+  },
+  "oj02": {
+   "source": "nayarit-funeral-procession",
+   "title": "Nayarit ceramic funerary procession tableau",
+   "culture": "Nayarit",
+   "date": "100 BCE–200 CE",
+   "accession": "PC 2024.65",
+   "url": "https://precolumbian.com/collection/nayarit-funeral-procession.html",
+   "type": "Figural group",
+   "room": "jalisco",
+   "rect": [
+    0.40208,
+    0.03559,
+    0.59792,
+    0.29774
+   ],
+   "ar": 1.245
+  },
+  "oj03": {
+   "source": "nayarit-polychrome-seated-couple-horned-headdresses",
+   "title": "Nayarit polychrome ceramic seated couple with tall crested headdresses",
+   "culture": "Nayarit",
+   "date": "200 BCE–300 CE",
+   "accession": "PC 2026.473",
+   "url": "https://precolumbian.com/collection/nayarit-polychrome-seated-couple-horned-headdresses.html",
+   "type": "Ceramic figure group",
+   "room": "jalisco",
+   "rect": [
+    0.62708,
+    0.00347,
+    0.7724,
+    0.32986
+   ],
+   "ar": 0.742
+  },
+  "oj04": {
+   "source": "nayarit-polychrome-seated-figure-conical-cap",
+   "title": "Nayarit polychrome seated ceramic figure wearing tall conical cap",
+   "culture": "Nayarit",
+   "date": "100 BCE–300 CE",
+   "accession": "PC 2026.509",
+   "url": "https://precolumbian.com/collection/nayarit-polychrome-seated-figure-conical-cap.html",
+   "type": "Seated figure",
+   "room": "jalisco",
+   "rect": [
+    0.85938,
+    0.00347,
+    0.9401,
+    0.32986
+   ],
+   "ar": 0.4122
+  },
+  "oj05": {
+   "source": "nayarit-seated-emaciated-figure-raised-hands",
+   "title": "Nayarit seated emaciated ceramic figure with raised hands",
+   "culture": "Nayarit",
+   "date": "Last firing",
+   "accession": "PC 2026.511",
+   "url": "https://precolumbian.com/collection/nayarit-seated-emaciated-figure-raised-hands.html",
+   "type": "Ceramic figure",
+   "room": "jalisco",
+   "rect": [
+    0.05208,
+    0.33681,
+    0.14792,
+    0.66319
+   ],
+   "ar": 0.4894
+  },
+  "oj06": {
+   "source": "nayarit-seated-ribbed-ancestral-figure",
+   "title": "Nayarit seated ancestral ceramic figure with modeled ribs and spine",
+   "culture": "Nayarit",
+   "date": "Last firing",
+   "accession": "PC 2026.513",
+   "url": "https://precolumbian.com/collection/nayarit-seated-ribbed-ancestral-figure.html",
+   "type": "Ceramic figure",
+   "room": "jalisco",
+   "rect": [
+    0.25104,
+    0.33681,
+    0.34896,
+    0.66319
+   ],
+   "ar": 0.5
+  },
+  "oj07": {
+   "source": "nayarit-two-story-house-model-with-figures",
+   "title": "Two-story ceramic house model with figures",
+   "culture": "Nayarit (Ixtlán del Río style)",
+   "date": "Nayarit",
+   "accession": "PC 2026.906",
+   "url": "https://precolumbian.com/collection/nayarit-two-story-house-model-with-figures.html",
+   "type": "Architectural model",
+   "room": "jalisco",
+   "rect": [
+    0.40365,
+    0.33681,
+    0.59635,
+    0.66319
+   ],
+   "ar": 0.984
+  },
+  "oj08": {
+   "source": "chinesco-cross-legged-seated-figure-painted-arm",
+   "title": "Cross-legged seated figure with painted arm",
+   "culture": "Chinesco",
+   "date": "Chinesco style",
+   "accession": "PC 2026.901",
+   "url": "https://precolumbian.com/collection/chinesco-cross-legged-seated-figure-painted-arm.html",
+   "type": "Seated figure",
+   "room": "jalisco",
+   "rect": [
+    0.6526,
+    0.33681,
+    0.74687,
+    0.66319
+   ],
+   "ar": 0.4814
+  },
+  "oj09": {
+   "source": "chinesco-kneeling-figure-raised-knee",
+   "title": "Chinesco kneeling figure with one raised knee",
+   "culture": "Chinesco",
+   "date": "about 300 BCE–300 CE",
+   "accession": "PC 2025.117",
+   "url": "https://precolumbian.com/collection/chinesco-kneeling-figure-raised-knee.html",
+   "type": "Ceramic figure",
+   "room": "jalisco",
+   "rect": [
+    0.84271,
+    0.33681,
+    0.95729,
+    0.66319
+   ],
+   "ar": 0.5851
+  },
+  "oj10": {
+   "source": "chinesco-polychrome-seated-figure-horned-headdress",
+   "title": "Zacatecas polychrome seated male drummer figure with horned headdress",
+   "culture": "Zacatecas",
+   "date": "250 BCE–650 CE",
+   "accession": "PC 2026.482",
+   "url": "https://precolumbian.com/collection/chinesco-polychrome-seated-figure-horned-headdress.html",
+   "type": "Seated figure",
+   "room": "jalisco",
+   "rect": [
+    0.04948,
+    0.67014,
+    0.15052,
+    0.99653
+   ],
+   "ar": 0.516
+  },
+  "oj11": {
+   "source": "nayarit-polychrome-seated-female-figure-body-paint",
+   "title": "Zacatecas polychrome seated female ceramic figure",
+   "culture": "Zacatecas",
+   "date": "250 BCE–650 CE",
+   "accession": "PC 2026.517",
+   "url": "https://precolumbian.com/collection/nayarit-polychrome-seated-female-figure-body-paint.html",
+   "type": "Seated figure",
+   "room": "jalisco",
+   "rect": [
+    0.24479,
+    0.67014,
+    0.35521,
+    0.99653
+   ],
+   "ar": 0.5638
+  },
+  "oc00": {
+   "source": "andean-stippled-darkware-feline-four-legged-effigy-jar",
+   "title": "Colima jaguar effigy vessel",
+   "culture": "Colima",
+   "date": "ca. 100–300 CE",
+   "accession": "PC 2026.526",
+   "url": "https://precolumbian.com/collection/andean-stippled-darkware-feline-four-legged-effigy-jar.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.00208,
+    0.00781,
+    0.19792,
+    0.32552
+   ],
+   "ar": 1.0273
+  },
+  "oc01": {
+   "source": "colima-buff-redware-seated-hunchback-effigy-vessel",
+   "title": "Colima burnished redware seated male figure with a rounded hump",
+   "culture": "Colima",
+   "date": "200 BCE–300 CE",
+   "accession": "PC 2026.424",
+   "url": "https://precolumbian.com/collection/colima-buff-redware-seated-hunchback-effigy-vessel.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.21667,
+    0.00347,
+    0.38281,
+    0.32986
+   ],
+   "ar": 0.8484
+  },
+  "oc02": {
+   "source": "colima-burnished-brownware-lobed-gourd-vessel",
+   "title": "Colima burnished brownware globular vessel with ringed lobe shoulder",
+   "culture": "Colima",
+   "date": "200 BCE–300 CE",
+   "accession": "PC 2026.472",
+   "url": "https://precolumbian.com/collection/colima-burnished-brownware-lobed-gourd-vessel.html",
+   "type": "Jar",
+   "room": "colima",
+   "rect": [
+    0.40208,
+    0.04514,
+    0.59792,
+    0.28733
+   ],
+   "ar": 1.3477
+  },
+  "oc03": {
+   "source": "colima-burnished-redware-fluted-squash-vessel-three-figures",
+   "title": "Colima burnished redware fluted squash vessel supported by three figures",
+   "culture": "Colima",
+   "date": "about 200 BCE–300 CE",
+   "accession": "PC 2026.671",
+   "url": "https://precolumbian.com/collection/colima-burnished-redware-fluted-squash-vessel-three-figures.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.60208,
+    0.05729,
+    0.79792,
+    0.27604
+   ],
+   "ar": 1.4921
+  },
+  "oc04": {
+   "source": "colima-burnished-redware-plump-bird-effigy-vessel",
+   "title": "Colima burnished redware plump bird effigy vessel with crown spout",
+   "culture": "Colima",
+   "date": "200 BCE–300 CE",
+   "accession": "PC 2026.565",
+   "url": "https://precolumbian.com/collection/colima-burnished-redware-plump-bird-effigy-vessel.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.80208,
+    0.03733,
+    0.99792,
+    0.29514
+   ],
+   "ar": 1.266
+  },
+  "oc05": {
+   "source": "colima-burnished-redware-spiked-crown-head-vessel",
+   "title": "Colima burnished redware cephalomorphic head vessel with spiked crown",
+   "culture": "Colima",
+   "date": "about 200 BCE–300 CE",
+   "accession": "PC 2026.670",
+   "url": "https://precolumbian.com/collection/colima-burnished-redware-spiked-crown-head-vessel.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.00208,
+    0.34983,
+    0.19792,
+    0.65017
+   ],
+   "ar": 1.0867
+  },
+  "oc06": {
+   "source": "colima-dog-wearing-human-mask",
+   "title": "Colima redware dog effigy vessel wearing a human mask",
+   "culture": "Colima",
+   "date": "Last firing",
+   "accession": "PC 2025.103",
+   "url": "https://precolumbian.com/collection/colima-dog-wearing-human-mask.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.23438,
+    0.33681,
+    0.36562,
+    0.66319
+   ],
+   "ar": 0.6702
+  },
+  "oc07": {
+   "source": "colima-incised-dog-carrying-bowl-effigy",
+   "title": "Colima incised dark-brown dog effigy carrying a bowl",
+   "culture": "Colima",
+   "date": "Last firing",
+   "accession": "PC 2025.366",
+   "url": "https://precolumbian.com/collection/colima-incised-dog-carrying-bowl-effigy.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.41615,
+    0.33681,
+    0.58333,
+    0.66319
+   ],
+   "ar": 0.8537
+  },
+  "oc08": {
+   "source": "colima-incised-feline-effigy-tripod-urn",
+   "title": "Colima incised four-legged feline effigy vessel with crosshatched bowl",
+   "culture": "Colima",
+   "date": "ca. 200 BCE–300 CE",
+   "accession": "PC 2025.365",
+   "url": "https://precolumbian.com/collection/colima-incised-feline-effigy-tripod-urn.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.60729,
+    0.33681,
+    0.79219,
+    0.66319
+   ],
+   "ar": 0.9441
+  },
+  "oc09": {
+   "source": "colima-red-double-duck-vessel",
+   "title": "Colima redware double-duck vessel",
+   "culture": "Colima",
+   "date": "about 100 BCE–250 CE",
+   "accession": "PC 2024.58",
+   "url": "https://precolumbian.com/collection/colima-red-double-duck-vessel.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.80833,
+    0.33681,
+    0.99115,
+    0.66319
+   ],
+   "ar": 0.9335
+  },
+  "oc10": {
+   "source": "colima-redware-lobed-gadrooned-squash-jar",
+   "title": "Colima burnished redware gadrooned squash-form globular jar",
+   "culture": "Colima",
+   "date": "200 BCE–300 CE",
+   "accession": "PC 2026.468",
+   "url": "https://precolumbian.com/collection/colima-redware-lobed-gadrooned-squash-jar.html",
+   "type": "Globular jar",
+   "room": "colima",
+   "rect": [
+    0.00208,
+    0.70312,
+    0.19792,
+    0.96267
+   ],
+   "ar": 1.2575
+  },
+  "oc11": {
+   "source": "colima-redware-seated-hunchback-ribbed-spine-figure",
+   "title": "Colima burnished redware seated effigy bottle with incised diamond pattern",
+   "culture": "Colima",
+   "date": "200 BCE–300 CE",
+   "accession": "PC 2026.419",
+   "url": "https://precolumbian.com/collection/colima-redware-seated-hunchback-ribbed-spine-figure.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.22656,
+    0.67014,
+    0.37292,
+    0.99653
+   ],
+   "ar": 0.7473
+  },
+  "oc12": {
+   "source": "colima-redware-seated-ribbed-dog-effigy-vessel",
+   "title": "Colima burnished redware seated ribbed dog effigy vessel",
+   "culture": "Colima",
+   "date": "200 BCE–300 CE",
+   "accession": "PC 2026.439",
+   "url": "https://precolumbian.com/collection/colima-redware-seated-ribbed-dog-effigy-vessel.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.44896,
+    0.67014,
+    0.55104,
+    0.99653
+   ],
+   "ar": 0.5213
+  },
+  "oc13": {
+   "source": "colima-seated-hunchback-figure",
+   "title": "Colima darkware vessel in the form of a seated hunchback",
+   "culture": "Colima",
+   "date": "Colima",
+   "accession": "PC 2026.115",
+   "url": "https://precolumbian.com/collection/colima-seated-hunchback-figure.html",
+   "type": "Effigy vessel",
+   "room": "colima",
+   "rect": [
+    0.62813,
+    0.67014,
+    0.77187,
+    0.99653
+   ],
+   "ar": 0.734
+  },
+  "oc14": {
+   "source": "colima-seated-male-figure-raised-arms",
+   "title": "Colima orangeware standing shaman figure carrying shoulder and back sacks",
+   "culture": "Colima",
+   "date": "about 100 BCE–250 CE",
+   "accession": "PC 2026.411",
+   "url": "https://precolumbian.com/collection/colima-seated-male-figure-raised-arms.html",
+   "type": "Standing figure",
+   "room": "colima",
+   "rect": [
+    0.83802,
+    0.67014,
+    0.96198,
+    0.99653
+   ],
+   "ar": 0.633
+  },
+  "om00": {
+   "source": "moche-bichrome-modeled-gourd-stirrup-spout-vessel",
+   "title": "Moche bichrome modeled gourd-and-squash effigy stirrup-spout vessel",
+   "culture": "Moche",
+   "date": "about 200–700 CE",
+   "accession": "PC 2026.666",
+   "url": "https://precolumbian.com/collection/moche-bichrome-modeled-gourd-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.01458,
+    0.00347,
+    0.1849,
+    0.32986
+   ],
+   "ar": 0.8697
+  },
+  "om01": {
+   "source": "moche-bichrome-owl-effigy-stirrup-spout-vessel",
+   "title": "Bichrome owl effigy stirrup-spout vessel",
+   "culture": "Moche",
+   "date": "Last firing",
+   "accession": "PC 2026.965",
+   "url": "https://precolumbian.com/collection/moche-bichrome-owl-effigy-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.24063,
+    0.00347,
+    0.35885,
+    0.32986
+   ],
+   "ar": 0.6037
+  },
+  "om02": {
+   "source": "moche-bichrome-seated-fox-stirrup-spout-vessel",
+   "title": "Bichrome seated fox stirrup-spout vessel",
+   "culture": "Moche",
+   "date": "Last firing",
+   "accession": "PC 2026.967",
+   "url": "https://precolumbian.com/collection/moche-bichrome-seated-fox-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.46823,
+    0.00347,
+    0.53125,
+    0.32986
+   ],
+   "ar": 0.3218
+  },
+  "om03": {
+   "source": "moche-bichrome-snail-shell-stirrup-vessel",
+   "title": "Bichrome modeled snail-shell stirrup-spout vessel",
+   "culture": "Moche",
+   "date": "Last firing",
+   "accession": "PC 2026.887",
+   "url": "https://precolumbian.com/collection/moche-bichrome-snail-shell-stirrup-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.63385,
+    0.00347,
+    0.76615,
+    0.32986
+   ],
+   "ar": 0.6755
+  },
+  "om04": {
+   "source": "moche-bichrome-spotted-jaguar-stirrup-spout-vessel",
+   "title": "Bichrome spotted jaguar stirrup-spout effigy vessel",
+   "culture": "Moche",
+   "date": "Last firing",
+   "accession": "PC 2026.977",
+   "url": "https://precolumbian.com/collection/moche-bichrome-spotted-jaguar-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.85469,
+    0.00347,
+    0.94479,
+    0.32986
+   ],
+   "ar": 0.4601
+  },
+  "om05": {
+   "source": "moche-bichrome-spotted-muscovy-duck-stirrup-spout-vessel",
+   "title": "Bichrome spotted Muscovy duck stirrup-spout effigy vessel",
+   "culture": "Moche",
+   "date": "Last firing",
+   "accession": "PC 2026.978",
+   "url": "https://precolumbian.com/collection/moche-bichrome-spotted-muscovy-duck-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.03073,
+    0.33681,
+    0.16875,
+    0.66319
+   ],
+   "ar": 0.7048
+  },
+  "om06": {
+   "source": "moche-dancing-figure-stirrup-spout-vessel",
+   "title": "Moche stirrup-spout vessel with molded relief band of dancing figures",
+   "culture": "Moche",
+   "date": "about 200–700 CE",
+   "accession": "PC 2026.430",
+   "url": "https://precolumbian.com/collection/moche-dancing-figure-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.24063,
+    0.33681,
+    0.35938,
+    0.66319
+   ],
+   "ar": 0.6064
+  },
+  "om07": {
+   "source": "moche-fanged-deity-ai-apec-stirrup-vessel",
+   "title": "Moche fanged deity (Ai Apec) stirrup-spout vessel",
+   "culture": "Moche",
+   "date": "about 400–600 CE",
+   "accession": "PC 2025.360",
+   "url": "https://precolumbian.com/collection/moche-fanged-deity-ai-apec-stirrup-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "moche",
+   "rect": [
+    0.44115,
+    0.33681,
+    0.55833,
+    0.66319
+   ],
+   "ar": 0.5984
+  },
+  "om08": {
+   "source": "moche-fineline-hunter-and-spotted-deer-spout-bottle",
+   "title": "Moche fineline cream-and-red bottle depicting hunters and spotted deer",
+   "culture": "Moche",
+   "date": "400–700 CE",
+   "accession": "PC 2026.521",
+   "url": "https://precolumbian.com/collection/moche-fineline-hunter-and-spotted-deer-spout-bottle.html",
+   "type": "Ceramic effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.6349,
+    0.33681,
+    0.7651,
+    0.66319
+   ],
+   "ar": 0.6649
+  },
+  "om09": {
+   "source": "moche-llama-carrying-load-stirrup-vessel",
+   "title": "Moche standing llama effigy stirrup-spout vessel with cargo load",
+   "culture": "Moche (stylistic attribution)",
+   "date": "about 100–700 CE",
+   "accession": "PC 2026.200",
+   "url": "https://precolumbian.com/collection/moche-llama-carrying-load-stirrup-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "moche",
+   "rect": [
+    0.81615,
+    0.33681,
+    0.98333,
+    0.66319
+   ],
+   "ar": 0.8537
+  },
+  "om10": {
+   "source": "moche-redware-raptor-hawk-stirrup-spout-vessel",
+   "title": "Moche redware raptor effigy bridge-spout ceramic vessel",
+   "culture": "Moche",
+   "date": "100–700 CE",
+   "accession": "PC 2026.381",
+   "url": "https://precolumbian.com/collection/moche-redware-raptor-hawk-stirrup-spout-vessel.html",
+   "type": "Effigy vessel",
+   "room": "moche",
+   "rect": [
+    0.04271,
+    0.67014,
+    0.15729,
+    0.99653
+   ],
+   "ar": 0.5851
+  },
+  "om11": {
+   "source": "moche-spotted-frog-stirrup-spout-vessel",
+   "title": "Moche cream-and-ochre spotted frog stirrup-spout vessel",
+   "culture": "Moche",
+   "date": "100–400 CE",
+   "accession": "PC 2026.426",
+   "url": "https://precolumbian.com/collection/moche-spotted-frog-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "moche",
+   "rect": [
+    0.23333,
+    0.67014,
+    0.36615,
+    0.99653
+   ],
+   "ar": 0.6782
+  },
+  "om12": {
+   "source": "moche-white-duck-stirrup-spout-vessel",
+   "title": "Moche cream-slip duck effigy stirrup-spout vessel",
+   "culture": "Moche (stylistic attribution)",
+   "date": "about 300–700 CE",
+   "accession": "PC 2026.199",
+   "url": "https://precolumbian.com/collection/moche-white-duck-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "moche",
+   "rect": [
+    0.41771,
+    0.67014,
+    0.58177,
+    0.99653
+   ],
+   "ar": 0.8378
+  },
+  "om13": {
+   "source": "salinar-whistling-seal-vessel",
+   "title": "Salinar whistling seal vessel",
+   "culture": "Salinar",
+   "date": "about 200 BCE–200 CE",
+   "accession": "PC 2026.335",
+   "url": "https://precolumbian.com/collection/salinar-whistling-seal-vessel.html",
+   "type": "Whistling vessel",
+   "room": "moche",
+   "rect": [
+    0.63542,
+    0.67014,
+    0.76458,
+    0.99653
+   ],
+   "ar": 0.6596
+  },
+  "on00": {
+   "source": "nazca-bird-motif-double-spout-vessel",
+   "title": "Nazca double-spout vessel painted with a bird",
+   "culture": "Nazca (stylistic attribution)",
+   "date": "about 200–400 CE",
+   "accession": "PC 2026.175",
+   "url": "https://precolumbian.com/collection/nazca-bird-motif-double-spout-vessel.html",
+   "type": "Double-spout vessel",
+   "room": "nazca",
+   "rect": [
+    0.01771,
+    0.00347,
+    0.18229,
+    0.32986
+   ],
+   "ar": 0.8404
+  },
+  "on01": {
+   "source": "nazca-burnished-fisherman-effigy-bridge-spout-vessel",
+   "title": "Nazca burnished ceramic fisherman effigy bridge-spout vessel",
+   "culture": "Nazca",
+   "date": "100–600 CE",
+   "accession": "PC 2026.375",
+   "url": "https://precolumbian.com/collection/nazca-burnished-fisherman-effigy-bridge-spout-vessel.html",
+   "type": "Effigy vessel",
+   "room": "nazca",
+   "rect": [
+    0.22135,
+    0.00347,
+    0.37812,
+    0.32986
+   ],
+   "ar": 0.8005
+  },
+  "on02": {
+   "source": "nazca-burnished-trilobed-fruit-double-spout-bottle",
+   "title": "Nazca double-spout-and-bridge bottle formed as a cluster of four fruits",
+   "culture": "Nazca",
+   "date": "100–600 CE",
+   "accession": "PC 2026.566",
+   "url": "https://precolumbian.com/collection/nazca-burnished-trilobed-fruit-double-spout-bottle.html",
+   "type": "Double-spout-and-bridge vessel",
+   "room": "nazca",
+   "rect": [
+    0.40208,
+    0.01389,
+    0.59792,
+    0.31858
+   ],
+   "ar": 1.0712
+  },
+  "on03": {
+   "source": "nazca-cream-ground-flying-birds-globular-jar",
+   "title": "Nazca cream-ground polychrome globular jar with flying birds",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.449",
+   "url": "https://precolumbian.com/collection/nazca-cream-ground-flying-birds-globular-jar.html",
+   "type": "Globular jar",
+   "room": "nazca",
+   "rect": [
+    0.60208,
+    0.02951,
+    0.79792,
+    0.30382
+   ],
+   "ar": 1.1899
+  },
+  "on04": {
+   "source": "nazca-cream-ground-perched-birds-double-spout-bottle",
+   "title": "Nazca cream-ground double-spout-and-bridge bottle with stylized upright birds",
+   "culture": "Nazca",
+   "date": "100–500 CE",
+   "accession": "PC 2026.582",
+   "url": "https://precolumbian.com/collection/nazca-cream-ground-perched-birds-double-spout-bottle.html",
+   "type": "Double-spout-and-bridge vessel",
+   "room": "nazca",
+   "rect": [
+    0.81823,
+    0.00347,
+    0.98177,
+    0.32986
+   ],
+   "ar": 0.8351
+  },
+  "on05": {
+   "source": "nazca-cream-ground-vertical-fish-double-spout-bottle",
+   "title": "Nazca polychrome cream-ground double-spout bottle with vertical marine fish",
+   "culture": "Nazca",
+   "date": "100–500 CE",
+   "accession": "PC 2026.534",
+   "url": "https://precolumbian.com/collection/nazca-cream-ground-vertical-fish-double-spout-bottle.html",
+   "type": "Double-spout bottle",
+   "room": "nazca",
+   "rect": [
+    0.02552,
+    0.33681,
+    0.17396,
+    0.66319
+   ],
+   "ar": 0.758
+  },
+  "on06": {
+   "source": "nazca-domed-striped-cloak-anthropomorphic-bridge-vessel",
+   "title": "Domed anthropomorphic bridge-and-spout vessel with striped cloak",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.929",
+   "url": "https://precolumbian.com/collection/nazca-domed-striped-cloak-anthropomorphic-bridge-vessel.html",
+   "type": "Effigy vessel",
+   "room": "nazca",
+   "rect": [
+    0.20365,
+    0.33681,
+    0.39635,
+    0.66319
+   ],
+   "ar": 0.984
+  },
+  "on07": {
+   "source": "nazca-figural-vessel-checked-shoulder",
+   "title": "Nazca figural spout-and-bridge vessel with checked shoulders",
+   "culture": "Nazca",
+   "date": "Nazca",
+   "accession": "PC 2026.136",
+   "url": "https://precolumbian.com/collection/nazca-figural-vessel-checked-shoulder.html",
+   "type": "Figural vessel",
+   "room": "nazca",
+   "rect": [
+    0.41458,
+    0.33681,
+    0.5849,
+    0.66319
+   ],
+   "ar": 0.8697
+  },
+  "on08": {
+   "source": "nazca-globular-jar-perched-birds",
+   "title": "Nazca globular polychrome ceramic jar with flying birds",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.247",
+   "url": "https://precolumbian.com/collection/nazca-globular-jar-perched-birds.html",
+   "type": "Globular jar",
+   "room": "nazca",
+   "rect": [
+    0.60208,
+    0.35764,
+    0.79792,
+    0.64149
+   ],
+   "ar": 1.1498
+  },
+  "on09": {
+   "source": "nazca-head-and-spout-figural-effigy-vessel",
+   "title": "Nazca figural head-and-spout ceramic effigy vessel",
+   "culture": "Nazca",
+   "date": "about 100 BCE–200 CE",
+   "accession": "PC 2025.245",
+   "url": "https://precolumbian.com/collection/nazca-head-and-spout-figural-effigy-vessel.html",
+   "type": "Effigy vessel",
+   "room": "nazca",
+   "rect": [
+    0.82812,
+    0.33681,
+    0.97188,
+    0.66319
+   ],
+   "ar": 0.734
+  },
+  "on10": {
+   "source": "nazca-miniature-portrait-bottle-arched-handle",
+   "title": "Miniature portrait bottle with an arched handle",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2024.1025",
+   "url": "https://precolumbian.com/collection/nazca-miniature-portrait-bottle-arched-handle.html",
+   "type": "Effigy vessel",
+   "room": "nazca",
+   "rect": [
+    0.02396,
+    0.67014,
+    0.17604,
+    0.99653
+   ],
+   "ar": 0.7766
+  },
+  "on11": {
+   "source": "nazca-mythical-monster-twin-lugged-jar",
+   "title": "Twin-lugged globular jar with mythical beings",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.945",
+   "url": "https://precolumbian.com/collection/nazca-mythical-monster-twin-lugged-jar.html",
+   "type": "Jar",
+   "room": "nazca",
+   "rect": [
+    0.20208,
+    0.68576,
+    0.39792,
+    0.98003
+   ],
+   "ar": 1.1091
+  },
+  "on12": {
+   "source": "nazca-polychrome-bilobed-anthropomorphic-effigy-jar",
+   "title": "Nazca polychrome bilobed anthropomorphic effigy jar",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.634",
+   "url": "https://precolumbian.com/collection/nazca-polychrome-bilobed-anthropomorphic-effigy-jar.html",
+   "type": "Effigy jar",
+   "room": "nazca",
+   "rect": [
+    0.41563,
+    0.67014,
+    0.58385,
+    0.99653
+   ],
+   "ar": 0.859
+  },
+  "on13": {
+   "source": "nazca-polychrome-double-chamber-stacked-heads-vessel",
+   "title": "Nazca polychrome double-chamber bridge-spout vessel with stacked heads",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.441",
+   "url": "https://precolumbian.com/collection/nazca-polychrome-double-chamber-stacked-heads-vessel.html",
+   "type": "Double-spout-and-bridge vessel",
+   "room": "nazca",
+   "rect": [
+    0.63385,
+    0.67014,
+    0.76562,
+    0.99653
+   ],
+   "ar": 0.6729
+  },
+  "oy00": {
+   "source": "maya-blackware-basal-flange-tripod-bowl",
+   "title": "Maya chocolate-brown ceramic rattling spheroid vessel on openwork pedestal",
+   "culture": "Maya",
+   "date": "about 500–800 CE",
+   "accession": "PC 2026.414",
+   "url": "https://precolumbian.com/collection/maya-blackware-basal-flange-tripod-bowl.html",
+   "type": "Vessel",
+   "room": "maya",
+   "rect": [
+    0.00208,
+    0.01128,
+    0.19792,
+    0.32118
+   ],
+   "ar": 1.0532
+  },
+  "oy01": {
+   "source": "maya-ceramic-spiral-conch-shell-vessel-tl",
+   "title": "Maya modeled ceramic conch-shell trumpet",
+   "culture": "Maya",
+   "date": "Last firing",
+   "accession": "PC 2026.510",
+   "url": "https://precolumbian.com/collection/maya-ceramic-spiral-conch-shell-vessel-tl.html",
+   "type": "Ceramic trumpet",
+   "room": "maya",
+   "rect": [
+    0.20208,
+    0.01997,
+    0.39792,
+    0.31337
+   ],
+   "ar": 1.1124
+  },
+  "oy02": {
+   "source": "maya-chochola-carved-vase",
+   "title": "Chocholá carved vase with glyph band",
+   "culture": "Maya",
+   "date": "Late Classic Period, about 600–900 CE",
+   "accession": "PC 2025.77",
+   "url": "https://precolumbian.com/collection/maya-chochola-carved-vase.html",
+   "type": "Ceramic vessel",
+   "room": "maya",
+   "rect": [
+    0.40208,
+    0.01302,
+    0.59792,
+    0.31944
+   ],
+   "ar": 1.0652
+  },
+  "oy03": {
+   "source": "maya-cream-slipped-spiral-fluted-glyph-cylinder-vase",
+   "title": "Maya cream-slipped spiral-fluted cylinder vase with painted glyph band",
+   "culture": "Maya",
+   "date": "550–850 CE",
+   "accession": "PC 2026.476",
+   "url": "https://precolumbian.com/collection/maya-cream-slipped-spiral-fluted-glyph-cylinder-vase.html",
+   "type": "Cylindrical vessel",
+   "room": "maya",
+   "rect": [
+    0.65052,
+    0.00347,
+    0.74896,
+    0.32986
+   ],
+   "ar": 0.5027
+  },
+  "oy04": {
+   "source": "maya-deity-holding-olla-jar",
+   "title": "Maya effigy jar of a seated figure holding an olla",
+   "culture": "Maya",
+   "date": "Classic period, about 500–800 CE",
+   "accession": "PC 2026.152",
+   "url": "https://precolumbian.com/collection/maya-deity-holding-olla-jar.html",
+   "type": "Anthropomorphic jar",
+   "room": "maya",
+   "rect": [
+    0.84792,
+    0.00347,
+    0.95208,
+    0.32986
+   ],
+   "ar": 0.5319
+  },
+  "oy05": {
+   "source": "maya-mold-made-terracotta-standing-dignitary-whistle",
+   "title": "Maya mold-made terracotta standing dignitary whistle figurine",
+   "culture": "Maya",
+   "date": "about 600–900 CE",
+   "accession": "PC 2026.678",
+   "url": "https://precolumbian.com/collection/maya-mold-made-terracotta-standing-dignitary-whistle.html",
+   "type": "Ceramic figural whistle",
+   "room": "maya",
+   "rect": [
+    0.05417,
+    0.33681,
+    0.14531,
+    0.66319
+   ],
+   "ar": 0.4654
+  },
+  "oy06": {
+   "source": "maya-polychrome-handled-face-jar",
+   "title": "Maya polychrome handled jar with crouching figure",
+   "culture": "Maya",
+   "date": "Last firing",
+   "accession": "PC 2026.347",
+   "url": "https://precolumbian.com/collection/maya-polychrome-handled-face-jar.html",
+   "type": "Ceramic vessel",
+   "room": "maya",
+   "rect": [
+    0.20208,
+    0.36458,
+    0.39792,
+    0.63455
+   ],
+   "ar": 1.209
+  },
+  "oy07": {
+   "source": "maya-polychrome-modeled-toad-effigy-vessel",
+   "title": "Maya polychrome modeled turtle effigy vessel",
+   "culture": "Maya",
+   "date": "500–800 CE",
+   "accession": "PC 2025.410",
+   "url": "https://precolumbian.com/collection/maya-polychrome-modeled-toad-effigy-vessel.html",
+   "type": "Effigy vessel",
+   "room": "maya",
+   "rect": [
+    0.4125,
+    0.33681,
+    0.58698,
+    0.66319
+   ],
+   "ar": 0.891
+  },
+  "oy08": {
+   "source": "maya-polychrome-red-banded-cylindrical-beaker",
+   "title": "Maya polychrome cream-ground cylindrical beaker with red rim bands",
+   "culture": "Maya",
+   "date": "600–900 CE",
+   "accession": "PC 2026.428",
+   "url": "https://precolumbian.com/collection/maya-polychrome-red-banded-cylindrical-beaker.html",
+   "type": "Cylindrical vessel",
+   "room": "maya",
+   "rect": [
+    0.65469,
+    0.33681,
+    0.74479,
+    0.66319
+   ],
+   "ar": 0.4601
+  },
+  "oy09": {
+   "source": "mayapan-effigy-censer",
+   "title": "Effigy censer (Chen Mul type)",
+   "culture": "Maya",
+   "date": "About 1250–1450 CE. This range dates the Chen Mul type at Mayapán, not the firing of this censer",
+   "accession": "PC 2026.806",
+   "url": "https://precolumbian.com/collection/mayapan-effigy-censer.html",
+   "type": "Effigy censer",
+   "room": "maya",
+   "rect": [
+    0.84896,
+    0.33681,
+    0.95104,
+    0.66319
+   ],
+   "ar": 0.5213
+  },
+  "oy10": {
+   "source": "maya-frog-effigy-ring-vessel",
+   "title": "Maya polychrome frog effigy ring vessel",
+   "culture": "Early Classic · Maya",
+   "date": "about 250–450 CE",
+   "accession": "PC 2026.729",
+   "url": "https://precolumbian.com/collection/maya-frog-effigy-ring-vessel.html",
+   "type": "Effigy vessel",
+   "room": "maya",
+   "rect": [
+    0.00208,
+    0.68924,
+    0.19792,
+    0.97743
+   ],
+   "ar": 1.1325
+  },
+  "ov00": {
+   "source": "andean-incised-terracotta-figure-with-child",
+   "title": "Chavín (Tembladera) incised terracotta figure holding an infant",
+   "culture": "Chavín",
+   "date": "Last firing",
+   "accession": "PC 2026.354",
+   "url": "https://precolumbian.com/collection/andean-incised-terracotta-figure-with-child.html",
+   "type": "Standing figurine",
+   "room": "chavin",
+   "rect": [
+    0.05885,
+    0.00521,
+    0.14115,
+    0.49479
+   ],
+   "ar": 0.4202
+  },
+  "ov01": {
+   "source": "chavin-blackware-incised-kero-beaker",
+   "title": "Burnished blackware incised kero beaker",
+   "culture": "Chavín",
+   "date": "Last firing",
+   "accession": "PC 2026.948",
+   "url": "https://precolumbian.com/collection/chavin-blackware-incised-kero-beaker.html",
+   "type": "Kero beaker",
+   "room": "chavin",
+   "rect": [
+    0.21823,
+    0.00521,
+    0.38177,
+    0.49479
+   ],
+   "ar": 0.8351
+  },
+  "ov02": {
+   "source": "chavin-cinnabar-incised-figure-with-child",
+   "title": "Chavín incised ceramic standing figure holding child with red pigment",
+   "culture": "Chavín",
+   "date": "Last firing",
+   "accession": "PC 2026.448",
+   "url": "https://precolumbian.com/collection/chavin-cinnabar-incised-figure-with-child.html",
+   "type": "Ceramic figure",
+   "room": "chavin",
+   "rect": [
+    0.46042,
+    0.00521,
+    0.53958,
+    0.49479
+   ],
+   "ar": 0.4043
+  },
+  "ov03": {
+   "source": "chavin-grayware-stippled-feline-effigy-vessel",
+   "title": "Chavín grayware standing stippled jaguar whistling vessel",
+   "culture": "Chavín",
+   "date": "Last firing",
+   "accession": "PC 2026.422",
+   "url": "https://precolumbian.com/collection/chavin-grayware-stippled-feline-effigy-vessel.html",
+   "type": "Effigy vessel",
+   "room": "chavin",
+   "rect": [
+    0.65052,
+    0.00521,
+    0.74896,
+    0.49479
+   ],
+   "ar": 0.5027
+  },
+  "ov04": {
+   "source": "chavin-incised-blackware-hand-stirrup-bottle",
+   "title": "Chavín incised blackware stirrup-spout bottle with raised hand",
+   "culture": "Chavín",
+   "date": "about 700–300 BCE",
+   "accession": "PC 2026.284",
+   "url": "https://precolumbian.com/collection/chavin-incised-blackware-hand-stirrup-bottle.html",
+   "type": "Stirrup-spout bottle",
+   "room": "chavin",
+   "rect": [
+    0.85573,
+    0.00521,
+    0.94375,
+    0.49479
+   ],
+   "ar": 0.4495
+  },
+  "ov05": {
+   "source": "chavin-painted-redware-stirrup-spout-vessel",
+   "title": "Painted redware stirrup-spout vessel",
+   "culture": "Chavín",
+   "date": "Last firing",
+   "accession": "PC 2026.874",
+   "url": "https://precolumbian.com/collection/chavin-painted-redware-stirrup-spout-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "chavin",
+   "rect": [
+    0.03646,
+    0.50521,
+    0.16354,
+    0.99479
+   ],
+   "ar": 0.6489
+  },
+  "ov06": {
+   "source": "cupisnique-incised-blackware-whistling-bridge-spout-vessel",
+   "title": "Cupisnique incised blackware whistling vessel with relief serpents",
+   "culture": "Cupisnique",
+   "date": "Last firing",
+   "accession": "PC 2026.805",
+   "url": "https://precolumbian.com/collection/cupisnique-incised-blackware-whistling-bridge-spout-vessel.html",
+   "type": "Whistling vessel",
+   "room": "chavin",
+   "rect": [
+    0.21927,
+    0.50521,
+    0.38073,
+    0.99479
+   ],
+   "ar": 0.8245
+  },
+  "ov07": {
+   "source": "cupisnique-lobed-incised-faces-stirrup-vessel",
+   "title": "Cupisnique lobed stirrup-spout vessel with incised faces",
+   "culture": "Cupisnique",
+   "date": "Last firing",
+   "accession": "PC 2025.350",
+   "url": "https://precolumbian.com/collection/cupisnique-lobed-incised-faces-stirrup-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "chavin",
+   "rect": [
+    0.43698,
+    0.50521,
+    0.5625,
+    0.99479
+   ],
+   "ar": 0.641
+  },
+  "ov08": {
+   "source": "chavin-spiny-stirrup-spout-bottle",
+   "title": "Chavín stirrup-spout bottle with a spiny body",
+   "culture": "Cupisnique / Chavín horizon (catalogued as Cupisnique style, coastal Chavín, 1986)",
+   "date": "Last firing",
+   "accession": "PC 2024.62",
+   "url": "https://precolumbian.com/collection/chavin-spiny-stirrup-spout-bottle.html",
+   "type": "Stirrup-spout vessel",
+   "room": "chavin",
+   "rect": [
+    0.64687,
+    0.50521,
+    0.7526,
+    0.99479
+   ],
+   "ar": 0.5399
+  },
+  "ov09": {
+   "source": "chavin-pacopampa-crouching-feline-bottle",
+   "title": "Crouching feline single-spout bottle",
+   "culture": "Formative Period · Chavín interaction sphere (Tembladera Class A Type 4 & Pacopampa affinities)",
+   "date": "about 900–400 BCE",
+   "accession": "PC 2026.313",
+   "url": "https://precolumbian.com/collection/chavin-pacopampa-crouching-feline-bottle.html",
+   "type": "Single-spout effigy bottle",
+   "room": "chavin",
+   "rect": [
+    0.8474,
+    0.50521,
+    0.9526,
+    0.99479
+   ],
+   "ar": 0.5372
+  },
+  "or00": {
+   "source": "aztec-centeotl-incense-burner",
+   "title": "Aztec ceramic incense burner with Centeotl maize-deity mask",
+   "culture": "Aztec",
+   "date": "1420–1520 CE",
+   "accession": "PC 2025.145",
+   "url": "https://precolumbian.com/collection/aztec-centeotl-incense-burner.html",
+   "type": "Effigy censer",
+   "room": "rotunda",
+   "rect": [
+    0.00208,
+    0.00347,
+    0.1974,
+    0.32986
+   ],
+   "ar": 0.9973
+  },
+  "or01": {
+   "source": "mezcala-guerrero-greenstone-seated-figure",
+   "title": "Olmec carved pale mottled stone seated bench figure",
+   "culture": "Olmec",
+   "date": "about 900–600 BCE",
+   "accession": "PC 2026.421",
+   "url": "https://precolumbian.com/collection/mezcala-guerrero-greenstone-seated-figure.html",
+   "type": "Seated figure",
+   "room": "rotunda",
+   "rect": [
+    0.2375,
+    0.00347,
+    0.3625,
+    0.32986
+   ],
+   "ar": 0.6383
+  },
+  "or02": {
+   "source": "olmec-celadonite-standing-figure-integral-stand",
+   "title": "Olmec celadonite standing figure on a carved oval stand",
+   "culture": "Olmec",
+   "date": "about 1000–600 BCE",
+   "accession": "PC 2026.275",
+   "url": "https://precolumbian.com/collection/olmec-celadonite-standing-figure-integral-stand.html",
+   "type": "Standing figure",
+   "room": "rotunda",
+   "rect": [
+    0.43646,
+    0.00347,
+    0.56302,
+    0.32986
+   ],
+   "ar": 0.6463
+  },
+  "or03": {
+   "source": "olmec-speckled-serpentinite-seated-figure",
+   "title": "Olmec speckled serpentinite seated figure",
+   "culture": "Olmec",
+   "date": "about 900–600 BCE — reported attribution",
+   "accession": "PC 2026.261",
+   "url": "https://precolumbian.com/collection/olmec-speckled-serpentinite-seated-figure.html",
+   "type": "Seated figure",
+   "room": "rotunda",
+   "rect": [
+    0.64323,
+    0.00347,
+    0.75625,
+    0.32986
+   ],
+   "ar": 0.5771
+  },
+  "or04": {
+   "source": "mezcala-guerrero-speckled-stone-standing-figure",
+   "title": "Teotihuacan carved volcanic stone Huehueteotl effigy brazier",
+   "culture": "Teotihuacan",
+   "date": "about 250–650 CE",
+   "accession": "PC 2026.438",
+   "url": "https://precolumbian.com/collection/mezcala-guerrero-speckled-stone-standing-figure.html",
+   "type": "Incense burner",
+   "room": "rotunda",
+   "rect": [
+    0.81667,
+    0.00347,
+    0.98281,
+    0.32986
+   ],
+   "ar": 0.8484
+  },
+  "or05": {
+   "source": "teotihuacan-calcite-alabaster-stone-mask",
+   "title": "Teotihuacan carved calcite alabaster mask",
+   "culture": "Teotihuacan",
+   "date": "about 450–750 CE",
+   "accession": "PC 2025.357",
+   "url": "https://precolumbian.com/collection/teotihuacan-calcite-alabaster-stone-mask.html",
+   "type": "Mask",
+   "room": "rotunda",
+   "rect": [
+    0.00625,
+    0.33681,
+    0.19323,
+    0.66319
+   ],
+   "ar": 0.9548
+  },
+  "or06": {
+   "source": "teotihuacan-seated-deity-brazier",
+   "title": "Teotihuacan ceramic brazier with a seated figure",
+   "culture": "Teotihuacan (stylistic attribution)",
+   "date": "Teotihuacan",
+   "accession": "PC 2025.177",
+   "url": "https://precolumbian.com/collection/teotihuacan-seated-deity-brazier.html",
+   "type": "Brazier",
+   "room": "rotunda",
+   "rect": [
+    0.22656,
+    0.33681,
+    0.37292,
+    0.66319
+   ],
+   "ar": 0.7473
+  },
+  "or07": {
+   "source": "teotihuacan-stucco-tripod-vase",
+   "title": "Teotihuacan painted stucco tripod cylinder vase",
+   "culture": "Teotihuacan",
+   "date": "about 500–800 CE",
+   "accession": "PC 2025.158",
+   "url": "https://precolumbian.com/collection/teotihuacan-stucco-tripod-vase.html",
+   "type": "Ceramic vessel",
+   "room": "rotunda",
+   "rect": [
+    0.40208,
+    0.33767,
+    0.59792,
+    0.66233
+   ],
+   "ar": 1.0053
+  },
+  "or08": {
+   "source": "chimu-blackware-monkey-effigy-stirrup-vessel",
+   "title": "Burnished blackware monkey effigy stirrup-spout vessel",
+   "culture": "Chimú",
+   "date": "Last firing",
+   "accession": "PC 2026.873",
+   "url": "https://precolumbian.com/collection/chimu-blackware-monkey-effigy-stirrup-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "rotunda",
+   "rect": [
+    0.61094,
+    0.33681,
+    0.78906,
+    0.66319
+   ],
+   "ar": 0.9096
+  },
+  "or09": {
+   "source": "chimu-hammered-silver-flared-neck-flask",
+   "title": "Hammered silver flared-neck flask",
+   "culture": "Chimú",
+   "date": "About 900–1470 CE",
+   "accession": "PC 2026.877",
+   "url": "https://precolumbian.com/collection/chimu-hammered-silver-flared-neck-flask.html",
+   "type": "Flask",
+   "room": "rotunda",
+   "rect": [
+    0.84948,
+    0.33681,
+    0.95052,
+    0.66319
+   ],
+   "ar": 0.516
+  },
+  "or10": {
+   "source": "jama-coaque-standing-dignitary-pleated-crest-cogged-ear-disks",
+   "title": "Veracruz standing figure with a pleated crest and cogged ear disks",
+   "culture": "Veracruz",
+   "date": "about 600–900 CE",
+   "accession": "PC 2026.651",
+   "url": "https://precolumbian.com/collection/jama-coaque-standing-dignitary-pleated-crest-cogged-ear-disks.html",
+   "type": "Standing figure",
+   "room": "rotunda",
+   "rect": [
+    0.04271,
+    0.67014,
+    0.15729,
+    0.99653
+   ],
+   "ar": 0.5851
+  },
+  "or11": {
+   "source": "veracruz-engraved-hourglass-vessel",
+   "title": "Veracruz engraved ceramic hourglass vessel",
+   "culture": "Veracruz (catalogue attribution)",
+   "date": "about 900–300 BCE",
+   "accession": "PC 2025.189",
+   "url": "https://precolumbian.com/collection/veracruz-engraved-hourglass-vessel.html",
+   "type": "Ceramic vessel",
+   "room": "rotunda",
+   "rect": [
+    0.20208,
+    0.68142,
+    0.39792,
+    0.98438
+   ],
+   "ar": 1.0774
+  },
+  "or12": {
+   "source": "veracruz-remojadas-standing-figure",
+   "title": "Veracruz Remojadas standing figure with hand-shaped earrings",
+   "culture": "Veracruz",
+   "date": "Last firing",
+   "accession": "PC 2025.47",
+   "url": "https://precolumbian.com/collection/veracruz-remojadas-standing-figure.html",
+   "type": "Ceramic figure",
+   "room": "rotunda",
+   "rect": [
+    0.43438,
+    0.67014,
+    0.5651,
+    0.99653
+   ],
+   "ar": 0.6676
+  },
+  "or13": {
+   "source": "veracruz-seated-terracotta-dignitary-openwork-headdress",
+   "title": "Veracruz seated terracotta Old Fire God with broad studded headpiece",
+   "culture": "Veracruz",
+   "date": "300–900 CE",
+   "accession": "PC 2026.563",
+   "url": "https://precolumbian.com/collection/veracruz-seated-terracotta-dignitary-openwork-headdress.html",
+   "type": "Seated figure",
+   "room": "rotunda",
+   "rect": [
+    0.63594,
+    0.67014,
+    0.76354,
+    0.99653
+   ],
+   "ar": 0.6516
+  }
+ },
+ "atlases": {
+  "andes": {
+   "file": "obj/andes.webp",
+   "px": [
+    1920,
+    1152
+   ]
+  },
+  "chavin": {
+   "file": "obj/chavin.webp",
+   "px": [
+    1920,
+    768
+   ]
+  },
+  "moche": {
+   "file": "obj/moche.webp",
+   "px": [
+    1920,
+    1152
+   ]
+  },
+  "jalisco": {
+   "file": "obj/jalisco.webp",
+   "px": [
+    1920,
+    1152
+   ]
+  },
+  "colima": {
+   "file": "obj/colima.webp",
+   "px": [
+    1920,
+    1152
+   ]
+  },
+  "nazca": {
+   "file": "obj/nazca.webp",
+   "px": [
+    1920,
+    1152
+   ]
+  },
+  "maya": {
+   "file": "obj/maya.webp",
+   "px": [
+    1920,
+    1152
+   ]
+  },
+  "rotunda": {
+   "file": "obj/rotunda.webp",
+   "px": [
+    1920,
+    1152
+   ]
+  }
+ },
+ "scans": {
+  "s_wari-recumbent-camelid-effigy-vessel": {
+   "source": "wari-recumbent-camelid-effigy-vessel",
+   "title": "Recumbent camelid effigy vessel",
+   "culture": "Attributed to Wari (Middle Horizon)",
+   "date": "Attributed to Wari",
+   "accession": "PC 2026.728",
+   "url": "https://precolumbian.com/collection/wari-recumbent-camelid-effigy-vessel.html",
+   "room": "andes",
+   "size": [
+    0.2425,
+    0.1679,
+    0.184
+   ]
+  },
+  "s_wari-face-neck-jar-confronting-felines": {
+   "source": "wari-face-neck-jar-confronting-felines",
+   "title": "Wari polychrome face-neck jar with confronting felines",
+   "culture": "Middle Horizon · Wari (Epoch 2)",
+   "date": "about 600–1000 CE",
+   "accession": "PC 2026.727",
+   "url": "https://precolumbian.com/collection/wari-face-neck-jar-confronting-felines.html",
+   "room": "andes",
+   "size": [
+    0.2465,
+    0.3346,
+    0.2219
+   ]
+  },
+  "s_jalisco-seated-woman-holding-child": {
+   "source": "jalisco-seated-woman-holding-child",
+   "title": "Seated woman holding a child",
+   "culture": "Jalisco, Ameca-Etzatlán style",
+   "date": "About 100 BCE to 250 CE",
+   "accession": "PC 2025.104",
+   "url": "https://precolumbian.com/collection/jalisco-seated-woman-holding-child.html",
+   "room": "jalisco",
+   "size": [
+    0.2937,
+    0.4395,
+    0.1933
+   ]
+  },
+  "s_chinesco-seated-figure-folded-arms-on-knees": {
+   "source": "chinesco-seated-figure-folded-arms-on-knees",
+   "title": "Seated figure with arms folded across the knees",
+   "culture": "Chinesco",
+   "date": "Chinesco style",
+   "accession": "PC 2026.900",
+   "url": "https://precolumbian.com/collection/chinesco-seated-figure-folded-arms-on-knees.html",
+   "room": "jalisco",
+   "size": [
+    0.1895,
+    0.3496,
+    0.2299
+   ]
+  },
+  "s_jalisco-conjoined-seated-couple": {
+   "source": "jalisco-conjoined-seated-couple",
+   "title": "Conjoined seated couple with a rattle",
+   "culture": "Jalisco (Ameca-Etzatlán style)",
+   "date": "Jalisco",
+   "accession": "PC 2026.898",
+   "url": "https://precolumbian.com/collection/jalisco-conjoined-seated-couple.html",
+   "room": "jalisco",
+   "size": [
+    0.3536,
+    0.4143,
+    0.3366
+   ]
+  },
+  "s_nayarit-two-story-house-model-with-figures": {
+   "source": "nayarit-two-story-house-model-with-figures",
+   "title": "Two-story ceramic house model with figures",
+   "culture": "Nayarit (Ixtlán del Río style)",
+   "date": "Nayarit",
+   "accession": "PC 2026.906",
+   "url": "https://precolumbian.com/collection/nayarit-two-story-house-model-with-figures.html",
+   "room": "jalisco",
+   "size": [
+    0.3261,
+    0.3224,
+    0.3463
+   ]
+  },
+  "s_nayarit-coiled-snake-with-arms": {
+   "source": "nayarit-coiled-snake-with-arms",
+   "title": "Coiled snake with two arms",
+   "culture": "Nayarit",
+   "date": "Last firing",
+   "accession": "PC 2025.56",
+   "url": "https://precolumbian.com/collection/nayarit-coiled-snake-with-arms.html",
+   "room": "jalisco",
+   "size": [
+    0.1697,
+    0.1126,
+    0.175
+   ]
+  },
+  "s_chinesco-seated-female-painted-handprints": {
+   "source": "chinesco-seated-female-painted-handprints",
+   "title": "Seated female figure with red painted handprints",
+   "culture": "Chinesco",
+   "date": "ca. 250 BCE–250 CE",
+   "accession": "PC 2026.999",
+   "url": "https://precolumbian.com/collection/chinesco-seated-female-painted-handprints.html",
+   "room": "jalisco",
+   "size": [
+    0.1338,
+    0.2132,
+    0.1178
+   ]
+  },
+  "s_chinesco-cross-legged-seated-figure-painted-arm": {
+   "source": "chinesco-cross-legged-seated-figure-painted-arm",
+   "title": "Cross-legged seated figure with painted arm",
+   "culture": "Chinesco",
+   "date": "Chinesco style",
+   "accession": "PC 2026.901",
+   "url": "https://precolumbian.com/collection/chinesco-cross-legged-seated-figure-painted-arm.html",
+   "room": "jalisco",
+   "size": [
+    0.1438,
+    0.278,
+    0.133
+   ]
+  },
+  "s_colima-turkey-costume-dancer": {
+   "source": "colima-turkey-costume-dancer",
+   "title": "Colima standing figure in a feathered bird costume",
+   "culture": "Colima (Late Comala)",
+   "date": "200–400 CE",
+   "accession": "PC 2025.106",
+   "url": "https://precolumbian.com/collection/colima-turkey-costume-dancer.html",
+   "room": "colima",
+   "size": [
+    0.1951,
+    0.4955,
+    0.1157
+   ]
+  },
+  "s_colima-mottled-redware-masked-dog": {
+   "source": "colima-mottled-redware-masked-dog",
+   "title": "Mottled redware dog vessel with human mask",
+   "culture": "Colima",
+   "date": "Last firing",
+   "accession": "PC 2026.908",
+   "url": "https://precolumbian.com/collection/colima-mottled-redware-masked-dog.html",
+   "room": "colima",
+   "size": [
+    0.1452,
+    0.2062,
+    0.3085
+   ]
+  },
+  "s_colima-dog-wearing-human-mask": {
+   "source": "colima-dog-wearing-human-mask",
+   "title": "Colima redware dog effigy vessel wearing a human mask",
+   "culture": "Colima",
+   "date": "Last firing",
+   "accession": "PC 2025.103",
+   "url": "https://precolumbian.com/collection/colima-dog-wearing-human-mask.html",
+   "room": "colima",
+   "size": [
+    0.1465,
+    0.2163,
+    0.321
+   ]
+  },
+  "s_colima-spider-effigy-vessel": {
+   "source": "colima-spider-effigy-vessel",
+   "title": "Spider effigy vessel",
+   "culture": "Colima",
+   "date": "Last firing",
+   "accession": "PC 2025.107",
+   "url": "https://precolumbian.com/collection/colima-spider-effigy-vessel.html",
+   "room": "colima",
+   "size": [
+    0.2143,
+    0.1554,
+    0.2294
+   ]
+  },
+  "s_owl-with-strombus-shell-stirrup-spout-bottle": {
+   "source": "owl-with-strombus-shell-stirrup-spout-bottle",
+   "title": "Stirrup-spout bottle in the form of an owl with a Strombus shell",
+   "culture": "Moche",
+   "date": "About 100–800 CE",
+   "accession": "PC 2026.1000",
+   "url": "https://precolumbian.com/collection/owl-with-strombus-shell-stirrup-spout-bottle.html",
+   "room": "moche",
+   "size": [
+    0.1203,
+    0.2635,
+    0.1891
+   ]
+  },
+  "s_moche-stirrup-spout-bottle-helmeted-warrior": {
+   "source": "moche-stirrup-spout-bottle-helmeted-warrior",
+   "title": "Moche stirrup-spout bottle with a helmeted warrior",
+   "culture": "Moche",
+   "date": "about 600–800 CE",
+   "accession": "PC 2026.1057",
+   "url": "https://precolumbian.com/collection/moche-stirrup-spout-bottle-helmeted-warrior.html",
+   "room": "moche",
+   "size": [
+    0.0985,
+    0.2723,
+    0.1856
+   ]
+  },
+  "s_paracas-double-spout-bottle-bird-head-interlaced-band": {
+   "source": "paracas-double-spout-bottle-bird-head-interlaced-band",
+   "title": "Double-spout bottle with a bird’s head and interlaced band",
+   "culture": "Paracas, Calango style",
+   "date": "Last firing",
+   "accession": "PC 2025.1015",
+   "url": "https://precolumbian.com/collection/paracas-double-spout-bottle-bird-head-interlaced-band.html",
+   "room": "nazca",
+   "size": [
+    0.2071,
+    0.1906,
+    0.2076
+   ]
+  },
+  "s_topara-double-spout-bottle-raised-red-lobes": {
+   "source": "topara-double-spout-bottle-raised-red-lobes",
+   "title": "Double-spout bottle with tiers of red lobes",
+   "culture": "Topará",
+   "date": "Last firing",
+   "accession": "PC 2025.1007",
+   "url": "https://precolumbian.com/collection/topara-double-spout-bottle-raised-red-lobes.html",
+   "room": "nazca",
+   "size": [
+    0.1824,
+    0.2,
+    0.1804
+   ]
+  },
+  "s_nazca-wounded-warrior-open-necked-jar": {
+   "source": "nazca-wounded-warrior-open-necked-jar",
+   "title": "Open-necked effigy jar in the form of a wounded warrior",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.897",
+   "url": "https://precolumbian.com/collection/nazca-wounded-warrior-open-necked-jar.html",
+   "room": "nazca",
+   "size": [
+    0.1124,
+    0.1512,
+    0.1107
+   ]
+  },
+  "s_nazca-cactus-ceremony-double-spout-bottle": {
+   "source": "nazca-cactus-ceremony-double-spout-bottle",
+   "title": "Nazca double-spout-and-bridge bottle with painted cactus ceremony",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2024.251",
+   "url": "https://precolumbian.com/collection/nazca-cactus-ceremony-double-spout-bottle.html",
+   "room": "nazca",
+   "size": [
+    0.1846,
+    0.1528,
+    0.1758
+   ]
+  },
+  "s_nazca-stepped-meander-double-spout-vessel": {
+   "source": "nazca-stepped-meander-double-spout-vessel",
+   "title": "Nazca polychrome stepped meander double-spout-and-bridge vessel",
+   "culture": "Early Intermediate Period · Nasca",
+   "date": "Last firing",
+   "accession": "PC 2026.730",
+   "url": "https://precolumbian.com/collection/nazca-stepped-meander-double-spout-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1716,
+    0.1483,
+    0.0456
+   ]
+  },
+  "s_paracas-double-spout-bottle-with-two-spotted-felines": {
+   "source": "paracas-double-spout-bottle-with-two-spotted-felines",
+   "title": "Double-spout bottle with two spotted felines",
+   "culture": "Paracas",
+   "date": "About 500–200 BCE",
+   "accession": "PC 2025.1016",
+   "url": "https://precolumbian.com/collection/paracas-double-spout-bottle-with-two-spotted-felines.html",
+   "room": "nazca",
+   "size": [
+    0.1815,
+    0.1559,
+    0.1832
+   ]
+  },
+  "s_chavin-pacopampa-crouching-feline-bottle": {
+   "source": "chavin-pacopampa-crouching-feline-bottle",
+   "title": "Crouching feline single-spout bottle",
+   "culture": "Formative Period · Chavín interaction sphere (Tembladera Class A Type 4 & Pacopampa affinities)",
+   "date": "about 900–400 BCE",
+   "accession": "PC 2026.313",
+   "url": "https://precolumbian.com/collection/chavin-pacopampa-crouching-feline-bottle.html",
+   "room": "chavin",
+   "size": [
+    0.1843,
+    0.2965,
+    0.0845
+   ]
+  },
+  "s_paracas-blackware-spout-and-bridge-vessel-modeled-human-head": {
+   "source": "paracas-blackware-spout-and-bridge-vessel-modeled-human-head",
+   "title": "Blackware spout-and-bridge vessel with modeled human head",
+   "culture": "Paracas",
+   "date": "about 676 BCE to 125 CE",
+   "accession": "PC 2025.657",
+   "url": "https://precolumbian.com/collection/paracas-blackware-spout-and-bridge-vessel-modeled-human-head.html",
+   "room": "nazca",
+   "size": [
+    0.1669,
+    0.1735,
+    0.1674
+   ]
+  },
+  "s_veracruz-greenstone-yoke-ochre-eyes": {
+   "source": "veracruz-greenstone-yoke-ochre-eyes",
+   "title": "Greenstone yoke with yellow-inlaid eyes",
+   "culture": "Veracruz (attribution recorded by CIRAM)",
+   "date": "400–800 CE",
+   "accession": "PC 2025.160",
+   "url": "https://precolumbian.com/collection/veracruz-greenstone-yoke-ochre-eyes.html",
+   "room": "rotunda",
+   "size": [
+    0.3628,
+    0.1234,
+    0.419
+   ]
+  },
+  "s_maya-chochola-carved-vase": {
+   "source": "maya-chochola-carved-vase",
+   "title": "Chocholá carved vase with glyph band",
+   "culture": "Maya",
+   "date": "Late Classic Period, about 600–900 CE",
+   "accession": "PC 2025.77",
+   "url": "https://precolumbian.com/collection/maya-chochola-carved-vase.html",
+   "room": "maya",
+   "size": [
+    0.1502,
+    0.1303,
+    0.1469
+   ]
+  },
+  "s_teotihuacan-calcite-alabaster-stone-mask": {
+   "source": "teotihuacan-calcite-alabaster-stone-mask",
+   "title": "Teotihuacan carved calcite alabaster mask",
+   "culture": "Teotihuacan",
+   "date": "about 450–750 CE",
+   "accession": "PC 2025.357",
+   "url": "https://precolumbian.com/collection/teotihuacan-calcite-alabaster-stone-mask.html",
+   "room": "rotunda",
+   "size": [
+    0.1677,
+    0.1718,
+    0.1063
+   ]
+  },
+  "s_aztec-standing-chicomecoatl": {
+   "source": "aztec-standing-chicomecoatl",
+   "title": "Aztec volcanic-stone standing figure of Chicomecoatl",
+   "culture": "Aztec (attribution recorded by CIRAM)",
+   "date": "1200–1520 CE",
+   "accession": "PC 2025.148",
+   "url": "https://precolumbian.com/collection/aztec-standing-chicomecoatl.html",
+   "room": "rotunda",
+   "size": [
+    0.1379,
+    0.4224,
+    0.1442
+   ]
+  },
+  "s_seated-stone-figure-blowing-a-conch-shell": {
+   "source": "seated-stone-figure-blowing-a-conch-shell",
+   "title": "Seated stone figure blowing a conch shell",
+   "culture": "Aztec attribution",
+   "date": "",
+   "accession": "PC 2025.1046",
+   "url": "https://precolumbian.com/collection/seated-stone-figure-blowing-a-conch-shell.html",
+   "room": "rotunda",
+   "size": [
+    0.2511,
+    0.4048,
+    0.2371
+   ]
+  },
+  "s_teotihuacan-stone-mask-orange-eye": {
+   "source": "teotihuacan-stone-mask-orange-eye",
+   "title": "Carved stone mask with orange around one eye",
+   "culture": "Teotihuacan attribution",
+   "date": "",
+   "accession": "PC 2026.1054",
+   "url": "https://precolumbian.com/collection/teotihuacan-stone-mask-orange-eye.html",
+   "room": "rotunda",
+   "size": [
+    0.173,
+    0.1616,
+    0.0925
+   ]
+  },
+  "s_zapotec-jaguar-paw-vessel": {
+   "source": "zapotec-jaguar-paw-vessel",
+   "title": "Zapotec vessel in the form of a jaguar paw",
+   "culture": "Zapotec",
+   "date": "",
+   "accession": "PC 2026.1049",
+   "url": "https://precolumbian.com/collection/zapotec-jaguar-paw-vessel.html",
+   "room": "rotunda",
+   "size": [
+    0.1909,
+    0.1705,
+    0.2261
+   ]
+  },
+  "s_olmec-seated-serpentine-figure": {
+   "source": "olmec-seated-serpentine-figure",
+   "title": "Seated serpentine figure with crossed-band headdress",
+   "culture": "Olmec (attribution recorded by CIRAM)",
+   "date": "900–600 BCE",
+   "accession": "PC 2026.156",
+   "url": "https://precolumbian.com/collection/olmec-seated-serpentine-figure.html",
+   "room": "rotunda",
+   "size": [
+    0.2497,
+    0.3569,
+    0.1931
+   ]
+  },
+  "s_standing-stone-figure-long-legs-pierced-ears": {
+   "source": "standing-stone-figure-long-legs-pierced-ears",
+   "title": "Standing stone figure with long legs and pierced ears",
+   "culture": "Pre-Columbian",
+   "date": "",
+   "accession": "PC 2026.1055",
+   "url": "https://precolumbian.com/collection/standing-stone-figure-long-legs-pierced-ears.html",
+   "room": "rotunda",
+   "size": [
+    0.2154,
+    0.5799,
+    0.1516
+   ]
+  },
+  "s_nazca-kneeling-panpipe-musician-effigy-vessel": {
+   "source": "nazca-kneeling-panpipe-musician-effigy-vessel",
+   "title": "Nazca kneeling panpipe musician effigy vessel",
+   "culture": "Early Intermediate Period · Nasca (stylistically Phases 5–6)",
+   "date": "Last firing",
+   "accession": "PC 2026.726",
+   "url": "https://precolumbian.com/collection/nazca-kneeling-panpipe-musician-effigy-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1612,
+    0.2455,
+    0.1486
+   ]
+  },
+  "s_nazca-wounded-warrior-bridge-spout-bottle": {
+   "source": "nazca-wounded-warrior-bridge-spout-bottle",
+   "title": "Bridge-spout bottle in the form of a wounded warrior",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.861",
+   "url": "https://precolumbian.com/collection/nazca-wounded-warrior-bridge-spout-bottle.html",
+   "room": "nazca",
+   "size": [
+    0.1317,
+    0.1898,
+    0.1476
+   ]
+  },
+  "s_nazca-trophy-head-sprouting-maize-vessel": {
+   "source": "nazca-trophy-head-sprouting-maize-vessel",
+   "title": "Nazca double-spout vessel with a single trophy-head signifier sprouting maize",
+   "culture": "Middle / Transitional Nasca (Phases 4–5)",
+   "date": "Last firing",
+   "accession": "PC 2024.252",
+   "url": "https://precolumbian.com/collection/nazca-trophy-head-sprouting-maize-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1413,
+    0.1572,
+    0.14
+   ]
+  },
+  "s_paracas-feline-spout-bridge-vessel": {
+   "source": "paracas-feline-spout-bridge-vessel",
+   "title": "Incised feline spout-and-bridge vessel",
+   "culture": "Early Horizon · Paracas (Ica Valley stylistic affinities)",
+   "date": "about 800–400 BCE",
+   "accession": "PC 2026.655",
+   "url": "https://precolumbian.com/collection/paracas-feline-spout-bridge-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1404,
+    0.1966,
+    0.2081
+   ]
+  },
+  "s_nazca-head-beaker": {
+   "source": "nazca-head-beaker",
+   "title": "Head beaker with Horrible Bird headdress, floral pendants, and red eyes",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.21",
+   "url": "https://precolumbian.com/collection/nazca-head-beaker.html",
+   "room": "nazca",
+   "size": [
+    0.2498,
+    0.3463,
+    0.2461
+   ]
+  },
+  "s_nazca-trophy-head-vessel": {
+   "source": "nazca-trophy-head-vessel",
+   "title": "Nazca polychrome vessel painted with trophy heads",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2024.79",
+   "url": "https://precolumbian.com/collection/nazca-trophy-head-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1235,
+    0.1229,
+    0.1016
+   ]
+  },
+  "s_nazca-cat-faced-double-tail-vessel": {
+   "source": "nazca-cat-faced-double-tail-vessel",
+   "title": "Nazca double-spout vessel with a cat-faced mythical being and double-tail signifier",
+   "culture": "Early to Middle Nasca (Phases 3–5)",
+   "date": "Last firing",
+   "accession": "PC 2024.254",
+   "url": "https://precolumbian.com/collection/nazca-cat-faced-double-tail-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1313,
+    0.1261,
+    0.1317
+   ]
+  },
+  "s_nazca-painted-face-vessel": {
+   "source": "nazca-painted-face-vessel",
+   "title": "Painted face vessel",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.617",
+   "url": "https://precolumbian.com/collection/nazca-painted-face-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1421,
+    0.141,
+    0.0635
+   ]
+  },
+  "s_nazca-cactus-ceremony-flute": {
+   "source": "nazca-cactus-ceremony-flute",
+   "title": "Nazca cactus ceremony ceramic whistling plaque",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.250",
+   "url": "https://precolumbian.com/collection/nazca-cactus-ceremony-flute.html",
+   "room": "nazca",
+   "size": [
+    0.097,
+    0.1019,
+    0.1372
+   ]
+  },
+  "s_proto-nasca-double-spout-bottle-overlapping-bands": {
+   "source": "proto-nasca-double-spout-bottle-overlapping-bands",
+   "title": "Double-spout bottle with overlapping bands",
+   "culture": "Topará",
+   "date": "Last firing",
+   "accession": "PC 2025.1008",
+   "url": "https://precolumbian.com/collection/proto-nasca-double-spout-bottle-overlapping-bands.html",
+   "room": "nazca",
+   "size": [
+    0.1295,
+    0.1415,
+    0.1302
+   ]
+  },
+  "s_paracas-bird-head-bottle-with-incised-panels": {
+   "source": "paracas-bird-head-bottle-with-incised-panels",
+   "title": "Spout-and-bridge bottle with a bird’s head",
+   "culture": "Paracas",
+   "date": "About 700–100 BCE",
+   "accession": "PC 2024.1011",
+   "url": "https://precolumbian.com/collection/paracas-bird-head-bottle-with-incised-panels.html",
+   "room": "nazca",
+   "size": [
+    0.1662,
+    0.1408,
+    0.167
+   ]
+  },
+  "s_nazca-burnished-redware-double-spout-vessel": {
+   "source": "nazca-burnished-redware-double-spout-vessel",
+   "title": "Double-spout bottle with a stepped shoulder",
+   "culture": "Topará tradition (or Topará-influenced Early Nasca)",
+   "date": "Last firing",
+   "accession": "PC 2026.886",
+   "url": "https://precolumbian.com/collection/nazca-burnished-redware-double-spout-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.207,
+    0.1652,
+    0.2063
+   ]
+  },
+  "s_paracas-bowl-incised-red-designs": {
+   "source": "paracas-bowl-incised-red-designs",
+   "title": "Paracas bowl with incised red designs",
+   "culture": "Paracas",
+   "date": "",
+   "accession": "PC 2026.1047",
+   "url": "https://precolumbian.com/collection/paracas-bowl-incised-red-designs.html",
+   "room": "nazca",
+   "size": [
+    0.1539,
+    0.0476,
+    0.1545
+   ]
+  },
+  "s_paracas-bird-headed-bottle-incised-diamonds": {
+   "source": "paracas-bird-headed-bottle-incised-diamonds",
+   "title": "Bird-headed bridge-spout bottle with incised diamonds",
+   "culture": "Paracas",
+   "date": "",
+   "accession": "PC 2024.1052",
+   "url": "https://precolumbian.com/collection/paracas-bird-headed-bottle-incised-diamonds.html",
+   "room": "nazca",
+   "size": [
+    0.1595,
+    0.1404,
+    0.1588
+   ]
+  },
+  "s_paracas-red-bird-head-dotted-wings": {
+   "source": "paracas-red-bird-head-dotted-wings",
+   "title": "Bridge-spout bottle with a red bird head and dotted wings",
+   "culture": "Paracas",
+   "date": "",
+   "accession": "PC 2026.1051",
+   "url": "https://precolumbian.com/collection/paracas-red-bird-head-dotted-wings.html",
+   "room": "nazca",
+   "size": [
+    0.1411,
+    0.119,
+    0.14
+   ]
+  },
+  "s_paracas-polychrome-incised-bird-head-bridge-spout-vessel": {
+   "source": "paracas-polychrome-incised-bird-head-bridge-spout-vessel",
+   "title": "Polychrome incised bird-head spout-and-bridge vessel",
+   "culture": "Paracas",
+   "date": "Last firing",
+   "accession": "PC 2026.893",
+   "url": "https://precolumbian.com/collection/paracas-polychrome-incised-bird-head-bridge-spout-vessel.html",
+   "room": "nazca",
+   "size": [
+    0.1634,
+    0.1806,
+    0.1661
+   ]
+  },
+  "s_nasca-spouted-house-vessel-five-painted-heads": {
+   "source": "nasca-spouted-house-vessel-five-painted-heads",
+   "title": "Nasca spouted house vessel with five painted heads",
+   "culture": "Nasca",
+   "date": "",
+   "accession": "PC 2024.1075",
+   "url": "https://precolumbian.com/collection/nasca-spouted-house-vessel-five-painted-heads.html",
+   "room": "nazca",
+   "size": [
+    0.1155,
+    0.0993,
+    0.1104
+   ]
+  },
+  "s_mayapan-effigy-censer": {
+   "source": "mayapan-effigy-censer",
+   "title": "Effigy censer (Chen Mul type)",
+   "culture": "Maya",
+   "date": "About 1250–1450 CE. This range dates the Chen Mul type at Mayapán, not the firing of this censer",
+   "accession": "PC 2026.806",
+   "url": "https://precolumbian.com/collection/mayapan-effigy-censer.html",
+   "room": "maya",
+   "size": [
+    0.4205,
+    0.7048,
+    0.4955
+   ]
+  },
+  "s_maya-jaguar-paw-cache-vessel": {
+   "source": "maya-jaguar-paw-cache-vessel",
+   "title": "Cache vessel with a Jaguar Paw portrait",
+   "culture": "Early Classic · Maya",
+   "date": "Last heating of the sampled clay: about 26 BCE to 675 CE",
+   "accession": "PC 2024.807",
+   "url": "https://precolumbian.com/collection/maya-jaguar-paw-cache-vessel.html",
+   "room": "maya",
+   "size": [
+    0.3351,
+    0.3414,
+    0.0905
+   ]
+  },
+  "s_maya-open-mouthed-effigy-vessel": {
+   "source": "maya-open-mouthed-effigy-vessel",
+   "title": "Head vessel with open mouth and four projecting incisors",
+   "culture": "Maya",
+   "date": "",
+   "accession": "PC 2026.1045",
+   "url": "https://precolumbian.com/collection/maya-open-mouthed-effigy-vessel.html",
+   "room": "maya",
+   "size": [
+    0.1928,
+    0.2174,
+    0.126
+   ]
+  },
+  "s_maya-cylinder-opposing-heads-in-relief": {
+   "source": "maya-cylinder-opposing-heads-in-relief",
+   "title": "Cylindrical vessel with opposing heads in relief",
+   "culture": "Maya",
+   "date": "",
+   "accession": "PC 2026.1053",
+   "url": "https://precolumbian.com/collection/maya-cylinder-opposing-heads-in-relief.html",
+   "room": "maya",
+   "size": [
+    0.1695,
+    0.1494,
+    0.1577
+   ]
+  },
+  "s_olmec-jadeite-winged-pendant": {
+   "source": "olmec-jadeite-winged-pendant",
+   "title": "Blue-green jadeite winged were-jaguar pendant",
+   "culture": "Olmec",
+   "date": "Olmec, about 900–400 BCE",
+   "accession": "PC 2026.907",
+   "url": "https://precolumbian.com/collection/olmec-jadeite-winged-pendant.html",
+   "room": "rotunda",
+   "size": [
+    0.1383,
+    0.06,
+    0.0226
+   ]
+  },
+  "s_cholula-polychrome-twin-handled-warrior-urn": {
+   "source": "cholula-polychrome-twin-handled-warrior-urn",
+   "title": "Twin-handled polychrome cylindrical urn with feathered warriors",
+   "culture": "Cholula (Mixteca-Puebla)",
+   "date": "Last firing",
+   "accession": "PC 2026.921",
+   "url": "https://precolumbian.com/collection/cholula-polychrome-twin-handled-warrior-urn.html",
+   "room": "rotunda",
+   "size": [
+    0.3076,
+    0.3731,
+    0.3622
+   ]
+  },
+  "s_aztec-reclining-ehecatl": {
+   "source": "aztec-reclining-ehecatl",
+   "title": "Reclining figure of Ehecatl with duck-billed mask",
+   "culture": "Aztec (attribution recorded by CIRAM)",
+   "date": "Last firing",
+   "accession": "PC 2025.147",
+   "url": "https://precolumbian.com/collection/aztec-reclining-ehecatl.html",
+   "room": "rotunda",
+   "size": [
+    0.5018,
+    0.2009,
+    0.3319
+   ]
+  },
+  "s_olmec-jaguar-face-mask": {
+   "source": "olmec-jaguar-face-mask",
+   "title": "Jaguar face mask",
+   "culture": "Olmec",
+   "date": "about 1150–550 BCE",
+   "accession": "PC 2026.37",
+   "url": "https://precolumbian.com/collection/olmec-jaguar-face-mask.html",
+   "room": "rotunda",
+   "size": [
+    0.3099,
+    0.0881,
+    0.2334
+   ]
+  },
+  "s_teotihuacan-temple-model-incense-burner": {
+   "source": "teotihuacan-temple-model-incense-burner",
+   "title": "Two-part temple model incense burner",
+   "culture": "Teotihuacan style (Escuintla, Guatemala)",
+   "date": "Teotihuacan style, about 250/300–600 CE",
+   "accession": "PC 2026.834",
+   "url": "https://precolumbian.com/collection/teotihuacan-temple-model-incense-burner.html",
+   "room": "rotunda",
+   "size": [
+    0.3394,
+    0.5866,
+    0.2616
+   ]
+  },
+  "s_zapotec-seated-figure-urn-fan-headdress-spiral-pendant": {
+   "source": "zapotec-seated-figure-urn-fan-headdress-spiral-pendant",
+   "title": "Seated figure urn with a fan-shaped headdress and spiral pendant",
+   "culture": "Zapotec",
+   "date": "ca. 350–650 CE",
+   "accession": "PC 2025.1044",
+   "url": "https://precolumbian.com/collection/zapotec-seated-figure-urn-fan-headdress-spiral-pendant.html",
+   "room": "rotunda",
+   "size": [
+    0.2597,
+    0.3262,
+    0.1924
+   ]
+  },
+  "s_incised-burnished-darkware-spouted-bottle-figural-panels": {
+   "source": "incised-burnished-darkware-spouted-bottle-figural-panels",
+   "title": "Incised burnished darkware spouted bottle with geometric and figural panels",
+   "culture": "Attribution uncertain",
+   "date": "Date uncertain",
+   "accession": "PC 2026.751",
+   "url": "https://precolumbian.com/collection/incised-burnished-darkware-spouted-bottle-figural-panels.html",
+   "room": "rotunda",
+   "size": [
+    0.1474,
+    0.1778,
+    0.1445
+   ]
+  },
+  "s_olmec-monumental-seated-metamorphic-stone-figure": {
+   "source": "olmec-monumental-seated-metamorphic-stone-figure",
+   "title": "Seated figure with crossed bands on the chest",
+   "culture": "Olmec",
+   "date": "900–600 BCE",
+   "accession": "PC 2025.454",
+   "url": "https://precolumbian.com/collection/olmec-monumental-seated-metamorphic-stone-figure.html",
+   "room": "rotunda",
+   "size": [
+    0.375,
+    0.4623,
+    0.2116
+   ]
+  },
+  "s_andean-carved-volcanic-stone-standing-figure": {
+   "source": "andean-carved-volcanic-stone-standing-figure",
+   "title": "Teotihuacan listwanite standing figure",
+   "culture": "Teotihuacan",
+   "date": "ca. 450–750 CE",
+   "accession": "PC 2026.483",
+   "url": "https://precolumbian.com/collection/andean-carved-volcanic-stone-standing-figure.html",
+   "room": "rotunda",
+   "size": [
+    0.1683,
+    0.3368,
+    0.1141
+   ]
+  },
+  "s_olmec-obsidian-standing-figure": {
+   "source": "olmec-obsidian-standing-figure",
+   "title": "Olmec dark-stone standing figure with an incised headband",
+   "culture": "Olmec (attribution recorded by CIRAM)",
+   "date": "900–600 BCE",
+   "accession": "PC 2026.155",
+   "url": "https://precolumbian.com/collection/olmec-obsidian-standing-figure.html",
+   "room": "rotunda",
+   "size": [
+    0.1052,
+    0.206,
+    0.1002
+   ]
+  },
+  "s_zapotec-urn-fan-headdress-paired-birds": {
+   "source": "zapotec-urn-fan-headdress-paired-birds",
+   "title": "Zapotec urn with a seated figure in a fan-shaped headdress",
+   "culture": "Zapotec",
+   "date": "",
+   "accession": "PC 2026.1048",
+   "url": "https://precolumbian.com/collection/zapotec-urn-fan-headdress-paired-birds.html",
+   "room": "rotunda",
+   "size": [
+    0.3927,
+    0.396,
+    0.2183
+   ]
+  },
+  "s_nazca-polychrome-anthropomorphic-effigy-bottle": {
+   "source": "nazca-polychrome-anthropomorphic-effigy-bottle",
+   "title": "Spout-and-bridge bottle with an open-mouthed figure",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2026.862",
+   "url": "https://precolumbian.com/collection/nazca-polychrome-anthropomorphic-effigy-bottle.html",
+   "room": "nazca",
+   "size": [
+    0.1648,
+    0.1874,
+    0.1519
+   ]
+  },
+  "s_nazca-travelers-double-spout-bottle": {
+   "source": "nazca-travelers-double-spout-bottle",
+   "title": "Nazca double-spout bottle with a procession of three figures, probably warriors",
+   "culture": "South Coast Peru · Late Nasca (Phases 6–7 stylistic affinities)",
+   "date": "about 350–650 CE",
+   "accession": "PC 2026.618",
+   "url": "https://precolumbian.com/collection/nazca-travelers-double-spout-bottle.html",
+   "room": "nazca",
+   "size": [
+    0.1616,
+    0.1805,
+    0.0907
+   ]
+  },
+  "s_nazca-figural-bridge-spout-vessel-ringed-tunic": {
+   "source": "nazca-figural-bridge-spout-vessel-ringed-tunic",
+   "title": "Figural bridge-spout vessel with ringed tunic",
+   "culture": "Nazca (stylistic attribution)",
+   "date": "Nazca style, about 100 BCE–650 CE",
+   "accession": "PC 2026.863",
+   "url": "https://precolumbian.com/collection/nazca-figural-bridge-spout-vessel-ringed-tunic.html",
+   "room": "nazca",
+   "size": [
+    0.2039,
+    0.2291,
+    0.2007
+   ]
+  },
+  "s_nicoya-bird-tripod-bowl": {
+   "source": "nicoya-bird-tripod-bowl",
+   "title": "Nicoya tripod bowl in the form of a bird",
+   "culture": "Nicoya",
+   "date": "",
+   "accession": "PC 2026.1050",
+   "url": "https://precolumbian.com/collection/nicoya-bird-tripod-bowl.html",
+   "room": "rotunda",
+   "size": [
+    0.3335,
+    0.139,
+    0.341
+   ]
+  },
+  "s_maya-frog-effigy-ring-vessel": {
+   "source": "maya-frog-effigy-ring-vessel",
+   "title": "Maya polychrome frog effigy ring vessel",
+   "culture": "Early Classic · Maya",
+   "date": "about 250–450 CE",
+   "accession": "PC 2026.729",
+   "url": "https://precolumbian.com/collection/maya-frog-effigy-ring-vessel.html",
+   "room": "maya",
+   "size": [
+    0.1863,
+    0.1089,
+    0.2191
+   ]
+  }
  }
 }

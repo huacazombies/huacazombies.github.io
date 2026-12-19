@@ -1,4 +1,4 @@
-﻿// Huaca: Guardians of Chavín — a round-based survival shooter in the galleries of Chavín de Huántar.
+// Huaca: Guardians of Chavín — a round-based survival shooter in the galleries of Chavín de Huántar.
 // The guardians are real 3D scans from The Precolumbian Museum's open-access collection (CC0),
 // brought to life as rigid "living statues" (see statue.js). The map is in map.js.
 import * as THREE from 'three';
@@ -22,7 +22,7 @@ const MAPS = {
     tag: 'Chavín de Huántar, 900 BCE. You came down into the galleries to take the offerings.<br>The offerings are waking up.<br><span style="color:#e9c27a">To get out: light the plaza\'s three fire bowls with the guardians\' souls, then call the Fanged One and break it.</span>',
     winH: 'THE HUACA RELEASES YOU', winP: 'The Fanged One is broken and the fire bowls burn. The way up out of the galleries is open.', leave: 'CLIMB OUT', overH: 'THE HUACA KEEPS YOU',
     guide: '<b>The Lanzón</b> (through the north door of the sunken plaza): 5000 shells to awaken the weapon in your hands.' },
-  museum: { module: './map2.js?v=2', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken',
+  museum: { module: './map2.js?v=11', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken', objects: true,
     title: 'A Night at the Museum', play: 'UNLOCK THE GALLERIES',
     tag: 'The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians\' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span>',
     winH: 'DAWN AT THE MUSEUM', winP: 'The Two-Faced Shaman is broken and the incense burners smoulder out. The guards are unlocking the doors.', leave: 'WALK OUT', overH: 'THE COLLECTION KEEPS YOU',
@@ -230,7 +230,7 @@ function flute() { // a distant bone flute, pentatonic, now and then
 }
 
 // ---------------------------------------------------------------- loading
-const A = { models: {}, img: {}, meta: null };
+const A = { models: {}, img: {}, atlas: {}, scan: {}, meta: null };
 const WALKERS = ['cape', 'headdress', 'seated', 'warrior'];
 const DOGS = ['dog', 'dog2'];
 const CRABS = ['crab', 'crab2', 'crab3', 'crab4'];
@@ -246,14 +246,18 @@ const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
 const ASSET_V = 5; // bump when models/ or img/ change, so browsers drop their cached copies
 async function load() {
-  A.meta = await (await fetch('assets.json?v=6')).json();
+  A.meta = await (await fetch('assets.json?v=12')).json();
   // photos only the other map hangs aren't fetched
   const skip = MAPS[MAP_ID].skipImg;
   if (skip) for (const id of Object.keys(A.meta.images)) if (skip.test(id)) delete A.meta.images[id];
+  // the museum's cut-out object photos, one atlas per gallery (map2.js gives them depth)
+  const atlases = MAPS[MAP_ID].objects ? Object.entries(A.meta.atlases || {}) : [];
+  if (!MAPS[MAP_ID].objects) { A.meta.objects = {}; A.meta.scans = {}; }
+  const scans = Object.keys(A.meta.scans || {}); // the museum's own 3D scans for the gallery cases
   const loader = new GLTFLoader(), tl = new THREE.TextureLoader();
   const ids = [...WALKERS, ...DOGS, ...CRABS, 'nazca', 'tank', 'boss', ...OFFERINGS];
   let done = 0;
-  const total = ids.length + Object.keys(A.meta.images).length;
+  const total = ids.length + Object.keys(A.meta.images).length + atlases.length + scans.length;
   const tick = () => { $('#loadText').textContent = `Lighting the torches… ${++done}/${total}`; };
   await Promise.all([
     ...ids.map(async (id) => {
@@ -263,6 +267,12 @@ async function load() {
       A.models[id] = g.scene; tick();
     }),
     ...Object.keys(A.meta.images).map(async (id) => { const t = await tl.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; A.img[id] = t; tick(); }),
+    ...scans.map(async (id) => {
+      const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
+      g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = 8; } });
+      A.scan[id] = g.scene; tick();
+    }),
+    ...atlases.map(async ([room, a]) => { const t = await tl.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; A.atlas[room] = t; tick(); }),
   ]);
   WM.setWeaponImages(A.img);
 }
@@ -2652,7 +2662,7 @@ $('#btnPlay').onclick = () => {
   P.pos.set(M.start.x, 0, M.start.z); P.yaw = M.start.yaw;
   camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   $('#credits').innerHTML = 'From The Precolumbian Museum open-access collection (CC0):<br>' +
-    Object.values(A.meta.models).concat(Object.values(A.meta.images)).map((m) => `${m.title} (${m.culture})`).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
+    Object.values(A.meta.models).concat(Object.values(A.meta.images), Object.values(A.meta.scans || {}), Object.values(A.meta.objects || {})).map((m) => `${m.title} (${m.culture})`).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
   loadPrefs(); applyQuality(); showBest();
   resetQuest();
   $('#loading').classList.add('hidden');
