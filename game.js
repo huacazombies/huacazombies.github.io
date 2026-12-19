@@ -9,8 +9,34 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=4';
-import { buildMap, canvasTex, CELL, GX0, GZ0, GW, GH } from './map.js?v=67';
-import { Statue, FIGS } from './statue.js?v=61';
+import { canvasTex } from './map.js?v=68';
+import { Statue, FIGS } from './statue.js?v=62';
+
+// ---------------------------------------------------------------- maps
+// Each map is its own module with the same buildMap(scene, A) interface (map.js = Chavín, map2.js = the museum).
+// The one to play is picked on the title screen; picking another reloads the page into it.
+const MAPS = {
+  chavin: { module: './map.js?v=68', name: 'Chavín de Huántar', sub: 'the galleries of the Old Temple, 900 BCE', img: 'p_staff', best: 'huacaZombiesBest',
+    skipImg: /^(h|j|c|mo|n|y|ch|t)_|^janus_p$/, wonWord: 'Fanged One broken',
+    title: 'Guardians of Chavín', play: 'ENTER THE GALLERIES',
+    tag: 'Chavín de Huántar, 900 BCE. You came down into the galleries to take the offerings.<br>The offerings are waking up.<br><span style="color:#e9c27a">To get out: light the plaza\'s three fire bowls with the guardians\' souls, then call the Fanged One and break it.</span>',
+    winH: 'THE HUACA RELEASES YOU', winP: 'The Fanged One is broken and the fire bowls burn. The way up out of the galleries is open.', leave: 'CLIMB OUT', overH: 'THE HUACA KEEPS YOU',
+    guide: '<b>The Lanzón</b> (through the north door of the sunken plaza): 5000 shells to awaken the weapon in your hands.' },
+  museum: { module: './map2.js?v=2', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken',
+    title: 'A Night at the Museum', play: 'UNLOCK THE GALLERIES',
+    tag: 'The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians\' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span>',
+    winH: 'DAWN AT THE MUSEUM', winP: 'The Two-Faced Shaman is broken and the incense burners smoulder out. The guards are unlocking the doors.', leave: 'WALK OUT', overH: 'THE COLLECTION KEEPS YOU',
+    guide: '<b>The Lanzón cast</b> (in the Chavín hall, east of the rotunda): 5000 shells to awaken the weapon in your hands.' },
+};
+const MAP_ID = (() => {
+  const q = new URLSearchParams(location.search).get('map');
+  let id = q || (() => { try { return localStorage.getItem('huacaZombiesMap'); } catch (e) { return null; } })();
+  if (!MAPS[id]) id = 'chavin';
+  try { localStorage.setItem('huacaZombiesMap', id); } catch (e) { /* private mode */ }
+  return id;
+})();
+// the walk grid's size comes from the map that was built
+let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
 import * as WM from './weapons.js?v=1';
 
 const $ = (s) => document.querySelector(s);
@@ -220,7 +246,10 @@ const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
 const ASSET_V = 5; // bump when models/ or img/ change, so browsers drop their cached copies
 async function load() {
-  A.meta = await (await fetch('assets.json?v=5')).json();
+  A.meta = await (await fetch('assets.json?v=6')).json();
+  // photos only the other map hangs aren't fetched
+  const skip = MAPS[MAP_ID].skipImg;
+  if (skip) for (const id of Object.keys(A.meta.images)) if (skip.test(id)) delete A.meta.images[id];
   const loader = new GLTFLoader(), tl = new THREE.TextureLoader();
   const ids = [...WALKERS, ...DOGS, ...CRABS, 'nazca', 'tank', 'boss', ...OFFERINGS];
   let done = 0;
@@ -288,15 +317,15 @@ function lineWalkable(ax, az, bx, bz) {
 }
 function solidAt(x, y, z) { // for projectiles
   if (y < 0) return true;
-  if (Math.hypot(x - 34, z + 25) < 0.5 && y < 4.6) return true; // the Lanzón
+  for (const s of M.solids) if (y < s.h && Math.hypot(x - s.x, z - s.z) < s.r) return true; // the Lanzón
   const v = M.visAt(x, z);
-  if (v === 0) return y < 2.8;
+  if (v === 0) return y < (M.solidH ?? 2.8); // Chavín's terrace is at 2.8 m; above it is open air
   if (v > 0) return y > v;
   return false;
 }
 
 // ---------------------------------------------------------------- flow field toward the player
-const flow = new Int16Array(GW * GH);
+let flow = new Int16Array(1); // sized when the map is built
 let flowCell = -1, flowDirty = true;
 function updateFlow() {
   const pi = Math.floor((P.pos.x - GX0) / CELL), pj = Math.floor((P.pos.z - GZ0) / CELL);
@@ -390,7 +419,7 @@ function initAtmos() {
   atmos.motes.frustumCulled = false; scene.add(atmos.motes);
   atmos.seed = new Float32Array(MOTES).map(() => Math.random() * TAU);
   // low mist lying in the open courts (plaza, sunken square, the terraces): only where there is sky
-  for (let k = 0; k < 70; k++) {
+  for (let k = 0; k < (M.mist ?? 70); k++) {
     let x, z, tries = 0;
     do { x = GX0 + Math.random() * GW * CELL; z = GZ0 + Math.random() * GH * CELL; tries++; } while ((!M.walkable(x, z) || M.visAt(x, z) >= 0) && tries < 60);
     if (tries >= 60) continue;
@@ -690,26 +719,41 @@ function dogSpot(lo = 8, hi = 16, open = 0) {
   }
   return cand.length ? pick(cand) : null;
 }
+// Which guardians may wake. Chavín: all of them, each from its round. The museum (M.roster): only the pieces of the
+// galleries you have opened, so each room you open adds its culture's artifacts to the horde.
+const KIND_OF = (t) => { const f = FIGS[t]; return f.quad ? 'dog' : f.crab ? 'crab' : f.roller ? 'roller' : f.tank ? 'tank' : f.boss ? 'boss' : 'walker'; };
+function awake(kind) {
+  if (!M.roster) return kind === 'walker' ? WALKERS : kind === 'dog' ? DOGS : kind === 'crab' ? CRABS : kind === 'roller' ? ['nazca'] : kind === 'tank' ? ['tank'] : [];
+  const out = [];
+  for (const r of M.roster) if (M.zoneOpen[r.zone]) for (const t of r.types) if (KIND_OF(t) === kind && !out.includes(t)) out.push(t);
+  return out;
+}
+// the round each kind starts at: later on Chavín, as soon as its gallery is open in the museum
+const FROM = { chavin: { crab: 4, roller: 6, tank: 8 }, museum: { crab: 2, roller: 3, tank: 5 } };
+const fromRound = (k) => (FROM[M.id] || FROM.chavin)[k];
 function trySpawn() {
   const alive = zombies.filter((z) => z.alive).length;
   if (G.toSpawn <= 0) return;
+  const dogs = awake('dog');
   if (G.dogRound) {
     if (alive >= 8) return;
     const at = dogSpot(); if (!at) return;
-    makeZombie(pick(DOGS), { pos: at });
+    makeZombie(pick(dogs.length ? dogs : DOGS), { pos: at });
     G.toSpawn--;
     return;
   }
   if (alive >= 24) return;
   // after the first dog round, a stray soul guide now and then
-  if (G.round > G.firstDog && Math.random() < 0.06) { const at = dogSpot(); if (at) { makeZombie(pick(DOGS), { pos: at }); G.toSpawn--; return; } }
-  // from round 6 the Nazca jars come rolling in
-  if (G.round >= 6 && Math.random() < Math.min(0.14, 0.06 + (G.round - 6) * 0.01)) { const at = dogSpot(9, 20, 1); if (at) { makeZombie('nazca', { pos: at }); G.toSpawn--; return; } }
+  if (dogs.length && G.round > G.firstDog && Math.random() < 0.06) { const at = dogSpot(); if (at) { makeZombie(pick(dogs), { pos: at }); G.toSpawn--; return; } }
+  // the Nazca jars come rolling in
+  const r0 = fromRound('roller');
+  if (awake('roller').length && G.round >= r0 && Math.random() < Math.min(0.14, 0.06 + (G.round - r0) * 0.01)) { const at = dogSpot(9, 20, 1); if (at) { makeZombie('nazca', { pos: at }); G.toSpawn--; return; } }
   const pts = spawnPoints();
   if (!pts.length) return;
   const sp = pick(pts);
-  const crabChance = G.round >= 4 ? Math.min(0.35, 0.18 + (G.round - 4) * 0.02) : 0;
-  makeZombie(Math.random() < crabChance ? pick(CRABS) : pick(WALKERS), sp);
+  const c0 = fromRound('crab'), crabs = awake('crab'), walkers = awake('walker');
+  const crabChance = crabs.length && G.round >= c0 ? Math.min(0.35, 0.18 + (G.round - c0) * 0.02) : 0;
+  makeZombie(Math.random() < crabChance || !walkers.length ? pick(crabs.length ? crabs : CRABS) : pick(walkers), sp);
   G.toSpawn--;
 }
 function startRound() {
@@ -717,6 +761,8 @@ function startRound() {
   G.zhp = zombieHp(G.round);
   G.roundKills = 0; G.drops = 0;
   G.spawnT = 2.5;
+  // no soul guides until their gallery is open (museum): the dog round waits for the first round after it opens
+  if (G.round >= G.nextDog && !awake('dog').length) G.nextDog = G.round + 1;
   G.dogRound = G.round === G.nextDog;
   G.tanksLeft = 0;
   drawQuipu();
@@ -732,7 +778,8 @@ function startRound() {
   }
   G.toSpawn = zombieCount(G.round);
   // the Maya effigy comes every third round from round 8, more of them later
-  G.tanksLeft = G.round >= 8 && (G.round - 8) % 3 === 0 ? 1 + Math.floor((G.round - 8) / 9) : 0;
+  const t0 = fromRound('tank');
+  G.tanksLeft = awake('tank').length && G.round >= t0 && (G.round - t0) % 3 === 0 ? 1 + Math.floor((G.round - t0) / 9) : 0;
   G.tankT = rand(20, 40);
   sfx.horn(false);
   banner(`ROUND ${G.round}`, G.round === 1 ? 'The offerings are waking' : pick(['The pututu sounds', 'More of them stir', 'The huaca is not finished with you', 'Stone remembers']));
@@ -744,11 +791,11 @@ function endRound() {
   G.dogRound = false;
 }
 // red haze during dog rounds
-const FOG_N = new THREE.Color('#0f121b'), FOG_D = new THREE.Color('#3a0c06');
+let FOG_N = new THREE.Color('#0f121b'), FOG_NEAR = 30, FOG_FAR = 420; const FOG_D = new THREE.Color('#3a0c06');
 function updateFog(dt) {
   G.fogK += ((G.dogRound ? 1 : 0) - G.fogK) * Math.min(1, dt * 0.8);
   scene.fog.color.copy(FOG_N).lerp(FOG_D, G.fogK);
-  scene.fog.near = 30 - 26 * G.fogK; scene.fog.far = 420 - 380 * G.fogK;
+  scene.fog.near = FOG_NEAR - (FOG_NEAR - 4) * G.fogK; scene.fog.far = FOG_FAR - (FOG_FAR - 40) * G.fogK;
   if (ambient) ambient.g.gain.value = 0.035 + 0.06 * G.fogK;
 }
 
@@ -1001,7 +1048,7 @@ function updateBox(dt) {
   box.beam.material.opacity = box.state === 'leaving' ? 1 - smooth(0, 2, box.t) : box.state === 'arriving' ? smooth(0, 2, box.t) : 0.45 + Math.sin(G.time * 1.7) * 0.1;
   // first sight of the Shell Lord and of the Lanzón: say what they're for
   if (!G.seenBox && P.pos.distanceTo(box.pos) < 11 && M.visAt(P.pos.x, P.pos.z) !== 0) { G.seenBox = true; banner('THE SHELL LORD', `pay him ${BOX_COST} Spondylus shells · he trades you a weapon at random`); }
-  if (!G.seenLanzon && M.zoneOpen[3] && P.pos.z < -20 && Math.abs(P.pos.x - 34) < 6) { G.seenLanzon = true; banner('THE LANZÓN', `lay your weapon before it · ${PAP_COST} shells to awaken it`); }
+  if (!G.seenLanzon && M.zoneOpen[M.lanzonZone] && Math.hypot(P.pos.x - M.lanzonBlade.x, P.pos.z - M.lanzonBlade.z) < 6) { G.seenLanzon = true; banner('THE LANZÓN', `lay your weapon before it · ${PAP_COST} shells to awaken it`); }
 }
 
 // ---------------------------------------------------------------- the Lanzón (upgrades a weapon)
@@ -1016,7 +1063,10 @@ function updateLanzon(dt) {
   if (lanzon.busy > 0) {
     lanzon.busy -= dt;
     M.lanzonGlow.intensity = 25 * Math.sin(Math.PI * clamp(1 - lanzon.busy / 3, 0, 1)) + 4;
-    if (Math.random() < 0.3) lightning(new V3(34 + rand(-0.4, 0.4), rand(0.5, 4.3), -24.65), new V3(34 + rand(-0.8, 0.8), rand(0.3, 2.5), -23.6 + rand(0, 1)), '#9ff2dd');
+    if (Math.random() < 0.3) { // arcs from the blade's carved face out to the weapon laid before it
+      const b = M.lanzonBlade, f = M.lanzonFace, sx = -f.z, sz = f.x, a = rand(-0.4, 0.4), c = rand(-0.8, 0.8), o = rand(1.05, 2.05);
+      lightning(new V3(b.x + sx * a, rand(0.5, M.lanzonH - 0.3), b.z + sz * a), new V3(b.x + sx * c + f.x * o, rand(0.3, 2.5), b.z + sz * c + f.z * o), '#9ff2dd');
+    }
     if (lanzon.busy <= 0) {
       const s = lanzon.slot;
       s.pap = true; const w = weaponStats(s); s.mag = w.mag; s.res = w.res;
@@ -1988,15 +2038,15 @@ function interactions(dt) {
     if (box.state === 'idle') { prompt = `Press <b>E</b> to pay the Shell Lord for a weapon · <b>${BOX_COST}</b>`; act = useBox; }
     else if (box.state === 'ready') { prompt = `Press <b>E</b> to take the ${WEAPONS[box.weapon].name}`; act = useBox; }
   }
-  if (M.zoneOpen[3] && near(M.lanzonPos, 2.0)) {
+  if (M.zoneOpen[M.lanzonZone] && near(M.lanzonPos, 2.0)) {
     const s = P.slots[P.cur];
     if (lanzon.busy > 0) prompt = 'The Lanzón is listening…';
     else if (s && !s.pap) { prompt = `Press <b>E</b> to offer your ${WEAPONS[s.id].name} to the Lanzón · <b>${PAP_COST}</b>`; act = useLanzon; }
     else if (s) prompt = 'The Lanzón has already blessed this weapon';
   }
   if (near(M.altar.pos, 2.1)) {
-    if (G.quest === 0) prompt = 'The offering stone is cold. Light the three fire bowls.';
-    else if (G.quest === 1) { prompt = 'Press <b>E</b> to call the Fanged One — <i>the plaza will be sealed until it falls</i>'; act = summonBoss; }
+    if (G.quest === 0) prompt = M.story.bowlsCold;
+    else if (G.quest === 1) { prompt = M.story.call; act = summonBoss; }
   }
   for (const sh of M.shrines) if (near(sh.pos, 1.4) && facing(sh.base)) {
     const pk = PERKS[sh.perk];
@@ -2059,7 +2109,8 @@ function openDoor(d) {
   banner(d.name, d.sub);
 }
 function updateDoors(dt) {
-  for (const d of M.doors) if (d.open && d.t < 1) { d.t = Math.min(1, d.t + dt / 1.4); d.mesh.position.y = 1.25 - 2.6 * smooth(0, 1, d.t); d.mesh.position.x += (Math.random() - 0.5) * 0.01; if (d.t >= 1) d.mesh.visible = false; }
+  // Chavín's carved slabs sink into the floor; the museum's shutters roll up into the lintel (d.y0, d.dy)
+  for (const d of M.doors) if (d.open && d.t < 1) { d.t = Math.min(1, d.t + dt / 1.4); d.mesh.position.y = (d.y0 ?? 1.25) + (d.dy ?? -2.6) * smooth(0, 1, d.t); if (d.dy == null) d.mesh.position.x += (Math.random() - 0.5) * 0.01; if (d.t >= 1) d.mesh.visible = false; }
 }
 
 // ---------------------------------------------------------------- the quest: feed the fire bowls, call the Fanged One
@@ -2068,7 +2119,7 @@ function updateDoors(dt) {
 const SOULS = 12;
 const souls = [], bossOrbs = [];
 let slamRing = null, bossFall = null;
-const PLAZA = new V3(34, 0, 0);
+let PLAZA = new V3(34, 0, 0), ARENA_R = 10; // set from the map at boot (M.arena, M.arenaR)
 function resetQuest() {
   for (const b of M.bowls) { b.souls = 0; b.lit = false; b.k = 0.3; b.base = 2.5; b.pl?.color.set('#ff4a20'); }
   G.quest = 0; G.boss = null; G.questHint = false; bossFall = null;
@@ -2077,6 +2128,7 @@ function resetQuest() {
   for (const o of bossOrbs) scene.remove(o.s); bossOrbs.length = 0;
   if (slamRing) slamRing.visible = false;
   for (const d of M.doors) d.sealed = false;
+  if (M.altar.statue) M.altar.statue.visible = true;
   $('#bossbar').classList.add('hidden');
 }
 function glowSprite(color, scale) {
@@ -2106,12 +2158,12 @@ function updateQuest(dt) {
     const p = 0.5 + 0.5 * Math.sin(G.time * 2.5);
     M.altar.mat.emissiveIntensity = 0.35 + 0.4 * p; M.altar.light.intensity = 4 + 4 * p;
   }
-  if (!G.questHint && M.zoneOpen[2] && P.pos.distanceTo(PLAZA) < 9) {
-    G.questHint = true; banner('THE FIRE BOWLS ARE COLD', 'break guardians beside them to feed them souls');
+  if (!G.questHint && M.zoneOpen[M.questZone] && P.pos.distanceTo(PLAZA) < 9) {
+    G.questHint = true; banner(...M.story.hint);
   }
   let q = '';
-  if (G.quest === 0 && M.zoneOpen[2]) q = `Fire bowls lit <b>${M.bowls.filter((b) => b.lit).length} / 3</b>`;
-  else if (G.quest === 1) q = '<b>Call the Fanged One</b> at the offering stone';
+  if (G.quest === 0 && M.zoneOpen[M.questZone]) q = `${M.story.bowls} <b>${M.bowls.filter((b) => b.lit).length} / ${M.bowls.length}</b>`;
+  else if (G.quest === 1) q = M.story.callHud;
   if (q !== G.questText) { G.questText = q; $('#quest').innerHTML = q; }
   updateBossFx(dt);
 }
@@ -2124,10 +2176,10 @@ function soulArrives(b) {
   b.lit = true; b.k = 1.3; b.base = 16; b.pl?.color.set('#ff9040');
   sfx.whoosh(); burst(b.pos.clone().setY(1.4), 24, '#ffb347', 4, 1, 4); dust(b.pos.clone().setY(1.6), 6, '#ffcf80', 1.4, 1.5);
   const n = M.bowls.filter((x) => x.lit).length;
-  if (n < 3) { banner('A FIRE BOWL BURNS', `${n} of 3`); return; }
+  if (n < M.bowls.length) { banner(M.story.lit, `${n} of ${M.bowls.length}`); return; }
   G.quest = 1;
   sfx.roar(1.6); P.shake = 0.6;
-  banner('THE OFFERING STONE WAKES', 'call the Fanged One at the heart of the plaza — if you dare');
+  banner(...M.story.wake);
 }
 
 // ---- The Fanged One
@@ -2135,22 +2187,23 @@ function summonBoss() {
   G.quest = 2;
   // the guardians fall back into the earth; the plaza is sealed behind you
   for (const z of zombies) if (z.alive) { dust(z.pos.clone().setY(0.4), 3, '#5a4a38', 1); respawnZombie(z); }
-  for (const d of M.doors) if (d.open) { d.open = false; d.sealed = true; d.t = 0; d.mesh.visible = true; d.mesh.position.y = 1.25; M.doorOpen[d.id] = false; sfx.door(); }
+  for (const d of M.doors) if (d.open) { d.open = false; d.sealed = true; d.t = 0; d.mesh.visible = true; d.mesh.position.y = d.y0 ?? 1.25; M.doorOpen[d.id] = false; sfx.door(); }
+  if (M.altar.statue) M.altar.statue.visible = false; // the piece on the pedestal is what wakes
   flowDirty = true;
   M.altar.mat.emissiveIntensity = 0.8; M.altar.light.intensity = 3;
   const away = PLAZA.clone().sub(P.pos).setY(0); if (away.lengthSq() < 0.01) away.set(1, 0, 0);
   const at = PLAZA.clone().addScaledVector(away.normalize(), 5);
-  const z = makeZombie('boss', { pos: at });
+  const z = makeZombie(M.bossType, { pos: at });
   z.mode = 'hover'; z.atkT = 3; z.summons = [0.66, 0.33]; z.pending = 0; z.contactT = 0; z.base = 0.9;
   G.boss = z;
   sfx.roar(1.8); sfx.horn(false); flash(0.4);
-  banner('THE FANGED ONE', 'the god of Chavín will not let you leave');
+  banner(M.story.boss, M.story.bossSub);
   $('#bossbar').classList.remove('hidden'); $('#bossbar .bar i').style.width = '100%';
 }
 function bossHurt(z) {
   $('#bossbar .bar i').style.width = `${clamp(z.hp / z.maxHp, 0, 1) * 100}%`;
   while (z.summons.length && z.hp < z.maxHp * z.summons[0]) { z.summons.shift(); z.pending++; }
-  if (!z.angry && z.hp < z.maxHp * 0.5) { z.angry = true; banner('THE FANGED ONE RAGES', ''); sfx.roar(1.4); }
+  if (!z.angry && z.hp < z.maxHp * 0.5) { z.angry = true; banner(M.story.rage, ''); sfx.roar(1.4); }
 }
 const _bt = new V3();
 function updateBoss(z, dt, toP, dist) {
@@ -2170,12 +2223,12 @@ function updateBoss(z, dt, toP, dist) {
       case 'hover': {
         // keep about five metres off, inside the plaza
         _bt.copy(P.pos).addScaledVector(toP.clone().normalize(), -5).setY(0);
-        const off = _bt.clone().sub(PLAZA); if (off.length() > 7.2) off.setLength(7.2); _bt.copy(PLAZA).add(off);
+        const off = _bt.clone().sub(PLAZA); if (off.length() > ARENA_R * 0.72) off.setLength(ARENA_R * 0.72); _bt.copy(PLAZA).add(off);
         mv = z.speed * (z.angry ? 1.3 : 1);
         _w.subVectors(_bt, z.pos).setY(0); if (_w.length() > 0.2) z.pos.addScaledVector(_w.normalize(), Math.min(mv * dt, _w.length()));
         if (z.atkT <= 0) {
           if (z.pending > 0) { z.pending--; z.mode = 'summon'; z.mt = 0; z.called = 0; sfx.roar(1.2); }
-          else if (P.pos.distanceTo(PLAZA) < 9.8 && Math.random() < 0.42) { z.mode = 'slam'; z.mt = 0; z.target = P.pos.clone().setY(0); sfx.roar(1); }
+          else if (P.pos.distanceTo(PLAZA) < ARENA_R * 0.98 && Math.random() < 0.42) { z.mode = 'slam'; z.mt = 0; z.target = P.pos.clone().setY(0); sfx.roar(1); }
           else { z.mode = 'spit'; z.mt = 0; z.shots = z.angry ? 6 : 4; }
         }
         break;
@@ -2203,7 +2256,7 @@ function updateBoss(z, dt, toP, dist) {
         }
         if (z.mt < 1.2) { // rise and track
           z.target.lerp(P.pos.clone().setY(0), Math.min(1, dt * 3));
-          const off = z.target.clone().sub(PLAZA); if (off.length() > 7.4) off.setLength(7.4); z.target.copy(PLAZA).add(off);
+          const off = z.target.clone().sub(PLAZA); if (off.length() > ARENA_R * 0.74) off.setLength(ARENA_R * 0.74); z.target.copy(PLAZA).add(off);
           ty = 7.5; _w.subVectors(z.target, z.pos).setY(0); z.pos.addScaledVector(_w, Math.min(1, dt * 4));
         } else if (z.mt < 1.75) { ty = 7.5; } // hang there
         else if (z.mt < 1.95) { ty = 0.15; } // fall
@@ -2225,8 +2278,8 @@ function updateBoss(z, dt, toP, dist) {
       case 'summon': { // the god breathes out guardians from the plaza floor
         z.mt += dt; ty = z.base + 1.2;
         if (z.called < 6 && z.mt > 0.6 + z.called * 0.3) {
-          const r = pick(M.rises);
-          makeZombie(z.called % 3 === 2 ? pick(WALKERS) : pick(DOGS), { pos: r.pos });
+          const r = pick(M.bossRises || M.rises), wk = awake('walker'), dg = awake('dog');
+          makeZombie(z.called % 3 === 2 || !dg.length ? pick(wk.length ? wk : WALKERS) : pick(dg), { pos: r.pos });
           z.called++;
         }
         if (z.mt > 3) { z.mode = 'hover'; z.atkT = rand(1.5, 2.5); }
@@ -2287,7 +2340,7 @@ function updateBossFx(dt) {
         for (const [k, t] of [[0, 'ammo'], [1, 'double'], [2, 'insta']]) { const a = k * 2.1; spawnDrop(z.pos.clone().add(new V3(Math.cos(a) * 2, 0, Math.sin(a) * 2)), t); }
         M.altar.mat.emissiveIntensity = 0.25; M.altar.light.intensity = 2;
         $('#bossbar').classList.add('hidden');
-        banner('THE FANGED ONE IS BROKEN', 'Chavín is quiet');
+        banner(...M.story.broken);
       }
     } else if (f.t > 6.5 && !f.shown) { f.shown = true; showWin(); }
   }
@@ -2307,17 +2360,37 @@ function showWin() {
   $('#banner').classList.remove('show'); bannerT = 0; // a round banner mustn't show through the ending
 }
 // best runs, kept in this browser
-function loadBest() { try { return JSON.parse(localStorage.getItem('huacaZombiesBest') || '{}'); } catch (e) { return {}; } }
+// one record per map (Chavín keeps the key it always had)
+function loadBest(id = MAP_ID) { try { return JSON.parse(localStorage.getItem(MAPS[id].best) || '{}'); } catch (e) { return {}; } }
 function saveBest() {
   const b = loadBest();
   const n = { round: Math.max(b.round || 0, G.round), kills: Math.max(b.kills || 0, G.kills), won: (b.won || 0) + (G.won && !G.wonSaved ? 1 : 0) };
   if (G.won) G.wonSaved = true;
-  try { localStorage.setItem('huacaZombiesBest', JSON.stringify(n)); } catch (e) { /* private mode */ }
+  try { localStorage.setItem(MAPS[MAP_ID].best, JSON.stringify(n)); } catch (e) { /* private mode */ }
   showBest();
 }
+// the map picker on the title screen: a card per map with its own best run; picking another loads it
 function showBest() {
-  const b = loadBest();
-  $('#best').innerHTML = b.round ? `Best: round <b>${b.round}</b> · ${b.kills} guardians broken${b.won ? ` · the Fanged One broken ${b.won}×` : ''}` : '';
+  const el = $('#maps'); el.innerHTML = '';
+  for (const [id, m] of Object.entries(MAPS)) {
+    const b = loadBest(id), c = document.createElement('button');
+    c.className = 'map' + (id === MAP_ID ? ' sel' : '');
+    c.innerHTML = `<div class="pic" style="background-image:url(img/${m.img}.jpg)"></div><div class="txt"><b>${m.name}</b><span>${m.sub}</span>` +
+      `<em>${b.round ? `Best: round ${b.round} · ${b.kills} broken${b.won ? ` · ${m.wonWord} ${b.won}×` : ''}` : 'Not played yet'}</em></div>`;
+    c.onclick = () => {
+      if (id === MAP_ID) return;
+      try { localStorage.setItem('huacaZombiesMap', id); } catch (e) { /* private mode */ }
+      $('#loadText').textContent = `Opening ${m.name}…`; $('#loading').classList.remove('hidden');
+      const u = new URL(location.href); u.searchParams.set('map', id); location.href = u.toString();
+    };
+    el.appendChild(c);
+  }
+}
+// the title, ending and game-over words of the map being played
+function applyMapText() {
+  const m = MAPS[MAP_ID];
+  document.title = `Huaca: ${m.title}`;
+  for (const [sel, v] of [['#titleSub', m.title.toUpperCase()], ['#loadSub', m.title.toUpperCase()], ['#titleTag', m.tag], ['#btnPlay', m.play], ['#winH', m.winH], ['#winP', m.winP], ['#btnLeave', m.leave], ['#overH', m.overH], ['#bossName', M ? M.story.boss : ''], ['#guideMap', m.guide]]) { const e = $(sel); if (e && v != null) e.innerHTML = v; }
 }
 
 // ---------------------------------------------------------------- HUD
@@ -2354,8 +2427,8 @@ function resetGame() {
   zombies.length = 0;
   for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
   for (const d of drops) { scene.remove(d.s); scene.remove(d.pl); } drops.length = 0;
-  for (const d of M.doors) { d.open = false; d.t = 0; d.mesh.visible = true; d.mesh.position.y = 1.25; M.doorOpen[d.id] = false; }
-  M.zoneOpen = [false, true, false, false, false, false, false, false, false];
+  for (const d of M.doors) { d.open = false; d.t = 0; d.mesh.visible = true; d.mesh.position.y = d.y0 ?? 1.25; M.doorOpen[d.id] = false; }
+  M.zoneOpen = M.zoneOpen0.slice();
   for (const w of M.windows) { w.n = w.max; w.user = null; w.blocks.forEach((b, k) => { b.visible = true; b.position.copy(w.home[k]); b.rotation.x = 0; }); }
   Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: 3, powers: {}, boxUses: 0, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
   Object.assign(P, { hp: 100, maxHp: 100, hurtT: 9, slots: [], cur: 0, melee: 'macana', fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, aim: 0, pitch: 0, yaw: M.start.yaw, perks: [], drinkT: 0, grabT: 0, grabber: null, invT: 0 });
@@ -2382,7 +2455,7 @@ function gameOver() {
   sfx.horn(true);
   $('#hud').classList.add('hidden');
   $('#over').classList.remove('hidden');
-  $('#overSub').textContent = `You survived ${G.round - 1 < 1 ? 'no' : G.round - 1} round${G.round - 1 === 1 ? '' : 's'} beneath Chavín.`;
+  $('#overSub').textContent = M.story.overSub(G.round - 1);
   $('#overStats').innerHTML = [['Round reached', G.round], ['Guardians broken', G.kills], ['Headshots', G.heads], ['Spondylus left', G.points]].map(([a, b]) => `<tr><td>${a}</td><td>${b}</td></tr>`).join('');
 }
 
@@ -2511,10 +2584,10 @@ document.addEventListener('pointerlockchange', () => { if (document.pointerLockE
 function pause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; mouse.left = mouse.right = false; keys.clear(); $('#pause').classList.remove('hidden'); document.exitPointerLock?.();
-  $('#pauseQuest').innerHTML = G.won ? 'You broke the Fanged One. Now see how long you last.'
-    : G.quest === 1 ? 'The offering stone is awake: call the Fanged One at the heart of the plaza.'
-    : M.zoneOpen[2] ? `The way out: light the plaza's three fire bowls by breaking guardians beside them (${M.bowls.filter((b) => b.lit).length}/3 lit), then call the Fanged One and break it.`
-    : 'The way out lies beyond the carved stone at the east end of the gallery.';
+  $('#pauseQuest').innerHTML = G.won ? M.story.pauseWon
+    : G.quest === 1 ? M.story.pauseCall
+    : M.zoneOpen[M.questZone] ? M.story.pauseLight(M.bowls.filter((b) => b.lit).length)
+    : M.story.pauseStart;
 }
 function resume() { G.state = 'play'; $('#pause').classList.add('hidden'); requestLock(); last = performance.now(); }
 let volume = 0.8;
@@ -2526,6 +2599,7 @@ let quality = 'high';
 function applyQuality() {
   renderer.setPixelRatio(quality === 'high' ? Math.min(devicePixelRatio, 1.5) : 0.75);
   renderer.shadowMap.enabled = quality === 'high';
+  if (M?.moonLow) M.moonLow.light.intensity = quality === 'high' ? M.moonLow.high : M.moonLow.low;
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
   resize();
   $('#btnQuality').textContent = 'GRAPHICS: ' + quality.toUpperCase();
@@ -2556,8 +2630,15 @@ $('#btnPlay').onclick = () => {
 
 // ---------------------------------------------------------------- boot
 (async () => {
-  try { await load(); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
+  applyMapText();
+  let buildMap;
+  try { [{ buildMap }] = await Promise.all([import(MAPS[MAP_ID].module), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
   M = buildMap(scene, A);
+  ({ CELL, GX0, GZ0, GW, GH } = M);
+  flow = new Int16Array(GW * GH);
+  PLAZA = M.arena.clone(); ARENA_R = M.arenaR;
+  FOG_N = new THREE.Color(M.fog.color); FOG_NEAR = M.fog.near; FOG_FAR = M.fog.far;
+  applyMapText();
   // each wall-buy's weapon, racked in its niche
   // the weapon racked in its niche, lit a little from within (its own surface, warm) so it reads in the dark gallery
   for (const wb of M.wallbuys) if (wb.rack) { const w = weaponModel(wb.weapon, false); w.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.material = c.material.clone(); if (c.material.emissive) { c.material.emissive.set('#ffb070'); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.3; } } }); wb.rack.add(w); }
@@ -2577,5 +2658,5 @@ $('#btnPlay').onclick = () => {
   $('#loading').classList.add('hidden');
   G.state = 'title';
   requestAnimationFrame(loop);
-  window.__z = { G, P, M, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
+  window.__z = { G, P, M, MAP_ID, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
 })();

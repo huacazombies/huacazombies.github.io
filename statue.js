@@ -88,6 +88,10 @@ export const FIGS = {
   boss: { gait: 'float', height: 4.6, radius: 1.6, boss: true,
     hit: [[0, 0.27, 0, 0.3], [0, 0.3, 0.2, 0.17, 1], [0, 0.7, -0.02, 0.17]],
     pieces: [] },
+  // The Two-Faced Shaman (museum map): the Proto-Nazca Janus effigy, a bust the size of a house, floating
+  janus: { gait: 'float', height: 4.4, radius: 1.7, boss: true,
+    hit: [[0, 0.28, 0, 0.32], [0, 0.72, 0, 0.2, 1], [0, 0.52, 0, 0.24]],
+    pieces: [] },
 };
 // hit spheres for the upright figures: [x, y, z, r, head?] in units of the figure's height
 for (const id of ['cape', 'headdress']) FIGS[id].hit = [[0, 0.28, 0, 0.17], [0, 0.6, 0, 0.17], [0, 0.86, 0, 0.095, 1]];

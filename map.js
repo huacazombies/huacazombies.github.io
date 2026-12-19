@@ -1,4 +1,4 @@
-// The map: Chavín de Huántar at night, after the real site in the Peruvian Andes.
+﻿// The map: Chavín de Huántar at night, after the real site in the Peruvian Andes.
 //  1. Galería de las Ofrendas — the long, low stone gallery under the Old Temple where excavators found
 //     hundreds of smashed offering vessels. Side chambers hold offerings (museum scans); five sealed
 //     doorways are where the guardians break through.
@@ -31,7 +31,7 @@ export function canvasTex(w, h, draw, repeat) {
   return t;
 }
 
-function speckle(g, x, y, w, h, n, a = 0.18) {
+export function speckle(g, x, y, w, h, n, a = 0.18) {
   for (let i = 0; i < n; i++) {
     const l = rnd() < 0.5 ? 0 : 255;
     g.fillStyle = `rgba(${l},${l},${l},${rnd() * a})`;
@@ -40,7 +40,7 @@ function speckle(g, x, y, w, h, n, a = 0.18) {
 }
 
 // one cut stone, wrapped across the texture edge
-function stone(g, W, x, y, w, h, hue, sat, lit) {
+export function stone(g, W, x, y, w, h, hue, sat, lit) {
   for (const ox of [0, -W]) {
     const X = x + ox;
     if (X + w < 0 || X > W) continue;
@@ -57,7 +57,7 @@ function stone(g, W, x, y, w, h, hue, sat, lit) {
 }
 
 // Chavín masonry: a row of big ashlars, then a row of thin flat slabs, repeating. 512 px = 2 m.
-function masonryTex(hue, sat, lit, mortar) {
+export function masonryTex(hue, sat, lit, mortar) {
   return canvasTex(512, 512, (g, W) => {
     g.fillStyle = mortar; g.fillRect(0, 0, W, W);
     let y = 0;
@@ -70,7 +70,7 @@ function masonryTex(hue, sat, lit, mortar) {
   });
 }
 
-function flagTex() { // 512 px = 3 m
+export function flagTex() { // 512 px = 3 m
   return canvasTex(512, 512, (g, W) => {
     g.fillStyle = '#2a221c'; g.fillRect(0, 0, W, W);
     let y = 0;
@@ -85,7 +85,7 @@ function flagTex() { // 512 px = 3 m
 }
 
 let _flameTexs = null;
-function flameTexs() {
+export function flameTexs() {
   if (_flameTexs) return _flameTexs;
   const flameTex = canvasTex(64, 128, (g, w, h) => {
     g.save(); g.translate(w / 2, h * 0.72); g.scale(1, 2.3);
@@ -116,7 +116,7 @@ function adobeTex() {
 }
 
 // ---- carving in relief: draw the motif in white on a mask, then press it into the stone
-function relief(g, w, h, draw, depth = 3) {
+export function relief(g, w, h, draw, depth = 3) {
   const m = document.createElement('canvas'); m.width = w; m.height = h;
   const mg = m.getContext('2d');
   mg.strokeStyle = mg.fillStyle = '#fff'; mg.lineCap = mg.lineJoin = 'round';
@@ -129,7 +129,7 @@ function relief(g, w, h, draw, depth = 3) {
 
 // ---- carve museum photos into stone: the painted or incised lines of a real object become grooves.
 // parts: [{ im, x, y, w, h }] in fractions of the texture. Nothing here is drawn by hand: every line comes from a photo.
-function carveTex(W, H, parts, { hue = 32, sat = 8, lit = 50, pigment = 0.1, depth = 4, round = false } = {}) {
+export function carveTex(W, H, parts, { hue = 32, sat = 8, lit = 50, pigment = 0.1, depth = 4, round = false } = {}) {
   return canvasTex(W, H, (g) => {
     const gr = g.createLinearGradient(0, 0, W, 0);
     gr.addColorStop(0, `hsl(${hue},${sat}%,${lit - 9}%)`); gr.addColorStop(0.5, `hsl(${hue},${sat}%,${lit + 3}%)`); gr.addColorStop(1, `hsl(${hue},${sat}%,${lit - 10}%)`);
@@ -161,7 +161,7 @@ function carveTex(W, H, parts, { hue = 32, sat = 8, lit = 50, pigment = 0.1, dep
   });
 }
 
-function stoneTex(hue, sat, lit) {
+export function stoneTex(hue, sat, lit) {
   return canvasTex(256, 256, (g, W) => {
     g.fillStyle = `hsl(${hue},${sat}%,${lit}%)`; g.fillRect(0, 0, W, W);
     speckle(g, 0, 0, W, W, 5000, 0.3);
@@ -170,7 +170,7 @@ function stoneTex(hue, sat, lit) {
 }
 
 // ------------------------------------------------------------------ geometry helpers
-function quadGeo(ax, az, bx, bz, y0, y1, us = 2, vs = 2, u0 = 0) {
+export function quadGeo(ax, az, bx, bz, y0, y1, us = 2, vs = 2, u0 = 0) {
   const len = Math.hypot(bx - ax, bz - az);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([ax, y0, az, bx, y0, bz, bx, y1, bz, ax, y1, az], 3));
@@ -179,7 +179,7 @@ function quadGeo(ax, az, bx, bz, y0, y1, us = 2, vs = 2, u0 = 0) {
   g.computeVertexNormals();
   return g;
 }
-function flatGeo(x0, z0, x1, z1, y, s = 3, down = false) {
+export function flatGeo(x0, z0, x1, z1, y, s = 3, down = false) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1], 3));
   g.setAttribute('uv', new THREE.Float32BufferAttribute([x0 / s, -z0 / s, x1 / s, -z0 / s, x1 / s, -z1 / s, x0 / s, -z1 / s], 2));
@@ -187,7 +187,7 @@ function flatGeo(x0, z0, x1, z1, y, s = 3, down = false) {
   g.computeVertexNormals();
   return g;
 }
-function arcGeo(cx, cz, r, a0, a1, y0, y1, us, vs, inward = true) {
+export function arcGeo(cx, cz, r, a0, a1, y0, y1, us, vs, inward = true) {
   const n = Math.max(2, Math.ceil(Math.abs(a1 - a0) / 0.06));
   const pos = [], uv = [], idx = [];
   for (let i = 0; i <= n; i++) {
@@ -698,6 +698,29 @@ export function buildMap(scene, A) {
   }
 
   M.update = (dt) => { if (M.water) M.water.offset.x -= dt * 0.35; };
+
+  // ---- what game.js needs to know about this map (the museum map, map2.js, answers the same questions)
+  Object.assign(M, {
+    id: 'chavin', CELL, GX0, GZ0, GW, GH,
+    zoneOpen0: [false, true, false, false, false, false, false, false, false],
+    solids: [{ x: 34, z: -25, r: 0.5, h: 4.6 }], // the Lanzón: projectiles stop on it
+    lanzonZone: 3, lanzonBlade: new V3(34, 0, -24.65), lanzonFace: new V3(0, 0, 1), lanzonH: 4.6,
+    arena: new V3(34, 0, 0), arenaR: 10, questZone: 2, bossType: 'boss',
+    fog: { color: '#0f121b', near: 30, far: 420 },
+    story: {
+      bowls: 'Fire bowls lit', bowlsCold: 'The offering stone is cold. Light the three fire bowls.',
+      hint: ['THE FIRE BOWLS ARE COLD', 'break guardians beside them to feed them souls'],
+      lit: 'A FIRE BOWL BURNS', wake: ['THE OFFERING STONE WAKES', 'call the Fanged One at the heart of the plaza — if you dare'],
+      call: 'Press <b>E</b> to call the Fanged One — <i>the plaza will be sealed until it falls</i>', callHud: '<b>Call the Fanged One</b> at the offering stone',
+      boss: 'THE FANGED ONE', bossSub: 'the god of Chavín will not let you leave', rage: 'THE FANGED ONE RAGES',
+      broken: ['THE FANGED ONE IS BROKEN', 'Chavín is quiet'], bestWon: 'the Fanged One broken',
+      pauseWon: 'You broke the Fanged One. Now see how long you last.',
+      pauseCall: 'The offering stone is awake: call the Fanged One at the heart of the plaza.',
+      pauseLight: (n) => `The way out: light the plaza's three fire bowls by breaking guardians beside them (${n}/3 lit), then call the Fanged One and break it.`,
+      pauseStart: 'The way out lies beyond the carved stone at the east end of the gallery.',
+      overSub: (r) => `You survived ${r < 1 ? 'no' : r} round${r === 1 ? '' : 's'} beneath Chavín.`,
+    },
+  });
 
   // ---- doors (carved stone slabs that sink into the floor once paid for)
   const dTex = carveTex(512, 448, [{ im: A.img.p_staff.image, x: 0.05, y: 0.05, w: 0.9, h: 0.9 }], { hue: 30, sat: 8, lit: 40, depth: 5 });
