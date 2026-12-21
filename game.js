@@ -17,24 +17,21 @@ import { Statue, FIGS } from './statue.js?v=63';
 // Each map is its own module with the same buildMap(scene, A) interface (map.js = Chavín, map2.js = the museum).
 // The one to play is picked on the title screen; picking another reloads the page into it.
 const MAPS = {
+  museum: { main: true, module: './map2.js?v=14', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken', objects: true,
+    title: 'A Night at the Museum', play: 'UNLOCK THE GALLERIES',
+    tag: 'The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians\' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span>',
+    winH: 'DAWN AT THE MUSEUM', winP: 'The Two-Faced Shaman is broken and the incense burners smoulder out. The guards are unlocking the doors.', leave: 'WALK OUT', overH: 'THE COLLECTION KEEPS YOU',
+    guide: '<b>The Lanzón cast</b> (in the Chavín hall, east of the rotunda): 5000 shells to awaken the weapon in your hands.' },
   chavin: { module: './map.js?v=69', name: 'Chavín de Huántar', sub: 'the galleries of the Old Temple, 900 BCE', img: 'p_staff', best: 'huacaZombiesBest',
     skipImg: /^(h|j|c|mo|n|y|ch|t)_|^janus_p$/, wonWord: 'Fanged One broken',
     title: 'Guardians of Chavín', play: 'ENTER THE GALLERIES',
     tag: 'Chavín de Huántar, 900 BCE. You came down into the galleries to take the offerings.<br>The offerings are waking up.<br><span style="color:#e9c27a">To get out: light the plaza\'s three fire bowls with the guardians\' souls, then call the Fanged One and break it.</span>',
     winH: 'THE HUACA RELEASES YOU', winP: 'The Fanged One is broken and the fire bowls burn. The way up out of the galleries is open.', leave: 'CLIMB OUT', overH: 'THE HUACA KEEPS YOU',
     guide: '<b>The Lanzón</b> (through the north door of the sunken plaza): 5000 shells to awaken the weapon in your hands.' },
-  museum: { module: './map2.js?v=14', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken', objects: true,
-    title: 'A Night at the Museum', play: 'UNLOCK THE GALLERIES',
-    tag: 'The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians\' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span>',
-    winH: 'DAWN AT THE MUSEUM', winP: 'The Two-Faced Shaman is broken and the incense burners smoulder out. The guards are unlocking the doors.', leave: 'WALK OUT', overH: 'THE COLLECTION KEEPS YOU',
-    guide: '<b>The Lanzón cast</b> (in the Chavín hall, east of the rotunda): 5000 shells to awaken the weapon in your hands.' },
 };
 const MAP_ID = (() => {
   const q = new URLSearchParams(location.search).get('map');
-  let id = q || (() => { try { return localStorage.getItem('huacaZombiesMap'); } catch (e) { return null; } })();
-  if (!MAPS[id]) id = 'chavin';
-  try { localStorage.setItem('huacaZombiesMap', id); } catch (e) { /* private mode */ }
-  return id;
+  return Object.hasOwn(MAPS, q) ? q : 'museum'; // the site always opens on the museum, the main map; ?map=chavin opens the other
 })();
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
@@ -2103,7 +2100,10 @@ function updatePlayer(dt) {
   }
   const s = P.slots[P.cur];
   if (s && P.drinkT <= 0 && mouse.left && (weaponStats(s).auto || !mouse.fired)) { fire(); mouse.fired = true; }
-  if (!lockOK) { P.yaw -= edgeX * 2.4 * P.sens * dt; P.pitch -= edgeY * 1.2 * P.sens * dt; }
+  if (!lockOK && !lockWorked) { // edge turning runs down by itself once the mouse rests, so the view can never spin on and on
+    edgeT = Math.max(0, edgeT - dt); const e = Math.min(1, edgeT / 0.3);
+    P.yaw -= edgeX * e * 2.4 * P.sens * dt; P.pitch -= edgeY * e * 1.2 * P.sens * dt;
+  }
   const fovT = 74 - P.aim * 20 + (sprint ? 6 : 0) + (P.slideT > 0 ? 8 : 0);
   camera.fov += (fovT - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix();
   // the head: crouch/slide height, a walk bob in step with the footfalls, a dip when you land, a lean into strafes
@@ -2479,12 +2479,11 @@ function showBest() {
   const el = $('#maps'); el.innerHTML = '';
   for (const [id, m] of Object.entries(MAPS)) {
     const b = loadBest(id), c = document.createElement('button');
-    c.className = 'map' + (id === MAP_ID ? ' sel' : '');
-    c.innerHTML = `<div class="pic" style="background-image:url(img/${m.img}.jpg)"></div><div class="txt"><b>${m.name}</b><span>${m.sub}</span>` +
+    c.className = 'map' + (m.main ? ' main' : '') + (id === MAP_ID ? ' sel' : '');
+    c.innerHTML = `<div class="pic" style="background-image:url(img/${m.img}.jpg)"></div><div class="txt">${m.main ? '<i>THE MAIN MAP · START HERE</i>' : ''}<b>${m.name}</b><span>${m.sub}</span>` +
       `<em>${b.round ? `Best: round ${b.round} · ${b.kills} broken${b.won ? ` · ${m.wonWord} ${b.won}×` : ''}` : 'Not played yet'}</em></div>`;
     c.onclick = () => {
       if (id === MAP_ID) return;
-      try { localStorage.setItem('huacaZombiesMap', id); } catch (e) { /* private mode */ }
       $('#loadText').textContent = `Opening ${m.name}…`; $('#loading').classList.remove('hidden');
       const u = new URL(location.href); u.searchParams.set('map', id); location.href = u.toString();
     };
@@ -2657,16 +2656,25 @@ addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'KeyE') k
 function swapTo(i) { if (i === P.cur || !P.slots[i] || P.meleeT > 0) return; P.cur = i; P.reloadT = 0; P.swapT = 0.4; buildViewmodel(); }
 addEventListener('wheel', (e) => { if (G.state === 'play' && P.slots.length > 1) swapTo((P.cur + 1) % P.slots.length); });
 // Pointer lock isn't allowed everywhere (embedded previews refuse it). Without it, moving the mouse still
-// turns the view, holding it near a screen edge keeps turning, and clicks fire.
-let lockOK = true, edgeX = 0, edgeY = 0;
-function requestLock() {
-  if (!lockOK) return;
-  try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => { lockOK = false; }); } catch (e) { lockOK = false; }
+// turns the view, a screen edge keeps turning it for about a second after the mouse last moved, and clicks fire.
+// Browsers also refuse the lock now and then where it normally works (Chrome does if you click back in within about
+// a second of pressing Esc or switching windows). That must never switch on the edge-turning fallback for good, or the
+// free cursor resting at a screen edge spins the view in circles: once the lock has worked, a refusal just pauses and
+// the next click asks again. Only a page that has never got the lock (an embedded preview) uses the fallback.
+let lockOK = true, lockWorked = false, edgeX = 0, edgeY = 0, edgeT = 0;
+function lockRefused() {
+  if (lockWorked) pause(); else lockOK = false;
 }
-document.addEventListener('pointerlockerror', () => { lockOK = false; });
+function requestLock() {
+  try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(lockRefused); } catch (e) { lockRefused(); }
+}
+document.addEventListener('pointerlockerror', lockRefused);
+// the fallback never turns while the cursor is outside the window or the window is in the background
+document.addEventListener('mouseleave', () => { edgeX = edgeY = 0; });
+addEventListener('blur', () => { edgeX = edgeY = 0; if (!lockOK) pause(); });
 canvas.addEventListener('mousedown', (e) => {
   if (G.state !== 'play') return;
-  if (lockOK && document.pointerLockElement !== canvas) { requestLock(); return; }
+  if (document.pointerLockElement !== canvas) { requestLock(); if (lockOK) return; } // in the fallback the click asks again, and still fires
   if (e.button === 0) { mouse.left = true; mouse.fired = false; }
   if (e.button === 2) mouse.right = true;
 });
@@ -2677,6 +2685,7 @@ addEventListener('mousemove', (e) => {
   const locked = document.pointerLockElement === canvas;
   if (!locked && lockOK) return;
   if (!locked) { // fallback: edges keep turning
+    edgeT = 1;
     const ex = e.clientX / innerWidth, ey = e.clientY / innerHeight;
     edgeX = ex < 0.08 ? -(0.08 - ex) / 0.08 : ex > 0.92 ? (ex - 0.92) / 0.08 : 0;
     edgeY = ey < 0.06 ? -(0.06 - ey) / 0.06 : ey > 0.94 ? (ey - 0.94) / 0.06 : 0;
@@ -2686,7 +2695,10 @@ addEventListener('mousemove', (e) => {
   P.lookDX = (P.lookDX || 0) + e.movementX; P.lookDY = (P.lookDY || 0) - e.movementY;
   P.pitch = clamp(P.pitch, -1.5, 1.5);
 });
-document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement !== canvas && G.state === 'play') pause(); });
+document.addEventListener('pointerlockchange', () => {
+  if (document.pointerLockElement === canvas) { lockWorked = true; lockOK = true; edgeX = edgeY = 0; return; }
+  if (G.state === 'play') pause();
+});
 function pause() {
   if (G.state !== 'play') return;
   G.state = 'pause'; mouse.left = mouse.right = false; keys.clear(); $('#pause').classList.remove('hidden'); document.exitPointerLock?.();

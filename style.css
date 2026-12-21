@@ -83,12 +83,30 @@ input[type=range] { vertical-align: middle; accent-color: #c8372a; }
 #banner.show { opacity: 1; }
 
 /* map picker */
-#maps { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+#maps { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
 #maps .map { display: flex; gap: 12px; align-items: center; width: 340px; padding: 8px; text-align: left; letter-spacing: 0; background: rgba(30,16,10,.7); border: 2px solid #5a3a22; opacity: .72; }
+/* the main map: a bigger card, always first, never dimmed */
+#maps .map.main { width: 480px; gap: 16px; padding: 10px; opacity: 1; border-color: #b0843f; }
+#maps .main .pic { width: 112px; height: 112px; }
+#maps .main .txt b { font-size: 23px; }
+#maps .main .txt span { font-size: 14px; }
+#maps .main .txt i { font-size: 11px; font-style: normal; letter-spacing: 2px; color: #ff9a5a; }
 #maps .map:hover { opacity: 1; background: rgba(60,30,16,.8); }
-#maps .map.sel { opacity: 1; border-color: #e9c27a; box-shadow: 0 0 18px rgba(233,194,122,.35); cursor: default; }
+#maps .map.sel, #maps .map.main.sel { opacity: 1; border-color: #e9c27a; box-shadow: 0 0 18px rgba(233,194,122,.35); cursor: default; }
 #maps .pic { flex: none; width: 74px; height: 74px; border-radius: 4px; background: #000 center / cover no-repeat; }
 #maps .txt { display: flex; flex-direction: column; gap: 2px; }
 #maps .txt b { font-size: 17px; color: #e9c27a; }
 #maps .txt span { font-size: 13px; color: #d8c4a4; }
 #maps .txt em { font-size: 12px; color: #a8957a; font-style: normal; }
+
+/* the title page on laptop-height windows: wider story, tighter rows, and it scrolls from the top if it still can't fit */
+#title { justify-content: flex-start; overflow-y: auto; }
+#title > :first-child { margin-top: auto; }
+#title > :last-child { margin-bottom: auto; }
+#title .tag { max-width: 940px; }
+@media (max-height: 860px) {
+  #title { gap: 10px; padding-top: 12px; padding-bottom: 12px; }
+  #title .logo { font-size: 48px; line-height: 1.1; }
+  #title .tag { font-size: 15px; line-height: 1.4; margin-top: 0; margin-bottom: 0; }
+  #title .fine { font-size: 12px; max-width: 940px; margin-top: 0; margin-bottom: 0; }
+}

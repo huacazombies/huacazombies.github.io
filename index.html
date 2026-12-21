@@ -3,8 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Huaca: Guardians of Chavín</title>
-<link rel="stylesheet" href="style.css?v=55">
+<title>Huaca: A Night at the Museum</title>
+<meta name="description" content="Survive a night in the Precolumbian Museum as its collection wakes up, one gallery at a time. A free zombies-style shooter built from real 3D scans.">
+<meta property="og:title" content="Huaca: A Night at the Museum">
+<meta property="og:description" content="You stayed behind after closing. The collection is waking up, one gallery at a time.">
+<meta property="og:image" content="https://huacazombies.github.io/img/janus_p.jpg">
+<link rel="stylesheet" href="style.css?v=56">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -34,10 +38,10 @@
 </div>
 
 <div id="title" class="screen">
-  <div class="logo">HUACA <span id="titleSub">GUARDIANS OF CHAVÍN</span></div>
-  <p class="tag" id="titleTag">Chavín de Huántar, 900 BCE. You came down into the galleries to take the offerings.<br>The offerings are waking up.<br><span style="color:#e9c27a">To get out: light the plaza's three fire bowls with the guardians' souls, then call the Fanged One and break it.</span></p>
+  <div class="logo">HUACA <span id="titleSub">A NIGHT AT THE MUSEUM</span></div>
+  <p class="tag" id="titleTag">The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span></p>
   <div id="maps"></div>
-  <button id="btnPlay" class="big">ENTER THE GALLERIES</button>
+  <button id="btnPlay" class="big">UNLOCK THE GALLERIES</button>
   <div class="controls keys">
     <div><kbd>W A S D</kbd><span>move · <b>Shift</b> run · <b>Space</b> jump · <b>C</b> crouch (slide while running)</span></div>
     <div><kbd>Mouse</kbd><span>look · <b>left click</b> fire · <b>right click</b> aim</span></div>
@@ -47,7 +51,7 @@
     <div><kbd>1 2</kbd><span>switch weapon (or mouse wheel)</span></div>
   </div>
   <p class="fine">Kill guardians for <b>Spondylus shells</b>, the sacred currency of the Andes. Spend them on doors, weapons and the Shell Lord.</p>
-  <p class="fine">Every guardian and offering is a real 3D scan or photo from The Precolumbian Museum's open-access collection (CC0). Two maps: Chavín de Huántar in the Peruvian Andes, and a night in the museum itself.</p>
+  <p class="fine">Every guardian and offering is a real 3D scan or photo from The Precolumbian Museum's open-access collection (CC0). Two maps: a night in the museum itself, and Chavín de Huántar in the Peruvian Andes.</p>
 </div>
 
 <div id="pause" class="screen hidden dim">
@@ -80,6 +84,6 @@
 
 <div id="loading" class="screen"><div class="logo small">HUACA <span id="loadSub">&nbsp;</span></div><p id="loadText">Lighting the torches…</p></div>
 
-<script type="module" src="game.js?v=95"></script>
+<script type="module" src="game.js?v=97"></script>
 </body>
 </html>
