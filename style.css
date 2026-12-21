@@ -1,4 +1,4 @@
-﻿* { box-sizing: border-box; }
+* { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #07080c; color: #f0e2c8; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 .hidden { display: none !important; }
@@ -25,9 +25,25 @@ kbd { display: inline-block; background: #2a1a12; border: 1px solid #8a5a32; bor
 #overStats, #winStats { border-collapse: collapse; font-size: 16px; }
 #overStats td, #winStats td { padding: 4px 14px; border-bottom: 1px solid rgba(233,194,122,.2); }
 #overStats td:last-child, #winStats td:last-child { text-align: right; color: #e9c27a; font-weight: bold; }
-#best { color: #e9c27a; font-size: 15px; }
+/* the pause screen: the long collection credits scroll in their own box, so the buttons always stay on screen */
+#pause { justify-content: flex-start; overflow-y: auto; }
+#pause > :first-child { margin-top: auto; }
+#pause > :last-child { margin-bottom: auto; }
+#credits { flex: none; max-height: 20vh; overflow-y: auto; padding: 0 10px; }
+#best { color: #d8c4a4; font-size: 15px; margin: 0; }
+#best b { color: #e9c27a; }
 input[type=range] { vertical-align: middle; accent-color: #c8372a; }
-#quest { position: absolute; right: 24px; top: 20px; text-align: right; font-size: 14px; color: #d8c4a4; text-shadow: 0 2px 2px #000; line-height: 1.5; }
+/* top right: this room's challenge, and under it the way out */
+#goals { position: absolute; right: 24px; top: 20px; width: 300px; text-align: right; }
+#challenge { display: none; margin-bottom: 12px; padding: 10px 14px 11px; background: rgba(10,6,4,.55); border-right: 3px solid #ff5a3c; color: #fff3dc; text-shadow: 0 2px 2px #000; }
+#challenge em { display: block; font-style: normal; font-size: 13px; color: #e9c27a; }
+#challenge span { display: block; font-size: 17px; line-height: 1.3; margin: 2px 0 0; }
+#challenge span b { color: #ffd27a; }
+#challenge > i { display: block; height: 6px; margin-top: 8px; background: rgba(255,240,215,.16); border-radius: 3px; overflow: hidden; }
+#challenge u { display: block; height: 100%; background: #ff9a48; border-radius: 3px; transition: width .2s; }
+#challenge small { display: block; font-size: 13px; color: #d8c4a4; margin-top: 4px; }
+#challenge.done { border-right-color: #4dff7a; }
+#quest { font-size: 14px; color: #d8c4a4; text-shadow: 0 2px 2px #000; line-height: 1.5; }
 #quest b { color: #ff9a48; }
 #bossbar { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: min(560px, 70vw); text-align: center; }
 #bossbar .name { font-size: 18px; letter-spacing: 6px; font-weight: 900; color: #ff8a4a; text-shadow: 0 2px 0 #2a0800, 0 0 14px rgba(255,90,30,.5); margin-bottom: 6px; }
@@ -71,33 +87,17 @@ input[type=range] { vertical-align: middle; accent-color: #c8372a; }
 #powers .pw { width: 58px; height: 58px; border-radius: 50%; background-size: 136%; background-position: center; border: 3px solid #e9c27a; box-shadow: 0 0 14px rgba(233,194,122,.7); position: relative; }
 #powers .pw.blink { animation: blink .35s infinite alternate; }
 @keyframes blink { to { opacity: .25; } }
-#perks { position: absolute; left: 22px; bottom: 236px; display: flex; gap: 8px; }
+#perks { position: absolute; left: 22px; bottom: 262px; display: flex; gap: 8px; }
 #perks .perk { width: 46px; height: 46px; border-radius: 8px; background-size: cover; background-position: center; border: 3px solid var(--c); box-shadow: 0 0 12px var(--c), inset 0 0 8px rgba(0,0,0,.6); }
 #grab { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .15s; box-shadow: inset 0 0 120px 30px rgba(20,10,30,.85); }
-#prompt { position: absolute; left: 50%; top: 62%; transform: translateX(-50%); font-size: 19px; color: #fff3dc; text-shadow: 0 2px 3px #000; background: rgba(10,6,4,.45); padding: 6px 14px; border-radius: 4px; display: none; }
+#prompt { position: absolute; width: max-content; max-width: 92vw; text-align: center; left: 50%; top: 62%; transform: translateX(-50%); font-size: 19px; color: #fff3dc; text-shadow: 0 2px 3px #000; background: rgba(10,6,4,.45); padding: 6px 14px; border-radius: 4px; display: none; }
 #prompt b { color: #e9c27a; }
+#prompt i { color: #ff7a5a; font-style: normal; font-weight: bold; }
 #label { position: absolute; left: 50%; top: 72%; transform: translateX(-50%); font-size: 14px; color: #d8c4a4; text-align: center; background: rgba(10,6,4,.6); padding: 6px 14px; border-left: 3px solid #b0743a; display: none; max-width: 560px; }
 #label i { color: #a8957a; }
 #banner { position: absolute; left: 50%; top: 28%; transform: translateX(-50%); font-size: 30px; letter-spacing: 6px; font-weight: 900; color: #e9c27a; text-shadow: 0 3px 0 #2a0800, 0 0 24px rgba(255,140,60,.4); opacity: 0; transition: opacity .4s; text-align: center; white-space: nowrap; }
 #banner small { display: block; font-size: 15px; letter-spacing: 3px; color: #d8c4a4; font-weight: normal; margin-top: 6px; }
 #banner.show { opacity: 1; }
-
-/* map picker */
-#maps { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; justify-content: center; }
-#maps .map { display: flex; gap: 12px; align-items: center; width: 340px; padding: 8px; text-align: left; letter-spacing: 0; background: rgba(30,16,10,.7); border: 2px solid #5a3a22; opacity: .72; }
-/* the main map: a bigger card, always first, never dimmed */
-#maps .map.main { width: 480px; gap: 16px; padding: 10px; opacity: 1; border-color: #b0843f; }
-#maps .main .pic { width: 112px; height: 112px; }
-#maps .main .txt b { font-size: 23px; }
-#maps .main .txt span { font-size: 14px; }
-#maps .main .txt i { font-size: 11px; font-style: normal; letter-spacing: 2px; color: #ff9a5a; }
-#maps .map:hover { opacity: 1; background: rgba(60,30,16,.8); }
-#maps .map.sel, #maps .map.main.sel { opacity: 1; border-color: #e9c27a; box-shadow: 0 0 18px rgba(233,194,122,.35); cursor: default; }
-#maps .pic { flex: none; width: 74px; height: 74px; border-radius: 4px; background: #000 center / cover no-repeat; }
-#maps .txt { display: flex; flex-direction: column; gap: 2px; }
-#maps .txt b { font-size: 17px; color: #e9c27a; }
-#maps .txt span { font-size: 13px; color: #d8c4a4; }
-#maps .txt em { font-size: 12px; color: #a8957a; font-style: normal; }
 
 /* the title page on laptop-height windows: wider story, tighter rows, and it scrolls from the top if it still can't fit */
 #title { justify-content: flex-start; overflow-y: auto; }

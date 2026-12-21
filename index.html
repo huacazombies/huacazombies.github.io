@@ -8,7 +8,7 @@
 <meta property="og:title" content="Huaca: A Night at the Museum">
 <meta property="og:description" content="You stayed behind after closing. The collection is waking up, one gallery at a time.">
 <meta property="og:image" content="https://huacazombies.github.io/img/janus_p.jpg">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -33,25 +33,25 @@
   <div id="prompt"></div>
   <div id="label"></div>
   <div id="banner"></div>
-  <div id="quest"></div>
-  <div id="bossbar" class="hidden"><div class="name" id="bossName">THE FANGED ONE</div><div class="bar"><i></i></div></div>
+  <div id="goals"><div id="challenge"></div><div id="quest"></div></div>
+  <div id="bossbar" class="hidden"><div class="name" id="bossName">THE TWO-FACED SHAMAN</div><div class="bar"><i></i></div></div>
 </div>
 
 <div id="title" class="screen">
   <div class="logo">HUACA <span id="titleSub">A NIGHT AT THE MUSEUM</span></div>
-  <p class="tag" id="titleTag">The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span></p>
-  <div id="maps"></div>
+  <p class="tag" id="titleTag">The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up. Beat each room's challenge to unlock the way into the next one.<br><span style="color:#e9c27a">To see the dawn: light the three incense burners with the guardians' souls, then wake the Two-Faced Shaman and break it.</span></p>
+  <p id="best"></p>
   <button id="btnPlay" class="big">UNLOCK THE GALLERIES</button>
   <div class="controls keys">
     <div><kbd>W A S D</kbd><span>move · <b>Shift</b> run · <b>Space</b> jump · <b>C</b> crouch (slide while running)</span></div>
     <div><kbd>Mouse</kbd><span>look · <b>left click</b> fire · <b>right click</b> aim</span></div>
     <div><kbd>R</kbd><span>reload</span></div>
-    <div><kbd>E</kbd><span>buy · open doors · hold to rebuild sealed doorways</span></div>
+    <div><kbd>E</kbd><span>buy · open shutters · study a piece · hold to rebuild barricades</span></div>
     <div><kbd>V</kbd><span>macana (obsidian club) swing</span></div>
     <div><kbd>1 2</kbd><span>switch weapon (or mouse wheel)</span></div>
   </div>
-  <p class="fine">Kill guardians for <b>Spondylus shells</b>, the sacred currency of the Andes. Spend them on doors, weapons and the Shell Lord.</p>
-  <p class="fine">Every guardian and offering is a real 3D scan or photo from The Precolumbian Museum's open-access collection (CC0). Two maps: a night in the museum itself, and Chavín de Huántar in the Peruvian Andes.</p>
+  <p class="fine">Kill guardians for <b>Spondylus shells</b>, the sacred currency of the Andes. Spend them on shutters, weapons and the Shell Lord.</p>
+  <p class="fine">Every guardian and offering is a real 3D scan or photo from The Precolumbian Museum's open-access collection (CC0).</p>
 </div>
 
 <div id="pause" class="screen hidden dim">
@@ -62,28 +62,28 @@
   <div class="row"><label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label><button id="btnQuality">GRAPHICS: HIGH</button></div>
   <p id="pauseQuest" class="fine"></p>
   <p class="fine guide"><b>The Shell Lord</b> (the mystery box: the Wari shell lord under the pillar of light): pay him 950 shells for a random weapon. He moves on after a few trades.<br>
-  <span id="guideMap"><b>The Lanzón</b> (through the north door of the sunken plaza): 5000 shells to awaken the weapon in your hands.</span><br>
+  <b>The Lanzón cast</b> (in the Chavín hall, east of the rotunda): 5000 shells to awaken the weapon in your hands.<br>
   <b>Shrines</b>: drink for a blessing, up to four. Health comes back on its own a few seconds after you stop taking hits.</p>
   <div id="credits" class="fine"></div>
 </div>
 
 <div id="over" class="screen hidden dim">
-  <h2 id="overH">THE HUACA KEEPS YOU</h2>
+  <h2 id="overH">THE COLLECTION KEEPS YOU</h2>
   <p id="overSub"></p>
   <table id="overStats"></table>
   <button id="btnAgain" class="big">TRY AGAIN</button>
 </div>
 
 <div id="win" class="screen hidden dim">
-  <h2 id="winH">THE HUACA RELEASES YOU</h2>
-  <p class="tag" id="winP">The Fanged One is broken and the fire bowls burn. The way up out of the galleries is open.</p>
+  <h2 id="winH">DAWN AT THE MUSEUM</h2>
+  <p class="tag" id="winP">The Two-Faced Shaman is broken and the incense burners smoulder out. The guards are unlocking the doors.</p>
   <table id="winStats" class="stats"></table>
-  <div class="row"><button id="btnLeave" class="big">CLIMB OUT</button><button id="btnStay">KEEP FIGHTING</button></div>
+  <div class="row"><button id="btnLeave" class="big">WALK OUT</button><button id="btnStay">KEEP FIGHTING</button></div>
   <p class="fine">Stay, and the rounds go on for as long as you last.</p>
 </div>
 
-<div id="loading" class="screen"><div class="logo small">HUACA <span id="loadSub">&nbsp;</span></div><p id="loadText">Lighting the torches…</p></div>
+<div id="loading" class="screen"><div class="logo small">HUACA <span>A NIGHT AT THE MUSEUM</span></div><p id="loadText">Lighting the torches…</p></div>
 
-<script type="module" src="game.js?v=97"></script>
+<script type="module" src="game.js?v=98"></script>
 </body>
 </html>

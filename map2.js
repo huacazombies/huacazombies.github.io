@@ -1,14 +1,15 @@
-﻿// Map 2: A Night at the Museum. The Precolumbian Museum after closing: one gallery per culture, joined by a domed
+// The map: A Night at the Museum. The Precolumbian Museum after closing: one gallery per culture, joined by a domed
 // rotunda. Every gallery shows that culture's real pieces (scans on plinths under glass, framed photos on the walls),
 // and when you open a gallery its pieces join the guardians that hunt you (M.roster).
 //   1 Andean Highlands (start: the Marañón figures)  2 Jalisco (seated figures)  3 Colima (the dogs)
 //   4 the Great Rotunda (the Shell Lord, the Two-Faced Shaman on its pedestal)  5 Moche (the Ai Apaec crabs)
 //   6 Nazca (the rolling jar)  7 Maya (the three-part effigy)  8 the Chavín hall (a cast of the Lanzón: the upgrade)
 // Galleries are closed by roll-up security shutters; the guardians break in through the storerooms' plank barricades.
-// Same interface as map.js: buildMap(scene, A) returns M.
+// Every room has a challenge (M.rooms): its shutters stay locked from the inside until the player beats it.
+// buildMap(scene, A) returns M.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, bumpTex, emissiveMat, speckle, masonryTex, stoneTex, carveTex, quadGeo, flatGeo, arcGeo, flameTexs } from './map.js?v=69';
+import { canvasTex, bumpTex, emissiveMat, speckle, masonryTex, stoneTex, carveTex, quadGeo, flatGeo, arcGeo, flameTexs } from './map.js?v=70';
 
 const V3 = THREE.Vector3;
 export const CELL = 0.5, GX0 = -36, GZ0 = -30, GW = 144, GH = 120; // walk grid: x -36..36, z -30..30
@@ -780,23 +781,23 @@ export function buildMap(scene, A) {
   // ---- shutters: roll-up steel doors in the passages (game.js lifts them by y0 + dy)
   const sTex = shutterTex(); sTex.repeat.set(1, PASS_H / 1.2);
   const shMat = new THREE.MeshStandardMaterial({ map: sTex, bumpMap: bumpTex(sTex, 'grayscale(1) contrast(1.8)'), bumpScale: 0.025, roughness: 0.45, metalness: 0.6 });
-  const mkDoor = (id, cost, zoneTo, x, z, alongX, name, sub) => {
+  const mkDoor = (id, cost, zoneTo, x, z, alongX) => {
     const cast = inMoon(x, z, 2);
     const m = mesh(new THREE.BoxGeometry(3.0, PASS_H, 0.1), shMat, cast, true);
     m.position.set(x, PASS_H / 2, z); m.rotation.y = alongX ? Math.PI / 2 : 0;
     const hood = mesh(new THREE.BoxGeometry(3.0, 0.28, 0.34), darkMat, false, true); hood.position.set(x, PASS_H - 0.14, z); hood.rotation.y = m.rotation.y;
-    M.doors.push({ id, cost, zone: zoneTo, mesh: m, open: false, t: 0, pos: new V3(x, 0, z), name, sub, y0: PASS_H / 2, dy: PASS_H - 0.1 });
+    M.doors.push({ id, cost, zone: zoneTo, mesh: m, open: false, t: 0, pos: new V3(x, 0, z), alongX, y0: PASS_H / 2, dy: PASS_H - 0.1 });
   };
-  mkDoor(10, 750, 4, -11.8, 0, true, 'THE GREAT ROTUNDA', 'the Shell Lord keeps his court under the dome');
-  mkDoor(11, 750, 2, -22, -8, false, 'WEST MEXICO · JALISCO', 'the seated figures of the shaft tombs wake');
-  mkDoor(12, 1000, 3, -13, -18, true, 'WEST MEXICO · COLIMA', 'the dogs that guide the dead wake');
-  mkDoor(13, 1000, 3, 0, -10.8, false, 'WEST MEXICO · COLIMA', 'the dogs that guide the dead wake');
-  mkDoor(14, 1250, 6, 0, 10.8, false, 'NAZCA', 'the painted jars of the desert wake');
-  mkDoor(15, 1500, 8, 10.8, 0, true, 'THE CHAVÍN HALL', 'a cast of the Lanzón stands at the far end');
-  mkDoor(16, 1250, 5, 5, -19, true, 'MOCHE', 'the Ai Apaec crabs of the north coast wake');
-  mkDoor(17, 1250, 7, 5, 19, true, 'MAYA', 'the three-part effigy wakes');
-  mkDoor(18, 1000, 8, 20.5, -9, false, 'THE CHAVÍN HALL', 'a cast of the Lanzón stands at the far end');
-  mkDoor(19, 1000, 8, 20.5, 9, false, 'THE CHAVÍN HALL', 'a cast of the Lanzón stands at the far end');
+  mkDoor(10, 750, 4, -11.8, 0, true);
+  mkDoor(11, 750, 2, -22, -8, false);
+  mkDoor(12, 1000, 3, -13, -18, true);
+  mkDoor(13, 1000, 3, 0, -10.8, false);
+  mkDoor(14, 1250, 6, 0, 10.8, false);
+  mkDoor(15, 1500, 8, 10.8, 0, true);
+  mkDoor(16, 1250, 5, 5, -19, true);
+  mkDoor(17, 1250, 7, 5, 19, true);
+  mkDoor(18, 1000, 8, 20.5, -9, false);
+  mkDoor(19, 1000, 8, 20.5, 9, false);
   // the shutter strips must match the doors exactly
   for (const d of M.doors) { const a = d.mesh.rotation.y !== 0; paint(M.grid, d.pos.x - (a ? 0.5 : 1.5), d.pos.z - (a ? 1.5 : 0.5), d.pos.x + (a ? 0.5 : 1.5), d.pos.z + (a ? 1.5 : 0.5), d.id); }
 
@@ -890,7 +891,7 @@ export function buildMap(scene, A) {
     M.flames.push(o); M.bowls.push(o);
   };
   burner('c_tlaloc', -4, -20.5, 0, 1);                // Colima: the Tlaloc rain-face burner
-  burner('serpent', -4.95, 4.95, 0.707, -0.707);      // the rotunda: the Aztec coiled-serpent burner
+  burner('serpent', -5.6, 5.6, 0.707, -0.707);      // the rotunda: the Aztec coiled-serpent burner
   burner('y_censer', 15, 22.4, 0, -1);                // Maya: the modelled deity-face censer
 
   // ---- the Shell Lord's spots (the first is where he starts)
@@ -976,11 +977,62 @@ export function buildMap(scene, A) {
 
   M.update = () => {};
 
+  // ---- gaps too narrow for a body (one 50 cm cell, beside a burner or behind a pedestal) aren't floor: guardians used to
+  // be routed through them and wedge there. A cell stays walkable only if it is part of a clear 1 m square.
+  {
+    const g = M.grid, was = g.slice(), W = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH && was[j * GW + i] > 0;
+    for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (was[j * GW + i] > 0) {
+      let fits = false;
+      for (const a of [-1, 0]) for (const b of [-1, 0]) fits ||= W(i + a, j + b) && W(i + a + 1, j + b) && W(i + a, j + b + 1) && W(i + a + 1, j + b + 1);
+      if (!fits) g[j * GW + i] = 0;
+    }
+    // ... and only if a body can walk there from the start: pockets behind pedestals would be places nothing can reach you
+    const on = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH && g[j * GW + i] > 0, seen = new Uint8Array(GW * GH), q = [cj(M.start.z) * GW + ci(M.start.x)];
+    seen[q[0]] = 1;
+    for (const k of q) {
+      const i = k % GW, j = (k / GW) | 0;
+      for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const n = (j + dj) * GW + i + di;
+        if (!on(i + di, j + dj) || seen[n]) continue;
+        if (di ? !((on(i, j - 1) && on(i + di, j - 1)) || (on(i, j + 1) && on(i + di, j + 1))) : !((on(i - 1, j) && on(i - 1, j + dj)) || (on(i + 1, j) && on(i + 1, j + dj)))) continue;
+        seen[n] = 1; q.push(n);
+      }
+    }
+    for (let k = 0; k < g.length; k++) if (!seen[k]) g[k] = 0;
+  }
+
   // ---- walk queries
   M.cell = (x, z) => { const i = ci(x), j = cj(z); return i < 0 || j < 0 || i >= GW || j >= GH ? 0 : M.grid[j * GW + i]; };
   M.doorOpen = {};
   M.walkVal = (v) => v >= 1 && v <= 9 ? true : v >= 10 ? !!M.doorOpen[v] : false;
   M.walkable = (x, z) => M.walkVal(M.cell(x, z));
+
+  // ---- the rooms and their challenges. A room's shutters can only be opened from inside it once its challenge is beaten.
+  // Each one can always be finished with what the room itself has. kind: kill, head (shots that hit a head), melee,
+  // hold (stand in the room while a round is on), plank (reseal barricades), study (find the glowing pieces),
+  // streak (breaks in a row without being hit), near (breaks within r metres of a point)
+  M.rooms = {
+    1: { name: 'Andean Highlands', sub: 'the guardians of the high valleys wake', kind: 'kill', goal: 6, text: 'Break 6 guardians in this room' },
+    2: { name: 'Jalisco', sub: 'the seated figures of the shaft tombs wake', kind: 'head', goal: 8, text: 'Land 8 head shots' },
+    3: { name: 'Colima', sub: 'the dogs that guide the dead wake', kind: 'melee', goal: 5, text: 'Break 5 guardians with your club <b>(V)</b>' },
+    4: { name: 'Great Rotunda', sub: 'the Shell Lord keeps his court under the dome', kind: 'hold', goal: 45, unit: ' s', text: 'Hold your ground under the dome for 45 seconds' },
+    5: { name: 'Moche', sub: 'the Ai Apaec crabs of the north coast wake', kind: 'plank', goal: 6, text: 'Put 6 planks back on the broken doorways' },
+    6: { name: 'Nazca', sub: 'the painted jars of the desert wake', kind: 'study', goal: 3, text: 'Find the 3 glowing pieces and study them' },
+    7: { name: 'Maya', sub: 'the three-part effigy wakes', kind: 'streak', goal: 6, text: 'Break 6 guardians in a row without being hit' },
+    8: { name: 'Chavín Hall', sub: 'a cast of the Lanzón stands at the far end', kind: 'near', goal: 8, r: 9, at: new V3(29.65, 0, 0), text: 'Break 8 guardians close to the Lanzón' },
+  };
+  // a lamp over each side of every shutter: red while that room's challenge stands, green once it is beaten
+  const lampGeo = new THREE.BoxGeometry(0.42, 0.07, 0.03);
+  M.lampRed = new THREE.MeshBasicMaterial({ color: '#ff3a20' }); M.lampGreen = new THREE.MeshBasicMaterial({ color: '#4dff7a' });
+  for (const d of M.doors) {
+    d.lamps = [-1, 1].map((s) => {
+      const nx = d.alongX ? s : 0, nz = d.alongX ? 0 : s;
+      const m = mesh(lampGeo, M.lampRed, false, false);
+      m.position.set(d.pos.x + nx * 0.19, PASS_H - 0.14, d.pos.z + nz * 0.19); m.rotation.y = d.alongX ? Math.PI / 2 : 0;
+      return { mesh: m, room: M.cell(d.pos.x + nx, d.pos.z + nz) };
+    });
+    d.sides = d.lamps.map((l) => l.room); // the two rooms it joins
+  }
 
   Object.assign(M, {
     id: 'museum', CELL, GX0, GZ0, GW, GH,
@@ -1005,7 +1057,7 @@ export function buildMap(scene, A) {
       pauseWon: 'You broke the Two-Faced Shaman. Now see how long you last until the doors open.',
       pauseCall: 'The incense burns: wake the Two-Faced Shaman on its pedestal in the rotunda.',
       pauseLight: (n) => `The way out: light the three incense burners (in the Colima gallery, the rotunda and the Maya gallery) by breaking guardians beside them (${n}/3 lit), then wake the Two-Faced Shaman and break it.`,
-      pauseStart: 'The galleries are locked behind steel shutters: buy your way through. Every gallery you open wakes its pieces.',
+      pauseStart: 'Beat the challenge of the room you are in and its shutters unlock: then buy your way through. Every gallery you open wakes its pieces.',
       overSub: (r) => `You survived ${r < 1 ? 'no' : r} round${r === 1 ? '' : 's'} in the museum after dark.`,
     },
   });
