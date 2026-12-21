@@ -8,21 +8,22 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=4';
-import { canvasTex } from './map.js?v=68';
-import { Statue, FIGS } from './statue.js?v=62';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=5';
+import { canvasTex, flameTexs } from './map.js?v=69';
+import { Statue, FIGS } from './statue.js?v=63';
 
 // ---------------------------------------------------------------- maps
 // Each map is its own module with the same buildMap(scene, A) interface (map.js = Chavín, map2.js = the museum).
 // The one to play is picked on the title screen; picking another reloads the page into it.
 const MAPS = {
-  chavin: { module: './map.js?v=68', name: 'Chavín de Huántar', sub: 'the galleries of the Old Temple, 900 BCE', img: 'p_staff', best: 'huacaZombiesBest',
+  chavin: { module: './map.js?v=69', name: 'Chavín de Huántar', sub: 'the galleries of the Old Temple, 900 BCE', img: 'p_staff', best: 'huacaZombiesBest',
     skipImg: /^(h|j|c|mo|n|y|ch|t)_|^janus_p$/, wonWord: 'Fanged One broken',
     title: 'Guardians of Chavín', play: 'ENTER THE GALLERIES',
     tag: 'Chavín de Huántar, 900 BCE. You came down into the galleries to take the offerings.<br>The offerings are waking up.<br><span style="color:#e9c27a">To get out: light the plaza\'s three fire bowls with the guardians\' souls, then call the Fanged One and break it.</span>',
     winH: 'THE HUACA RELEASES YOU', winP: 'The Fanged One is broken and the fire bowls burn. The way up out of the galleries is open.', leave: 'CLIMB OUT', overH: 'THE HUACA KEEPS YOU',
     guide: '<b>The Lanzón</b> (through the north door of the sunken plaza): 5000 shells to awaken the weapon in your hands.' },
-  museum: { module: './map2.js?v=13', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken', objects: true,
+  museum: { module: './map2.js?v=14', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken', objects: true,
     title: 'A Night at the Museum', play: 'UNLOCK THE GALLERIES',
     tag: 'The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians\' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span>',
     winH: 'DAWN AT THE MUSEUM', winP: 'The Two-Faced Shaman is broken and the incense burners smoulder out. The guards are unlocking the doors.', leave: 'WALK OUT', overH: 'THE COLLECTION KEEPS YOU',
@@ -37,7 +38,7 @@ const MAP_ID = (() => {
 })();
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
-import * as WM from './weapons.js?v=1';
+import * as WM from './weapons.js?v=2';
 
 const $ = (s) => document.querySelector(s);
 const V3 = THREE.Vector3;
@@ -577,6 +578,84 @@ function updateFx(dt) {
     f.fl.scale.set(k, s, k); f.fl.rotation.y += dt * 2;
     if (f.pl) f.pl.intensity = f.base * (0.85 + Math.sin(f.ph * 1.3) * 0.08 + Math.sin(f.ph * 3.1) * 0.05);
   }
+  updateFlames();
+}
+
+// ---------------------------------------------------------------- flames, all in three draw calls
+// The maps place a flame as an empty node (map.js / map2.js flameMesh). Every flame used to be three camera-facing
+// sprites (halo, outer tongue, white-hot core): ~250 draw calls on Chavín. Here each layer is one instanced quad
+// that faces the camera in its vertex shader, sized and placed exactly as those sprites were.
+const flameBatch = { layers: [], n: 0 };
+function initFlames() {
+  const list = M.flames.filter((f) => f.fl);
+  flameBatch.n = list.length;
+  if (!list.length) return;
+  const { flameTex, haloTex } = flameTexs();
+  const LAYERS = [ // texture, colour (× brightness so it blooms), opacity, size, y offset, sprite centre
+    [haloTex, '#ff9a50', 1, 0.35, [0.9, 0.9], -0.05, [0.5, 0.5]],
+    [flameTex, '#ffb060', 2.4, 0.95, [0.3, 0.62], -0.2, [0.5, 0.15]],
+    [flameTex, '#fff0c8', 3, 0.9, [0.13, 0.3], -0.19, [0.5, 0.15]],
+  ];
+  const quad = new THREE.PlaneGeometry(1, 1);
+  for (const [map, col, mul, opacity, size, offY, ctr] of LAYERS) {
+    const geo = new THREE.InstancedBufferGeometry();
+    geo.index = quad.index; geo.setAttribute('position', quad.attributes.position); geo.setAttribute('uv', quad.attributes.uv);
+    const iPos = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 3), 3).setUsage(THREE.DynamicDrawUsage);
+    const iScl = new THREE.InstancedBufferAttribute(new Float32Array(list.length * 2), 2).setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('iPos', iPos); geo.setAttribute('iScl', iScl);
+    geo.instanceCount = list.length;
+    const mat = new THREE.ShaderMaterial({
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, {
+        map: { value: null }, color: { value: new THREE.Color(col).multiplyScalar(mul) }, opacity: { value: opacity },
+        size: { value: new THREE.Vector2(...size) }, offY: { value: offY }, ctr: { value: new THREE.Vector2(...ctr) },
+      }]),
+      vertexShader: `
+        attribute vec3 iPos; attribute vec2 iScl;
+        uniform vec2 size; uniform float offY; uniform vec2 ctr;
+        varying vec2 vUv;
+        #include <fog_pars_vertex>
+        void main() {
+          vUv = uv;
+          vec4 mvPosition = viewMatrix * vec4(iPos + vec3(0.0, offY * iScl.y, 0.0), 1.0);
+          mvPosition.xy += (position.xy - (ctr - 0.5)) * size * iScl;
+          gl_Position = projectionMatrix * mvPosition;
+          #include <fog_vertex>
+        }`,
+      fragmentShader: `
+        uniform sampler2D map; uniform vec3 color; uniform float opacity;
+        varying vec2 vUv;
+        #include <fog_pars_fragment>
+        void main() {
+          gl_FragColor = texture2D(map, vUv) * vec4(color, opacity);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
+          #include <fog_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: true,
+    });
+    mat.uniforms.map.value = map;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.frustumCulled = false; mesh.name = 'flames';
+    scene.add(mesh);
+    flameBatch.layers.push({ mesh, iPos, iScl });
+  }
+  flameBatch.list = list;
+}
+function updateFlames() {
+  if (!flameBatch.list) { if (M?.flames) initFlames(); if (!flameBatch.list) return; }
+  const list = flameBatch.list, P0 = flameBatch.layers[0].iPos.array, S0 = flameBatch.layers[0].iScl.array;
+  for (let i = 0; i < list.length; i++) {
+    const fl = list[i].fl, b = fl.userData.baseScale ?? list[i].baseScale ?? 1;
+    let vis = fl.visible; for (let p = fl.parent; vis && p; p = p.parent) vis = p.visible;
+    fl.updateWorldMatrix(true, false);
+    const e = fl.matrixWorld.elements;
+    P0[i * 3] = e[12]; P0[i * 3 + 1] = e[13]; P0[i * 3 + 2] = e[14];
+    S0[i * 2] = vis ? b * fl.scale.x : 0; S0[i * 2 + 1] = vis ? b * fl.scale.y : 0;
+  }
+  for (const L of flameBatch.layers) {
+    if (L.iPos.array !== P0) { L.iPos.array.set(P0); L.iScl.array.set(S0); }
+    L.iPos.needsUpdate = true; L.iScl.needsUpdate = true;
+  }
 }
 
 // ---------------------------------------------------------------- the guardians
@@ -597,7 +676,7 @@ function makeZombie(type, spawn) {
   const fig = FIGS[type], size = A.meta.models[type].size;
   const h = fig.height * rand(0.94, 1.06);
   const st = new Statue(type, src, h / size[1]);
-  st.root.traverse((o) => { if (o.isMesh) { o.castShadow = true; } });
+  st.root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; } });
   const r = G.round;
   const kind = fig.quad ? 'dog' : fig.crab ? 'crab' : fig.roller ? 'roller' : fig.tank ? 'tank' : fig.boss ? 'boss' : 'walker';
   const roll = Math.random();
@@ -2506,6 +2585,7 @@ function updateLightPool() {
 function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  watchPerf(now);
   if (G.state === 'play') {
     G.time += dt;
     const moving = updatePlayer(dt);
@@ -2622,8 +2702,30 @@ function toggleMute() { muted = !muted; setGain(); $('#btnMute').textContent = '
 $('#vol').oninput = (e) => { volume = +e.target.value; audioInit(); setGain(); savePrefs(); };
 // graphics: HIGH = full resolution and moon shadows; LOW = lighter for older machines
 let quality = 'high';
+// Adaptive sharpness: if a computer can't keep up (under ~48 fps for 2 s of play) the game renders a few fewer pixels,
+// step by step down to half; with headroom it climbs back, but never to a step that was already too slow.
+// Every step down is checked: if the next 2 s aren't clearly faster, the frame rate is capped by something else
+// (a 30 Hz screen, a throttled browser, the CPU) and fewer pixels would only blur the game, so the step is undone
+// and the game stops trying. Fast computers never leave 1 and see no change.
+let prScale = 1, prCeil = 1, perfT = 0, perfN = 0, perfLast = 0, prTry = null, prStuck = false;
+const basePR = () => quality === 'high' ? Math.min(devicePixelRatio, 1.5) : 0.75;
+function setScale(s) { prScale = s; renderer.setPixelRatio(basePR() * prScale); resize(); }
+function watchPerf(now) {
+  const gap = (now - perfLast) / 1000; perfLast = now;
+  if (G.state !== 'play' || document.hidden || gap > 0.25) { perfT = perfN = 0; return; } // paused, hidden, or a hitch: don't judge
+  perfT += gap; perfN++;
+  if (perfT < 2) return;
+  const f = perfN / perfT; perfT = perfN = 0;
+  if (prTry) { // did the last step down help?
+    const t = prTry; prTry = null;
+    if (f < t.f * 1.12) { prCeil = Math.max(prCeil, t.s); prStuck = true; setScale(t.s); return; } // no: undo it, stop trying
+  }
+  if (f < 48 && prScale > 0.5 && !prStuck) { prTry = { s: prScale, f }; prCeil = Math.min(prCeil, prScale - 0.01); setScale(Math.max(0.5, +(prScale - 0.15).toFixed(2))); }
+  else if (f > 57 && prScale + 0.1 <= prCeil) setScale(+(prScale + 0.1).toFixed(2));
+}
 function applyQuality() {
-  renderer.setPixelRatio(quality === 'high' ? Math.min(devicePixelRatio, 1.5) : 0.75);
+  prCeil = 1; prScale = 1; prTry = null; prStuck = false; // a new setting starts sharp and finds its own level again
+  renderer.setPixelRatio(basePR());
   renderer.shadowMap.enabled = quality === 'high';
   if (M?.moonLow) M.moonLow.light.intensity = quality === 'high' ? M.moonLow.high : M.moonLow.low;
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
@@ -2654,6 +2756,140 @@ $('#btnPlay').onclick = () => {
   requestLock();
 };
 
+// ---------------------------------------------------------------- warm-up on the title screen
+// The first guardian of each kind used to cost 20-50 ms (cutting its scan into pieces) and the first draw of a new
+// weapon compiled shaders mid-fight: both showed as a hitch. While the title screen is up, cut every guardian once,
+// send its textures to the GPU, build every weapon's viewmodel once, and compile all their shaders.
+function warmUp() {
+  const types = Object.keys(FIGS).filter((t) => A.models[t]);
+  const holder = new THREE.Group(); holder.position.set(0, -200, 0); scene.add(holder);
+  let k = 0;
+  // compile for both ways the world is drawn: into the bloom composer (HIGH) and straight to the screen (LOW);
+  // the two need different shader variants (tone mapping happens in a later pass on HIGH)
+  const compileBoth = (sc, cam) => {
+    const prev = renderer.getRenderTarget();
+    try { for (const rt of [composer.renderTarget1, null]) { renderer.setRenderTarget(rt); renderer.compile(sc, cam); } } catch (e) { console.warn('warm-up compile', e); }
+    renderer.setRenderTarget(prev);
+  };
+  const finish = () => { compileBoth(scene, camera); scene.remove(holder); };
+  compileBoth(scene, camera); // the whole map now, at load: its first look round would otherwise compile mid-play
+  { // every weapon in the hands once (plain and Lanzón-blessed), then back to what was held: done at once, before play can start
+    const saved = { slots: P.slots, cur: P.cur }, w0 = performance.now();
+    try {
+      for (const [id, w] of Object.entries(WEAPONS)) if (w.mag) for (const pap of [false, true]) {
+        P.slots = [{ id, pap, mag: w.mag, res: w.res }]; P.cur = 0;
+        buildViewmodel(); vm?.root.traverse((o) => { o.visible = true; }); // parts shown only mid-shot get compiled too
+        renderer.setRenderTarget(null); renderer.compile(vmScene, vmCam);
+      }
+    } catch (e) { console.warn('warm-up weapons', e); }
+    P.slots = saved.slots; P.cur = saved.cur; buildViewmodel();
+    console.info(`warm-up: weapons ${Math.round(performance.now() - w0)} ms`);
+  }
+  const step = () => {
+    if (k < types.length) {
+      const t = types[k++];
+      try {
+        let src = null; A.models[t].traverse((o) => { if (o.isMesh && !src) src = o; });
+        if (src) {
+          const st = new Statue(t, src, 0.01);
+          st.root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; if (o.material.map) renderer.initTexture(o.material.map); } });
+          holder.add(st.root);
+        }
+        sampleColor(t); // reads the texture back from the GPU: slow the first time
+      } catch (e) { console.warn('warm-up', t, e); }
+      setTimeout(step, 60); return;
+    }
+    // the clay chips and dust every spawn throws up
+    holder.add(new THREE.Mesh(shardGeos[0], matFor('#3a2e22')), new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0.55, depthWrite: false })));
+    finish();
+  };
+  setTimeout(step, 500);
+}
+
+// ---------------------------------------------------------------- the moon's shadow, fitted to the map
+// The moon's shadow map is spread over exactly the ground you can walk on (seen along the moon's rays), so no texel
+// is spent on mountains you never reach and every room, underground ones included, sits inside it. Outside a
+// shadow map the moon lights everything, which would light the underground galleries through their roofs.
+function fitMoonShadow() {
+  let moon = null;
+  scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow && !moon) moon = o; });
+  if (!moon) return;
+  moon.updateMatrixWorld(); moon.target.updateMatrixWorld();
+  const cam = moon.shadow.camera;
+  cam.position.setFromMatrixPosition(moon.matrixWorld);
+  cam.lookAt(new V3().setFromMatrixPosition(moon.target.matrixWorld));
+  cam.updateMatrixWorld();
+  const inv = cam.matrixWorldInverse, v = new V3();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, d1 = 0, n = 0;
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const x = GX0 + (i + 0.5) * CELL, z = GZ0 + (j + 0.5) * CELL;
+    if (!M.walkable(x, z)) continue;
+    n++;
+    for (const y of [0, 3.2]) {
+      v.set(x, y, z).applyMatrix4(inv);
+      x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); d1 = Math.max(d1, -v.z);
+    }
+  }
+  if (!n) return;
+  const pad = 2.5;
+  Object.assign(cam, { left: x0 - pad, right: x1 + pad, bottom: y0 - pad, top: y1 + pad, near: 1, far: d1 + 12 });
+  cam.updateProjectionMatrix();
+  // keep the texels about 2.5 cm wide or finer
+  const size = Math.min(4096, Math.max(2048, 2 ** Math.ceil(Math.log2(Math.max(x1 - x0, y1 - y0) / 0.025))));
+  if (moon.shadow.mapSize.x !== size) { moon.shadow.mapSize.set(size, size); moon.shadow.map?.dispose(); moon.shadow.map = null; }
+}
+
+// ---------------------------------------------------------------- static batching
+// The maps are built from thousands of separate walls, beams, plinths and frames: drawn one by one that was
+// ~2,200 draw calls a frame (plus ~1,450 more for the shadows), which is what made slower computers lag.
+// Pieces that never move or change are merged here, one mesh per material per 20 m square, so they look
+// exactly the same but cost a few hundred calls. Anything the game can touch later is left alone: whatever
+// the map object M points to (doors, barricades, racks, shrines, braziers...), anything see-through or drawn
+// in a set order (glass, flames, sky), multi-material pieces, and pieces with children.
+function staticCandidates() {
+  const keep = new Set(), seen = new Set();
+  const mark = (v, d) => {
+    if (!v || typeof v !== 'object' || seen.has(v) || d > 5 || v === scene) return;
+    seen.add(v);
+    if (v.isObject3D) { v.traverse((o) => keep.add(o)); return; }
+    if (v.isMaterial || v.isTexture || v.isBufferGeometry || ArrayBuffer.isView(v) || v instanceof Map) return;
+    if (Array.isArray(v)) { for (const x of v) mark(x, d + 1); return; }
+    for (const k in v) mark(v[k], d + 1);
+  };
+  mark(M, 0);
+  const ok = (m) => m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial;
+  return scene.children.filter((o) => o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !keep.has(o) && o.visible && !o.children.length
+    && o.renderOrder === 0 && !Array.isArray(o.material) && ok(o.material) && !o.material.transparent
+    && o.material.fog !== false && !o.geometry.morphAttributes?.position && o.geometry.attributes.position);
+}
+function batchStatic() {
+  const groups = new Map(), CH = 20;
+  for (const o of staticCandidates()) {
+    const g = o.geometry, names = Object.keys(g.attributes).sort();
+    o.updateMatrixWorld(true);
+    if (!g.boundingSphere) g.computeBoundingSphere();
+    const ctr = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
+    const key = [o.material.uuid, o.castShadow, o.receiveShadow, !!g.index, names.map((n) => n + g.attributes[n].itemSize).join(','),
+      Math.floor(ctr.x / CH), Math.floor(ctr.z / CH)].join('|');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(o);
+  }
+  let before = 0, after = 0;
+  for (const list of groups.values()) {
+    before += list.length;
+    if (list.length < 2) { after++; continue; }
+    const geos = list.map((o) => { const g = o.geometry.clone(); g.applyMatrix4(o.matrixWorld); for (const k of Object.keys(g.morphAttributes)) delete g.morphAttributes[k]; g.clearGroups(); return g; });
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!merged) { after += list.length; continue; } // incompatible after all: leave them as they were
+    const m = new THREE.Mesh(merged, list[0].material);
+    m.castShadow = list[0].castShadow; m.receiveShadow = list[0].receiveShadow; m.name = 'static';
+    for (const o of list) scene.remove(o);
+    scene.add(m); after++;
+  }
+  console.info(`static batching: ${before} pieces -> ${after} meshes`);
+}
+
 // ---------------------------------------------------------------- boot
 (async () => {
   applyMapText();
@@ -2675,6 +2911,9 @@ $('#btnPlay').onclick = () => {
   // fit the hands to every perk vessel in the background, one every 400 ms, so the first drink never stalls
   M.shrines.forEach((sh, k) => setTimeout(() => { if (sh.held) heldVessel(sh); }, 1500 + k * 400));
   lanzon = { busy: 0 };
+  if (!/[?&]nobatch/.test(location.search)) batchStatic();
+  fitMoonShadow();
+  warmUp();
   P.pos.set(M.start.x, 0, M.start.z); P.yaw = M.start.yaw;
   camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   $('#credits').innerHTML = 'From The Precolumbian Museum open-access collection (CC0):<br>' +
@@ -2684,5 +2923,5 @@ $('#btnPlay').onclick = () => {
   $('#loading').classList.add('hidden');
   G.state = 'title';
   requestAnimationFrame(loop);
-  window.__z = { G, P, M, MAP_ID, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
+  window.__z = { staticCandidates, get prScale() { return prScale; }, G, P, M, MAP_ID, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
 })();

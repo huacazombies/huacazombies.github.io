@@ -8,7 +8,7 @@
 // Same interface as map.js: buildMap(scene, A) returns M.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, speckle, masonryTex, stoneTex, carveTex, quadGeo, flatGeo, arcGeo, flameTexs } from './map.js?v=68';
+import { canvasTex, bumpTex, emissiveMat, speckle, masonryTex, stoneTex, carveTex, quadGeo, flatGeo, arcGeo, flameTexs } from './map.js?v=69';
 
 const V3 = THREE.Vector3;
 export const CELL = 0.5, GX0 = -36, GZ0 = -30, GW = 144, GH = 120; // walk grid: x -36..36, z -30..30
@@ -112,15 +112,39 @@ export function buildMap(scene, A) {
     { wall: '#3a3a38' }, // 9 storerooms: bare concrete
     { wall: '#4a443e' }, // 10 passages
   ];
-  const wallMats = STYLES.map((s) => s && new THREE.MeshStandardMaterial({ map: s.stone ? masonryTex(220, 5, 34, '#121314') : plasterTex(s.wall), roughness: 0.92, side: THREE.DoubleSide }));
-  const skirtMat = new THREE.MeshStandardMaterial({ color: '#0d0b0a', roughness: 0.6 });
-  const floorMat = new THREE.MeshStandardMaterial({ map: tileTex(), roughness: 0.32, metalness: 0.05 });
+  const wallMats = STYLES.map((s) => {
+    if (!s) return null;
+    const tex = s.stone ? masonryTex(220, 5, 34, '#121314') : plasterTex(s.wall);
+    return new THREE.MeshStandardMaterial({
+      map: tex,
+      bumpMap: bumpTex(tex, s.stone ? 'grayscale(1) contrast(1.9)' : 'grayscale(1) contrast(1.3)'),
+      bumpScale: s.stone ? 0.03 : 0.008,
+      roughness: s.stone ? 0.88 : 0.92,
+      side: THREE.DoubleSide,
+    });
+  });
+  const skirtMat = new THREE.MeshStandardMaterial({ color: '#0d0b0a', roughness: 0.5 });
+  const tTex = tileTex();
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: tTex,
+    bumpMap: bumpTex(tTex, 'grayscale(1) contrast(1.6)'),
+    bumpScale: 0.012,
+    roughnessMap: bumpTex(tTex, 'grayscale(1) contrast(1.5)', true),
+    roughness: 0.34, metalness: 0.05,
+  });
   const ceilMat = new THREE.MeshStandardMaterial({ map: plasterTex('#6e6a64', 0.35), roughness: 1, side: THREE.DoubleSide });
-  const capMat = new THREE.MeshStandardMaterial({ map: marbleTex(), roughness: 0.4 }); // marble: plinth tops, the Shell Lord's dais
+  const mTex = marbleTex();
+  const capMat = new THREE.MeshStandardMaterial({
+    map: mTex,
+    bumpMap: bumpTex(mTex, 'grayscale(1) contrast(1.4)'),
+    bumpScale: 0.006,
+    roughnessMap: bumpTex(mTex, 'grayscale(1) contrast(1.3)', true),
+    roughness: 0.35,
+  }); // marble: plinth tops, the Shell Lord's dais
   const plinthMat = new THREE.MeshStandardMaterial({ color: '#d9d3c7', roughness: 0.85 });
-  const darkMat = new THREE.MeshStandardMaterial({ color: '#1a1714', roughness: 0.7 });
-  const brassMat = new THREE.MeshStandardMaterial({ color: '#a8803e', roughness: 0.35, metalness: 0.8 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#b8d4e0', transparent: true, opacity: 0.1, roughness: 0.05, metalness: 0.2, depthWrite: false, side: THREE.DoubleSide });
+  const darkMat = new THREE.MeshStandardMaterial({ color: '#1a1714', roughness: 0.65 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: '#b48a46', roughness: 0.3, metalness: 0.85 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#b8d4e0', transparent: true, opacity: 0.11, roughness: 0.04, metalness: 0.25, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
   const glassEdge = new THREE.LineBasicMaterial({ color: '#2a2620' });
 
   // ---- rooms, passages and storerooms
@@ -173,13 +197,19 @@ export function buildMap(scene, A) {
   // skylights: [x0, z0, x1, z1]
   const SKY = [[-26, -1, -18, 1], [-26, -18, -18, -16], [-8, -20, 0, -18], [10, -16, 20, -14], [-8, 14, 0, 16], [10, 19.5, 20, 21], [17, -1, 27, 1]];
   for (const s of SKY) paint(sky, ...s, 1);
+  // Only objects inside the Rotunda or under a skylight shaft ever receive direct moonL rays
+  const inMoon = (x, z, r = 2) => Math.hypot(x, z) < 11.5 || SKY.some(([x0, z0, x1, z1]) => x >= x0 - 4 - r && x <= x1 + 4 + r && z >= z0 - 4 - r && z <= z1 + 4 + r);
   M.visAt = (x, z) => { const i = ci(x), j = cj(z); return i < 0 || j < 0 || i >= GW || j >= GH ? 0 : vis[j * GW + i]; };
 
   // ---- walls (with a dark skirting board), floors and ceilings from the visual grid
   const V = (i, j) => (i < 0 || j < 0 || i >= GW || j >= GH ? 0 : vis[j * GW + i]);
   const S = (i, j) => (i < 0 || j < 0 || i >= GW || j >= GH ? 10 : sty[j * GW + i] || 10);
   const runs = new Map();
-  const emit = (r) => { const u0 = Math.abs(r.ax - r.bx) > 1e-6 ? r.ax : r.az; mesh(quadGeo(r.ax, r.az, r.bx, r.bz, r.y0, r.y1, 2, 2, u0), r.mat, r.y1 - r.y0 > 0.3, true); };
+  const emit = (r) => {
+    const u0 = Math.abs(r.ax - r.bx) > 1e-6 ? r.ax : r.az;
+    const mx = (r.ax + r.bx) * 0.5, mz = (r.az + r.bz) * 0.5;
+    mesh(quadGeo(r.ax, r.az, r.bx, r.bz, r.y0, r.y1, 2, 2, u0), r.mat, r.y1 - r.y0 > 0.3 && inMoon(mx, mz, 6), true);
+  };
   const push = (key, mat, ax, az, bx, bz, y0, y1) => {
     const k = key + '|' + y0 + '|' + y1 + '|' + mat.uuid, r = runs.get(k);
     if (r && Math.abs(r.bx - ax) < 1e-6 && Math.abs(r.bz - az) < 1e-6) { r.bx = bx; r.bz = bz; return; }
@@ -255,16 +285,17 @@ export function buildMap(scene, A) {
   }
 
   // ---- the pieces: scans on plinths under glass, lit from above, each with its label
-  const glow = (o, color, k) => o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(color); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = k; c.castShadow = true; } });
+  const glow = (o, color, k, cast = false) => o.traverse((c) => { if (c.isMesh) { c.material = emissiveMat(c.material, color, k); c.castShadow = cast; } });
   const vitrine = (ids, x, z, { w = 1.0, d = 0.8, ph = 0.95, size = 0.55, ry = 0, ceil = GAL_H, glass = true, lit = true } = {}) => {
-    const pl = mesh(new THREE.BoxGeometry(w, ph, d), plinthMat, true, true); pl.position.set(x, ph / 2, z); pl.rotation.y = ry;
+    const cast = inMoon(x, z, Math.max(w, d));
+    const pl = mesh(new THREE.BoxGeometry(w, ph, d), plinthMat, cast, true); pl.position.set(x, ph / 2, z); pl.rotation.y = ry;
     const top = mesh(new THREE.BoxGeometry(w + 0.04, 0.03, d + 0.04), capMat, false, true); top.position.set(x, ph + 0.015, z); top.rotation.y = ry;
     const ax = Math.cos(ry), az = -Math.sin(ry); // along the plinth's width
     let maxH = 0;
     ids.forEach((id, k) => {
       const tpl = A.models[id]; if (!tpl) return;
       const o = tpl.clone(true), sz = A.meta.models[id].size, s = size / Math.max(sz[1], sz[0] * 0.8, sz[2] * 0.8);
-      o.scale.setScalar(s); glow(o, '#ffd8a8', 0.16);
+      o.scale.setScalar(s); glow(o, '#ffd8a8', 0.16, cast);
       const t = ids.length > 1 ? (k / (ids.length - 1) - 0.5) * (w - size * 0.9) : 0;
       o.position.set(x + ax * t, ph + 0.03, z + az * t); o.rotation.y = ry + rr(-0.25, 0.25);
       add(o); maxH = Math.max(maxH, sz[1] * s);
@@ -314,9 +345,9 @@ export function buildMap(scene, A) {
     s.position.set(x + nx * 0.03, y, z + nz * 0.03); s.rotation.y = Math.atan2(nx, nz);
   };
   const bench = (x, z, alongX) => {
-    const w = alongX ? 2.2 : 0.6, d = alongX ? 0.6 : 2.2;
-    const top = mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.55 }), true, true); top.position.set(x, 0.45, z);
-    for (const s of [-1, 1]) { const leg = mesh(new THREE.BoxGeometry(alongX ? 0.08 : 0.5, 0.4, alongX ? 0.5 : 0.08), canMat, true, true); leg.position.set(x + (alongX ? s * 0.9 : 0), 0.2, z + (alongX ? 0 : s * 0.9)); }
+    const w = alongX ? 2.2 : 0.6, d = alongX ? 0.6 : 2.2, cast = inMoon(x, z, 1.5);
+    const top = mesh(new THREE.BoxGeometry(w, 0.1, d), new THREE.MeshStandardMaterial({ color: '#2b1d14', roughness: 0.55 }), cast, true); top.position.set(x, 0.45, z);
+    for (const s of [-1, 1]) { const leg = mesh(new THREE.BoxGeometry(alongX ? 0.08 : 0.5, 0.4, alongX ? 0.5 : 0.08), canMat, cast, true); leg.position.set(x + (alongX ? s * 0.9 : 0), 0.2, z + (alongX ? 0 : s * 0.9)); }
     block(x - w / 2 - 0.1, z - d / 2 - 0.1, x + w / 2 + 0.1, z + d / 2 + 0.1);
   };
   const rises = (zone, pts) => { for (const [x, z] of pts) M.rises.push({ zone, pos: new V3(x, 0, z) }); };
@@ -418,7 +449,8 @@ export function buildMap(scene, A) {
       const s = Math.min(size / h, maxW / w, maxD / d);
       const o = A.scan[id].clone(true); o.scale.setScalar(s);
       const yaw = ry + rr(-0.12, 0.12); o.position.set(x, y, z); o.rotation.y = yaw;
-      o.traverse((c) => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; c.material = c.material.clone(); c.material.emissive = new THREE.Color('#ffffff'); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.12; } });
+      const cast = inMoon(x, z, 1);
+      o.traverse((c) => { if (c.isMesh) { c.castShadow = cast; c.receiveShadow = true; c.material = emissiveMat(c.material, '#ffffff', 0.12); } });
       add(o);
       const sh = new THREE.PlaneGeometry(w * s * 1.15, Math.max(d * s * 1.15, 0.08)).rotateX(-Math.PI / 2);
       sh.rotateY(yaw); sh.translate(x, y + 0.002, z); shadows.push(sh);
@@ -464,8 +496,8 @@ export function buildMap(scene, A) {
   };
   const caseDark = new THREE.MeshStandardMaterial({ color: '#1b1917', roughness: 0.55 });
   const deckMat = new THREE.MeshStandardMaterial({ color: '#cfc6b4', roughness: 0.95 });
-  const caseGlass = new THREE.MeshStandardMaterial({ color: '#cfe4ee', transparent: true, opacity: 0.08, roughness: 0.04, metalness: 0.1, depthWrite: false, side: THREE.DoubleSide });
-  const shelfGlass = new THREE.MeshStandardMaterial({ color: '#d6ecf2', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.1, depthWrite: false });
+  const caseGlass = new THREE.MeshStandardMaterial({ color: '#cfe4ee', transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0.18, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+  const shelfGlass = new THREE.MeshStandardMaterial({ color: '#d6ecf2', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.15, envMapIntensity: 1.2, depthWrite: false });
   const ledMat = new THREE.MeshBasicMaterial({ color: '#fff1dc' });
   const railMat = new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.5, metalness: 0.5 });
   const cans = []; // track-light heads (one instanced mesh at the end)
@@ -486,7 +518,7 @@ export function buildMap(scene, A) {
     const rx = nz, rz = -nx; // the case's right-hand direction, seen from the room
     const mx = (ax + bx) / 2, mz = (az + bz) / 2;
     const at = (lx, lz) => [mx + rx * lx + nx * lz, mz + rz * lx + nz * lz];
-    const part = (geo, mat, lx, y, lz, cast = true) => { const m = mesh(geo, mat, cast, true); const [x, z] = at(lx, lz); m.position.set(x, y, z); m.rotation.y = ry; return m; };
+    const part = (geo, mat, lx, y, lz, cast = false) => { const m = mesh(geo, mat, cast, true); const [x, z] = at(lx, lz); m.position.set(x, y, z); m.rotation.y = ry; return m; };
     part(new THREE.BoxGeometry(L, 0.8, D), caseDark, 0, 0.4, D / 2);                      // the cabinet
     part(new THREE.BoxGeometry(L - 0.04, 0.02, D - 0.06), deckMat, 0, 0.81, D / 2 - 0.01);  // the deck: linen
     backMats[back] ||= new THREE.MeshStandardMaterial({ map: plasterTex(back, 0.6), roughness: 1, emissive: back, emissiveIntensity: 0.35 });
@@ -609,7 +641,7 @@ export function buildMap(scene, A) {
 
   // ================================================================== 7. Maya
   { // the three-part effigy, big, on a stepped plinth
-    const s1 = mesh(new THREE.BoxGeometry(2.0, 0.3, 2.0), plinthMat, true, true); s1.position.set(15, 0.15, 16.6);
+    const s1 = mesh(new THREE.BoxGeometry(2.0, 0.3, 2.0), plinthMat, false, true); s1.position.set(15, 0.15, 16.6);
     vitrine(['tank'], 15, 16.6, { w: 1.4, d: 1.4, ph: 0.6, size: 1.05, glass: false });
     block(13.9, 15.5, 16.1, 17.7);
   }
@@ -631,21 +663,21 @@ export function buildMap(scene, A) {
       { im: A.img.p_curls.image, x: 0.03, y: 0.66, w: 0.94, h: 0.32 },
     ], { hue: 38, sat: 6, lit: 56, depth: 5 });
     const sideMat = new THREE.MeshStandardMaterial({ map: stoneTex(35, 8, 45), roughness: 0.8 });
-    const fm = new THREE.MeshStandardMaterial({ map: lt, roughness: 0.75 });
-    const l = mesh(new THREE.BoxGeometry(0.9, 4.6, 0.6), [sideMat, sideMat, sideMat, sideMat, fm, fm], true, true);
+    const fm = new THREE.MeshStandardMaterial({ map: lt, bumpMap: lt.userData.bump, bumpScale: 0.06, roughness: 0.72 });
+    const l = mesh(new THREE.BoxGeometry(0.9, 4.6, 0.6), [sideMat, sideMat, sideMat, sideMat, fm, fm], false, true);
     l.position.set(30, 2.3, 0); l.rotation.y = -Math.PI / 2; // its carved face looks west, down the hall
     const base = mesh(new THREE.BoxGeometry(1.4, 0.25, 1.8), capMat, false, true); base.position.set(30, 0.12, 0);
     paintCircle(M.grid, 30, 0, 0.95, 0);
     const glowL = new THREE.PointLight('#7fd6c0', 0, 7, 1.5); glowL.position.set(29.3, 2.5, 0); add(glowL); M.lanzonGlow = glowL;
     for (const z of [-1.6, 1.6]) spot(28.6, z, HALL_H, 10, '#ffe0b8', 9);
     // brass stanchions and a rope in front of it
-    for (const z of [-1.4, -0.47, 0.47, 1.4]) { const p = mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.95, 10), brassMat, true); p.position.set(28.4, 0.47, z); }
+    for (const z of [-1.4, -0.47, 0.47, 1.4]) { const p = mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.95, 10), brassMat, false); p.position.set(28.4, 0.47, z); }
     { const rope = mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.8, 6).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#6a1414', roughness: 0.8 })); rope.position.set(28.4, 0.88, 0); block(28.2, -1.5, 28.65, 1.5); }
     // the Tello Obelisk, cast in plaster, freestanding across the hall
-    const obFace = (ims) => new THREE.MeshStandardMaterial({ map: carveTex(256, 1280, ims.map((im, k) => ({ im: A.img[im].image, x: 0.05, y: 0.02 + k * (0.96 / ims.length), w: 0.9, h: 0.96 / ims.length - 0.02 })), { hue: 36, sat: 5, lit: 58, depth: 5 }), roughness: 0.8 });
+    const obFace = (ims) => { const t = carveTex(256, 1280, ims.map((im, k) => ({ im: A.img[im].image, x: 0.05, y: 0.02 + k * (0.96 / ims.length), w: 0.9, h: 0.96 / ims.length - 0.02 })), { hue: 36, sat: 5, lit: 58, depth: 5 }); return new THREE.MeshStandardMaterial({ map: t, bumpMap: t.userData.bump, bumpScale: 0.055, roughness: 0.78 }); };
     const obA = obFace(['p_eyes', 'p_fanged', 'p_face']), obB = obFace(['p_curls', 'p_cross']), obTop = new THREE.MeshStandardMaterial({ map: stoneTex(36, 5, 58), roughness: 0.85 });
-    const ob = mesh(new THREE.BoxGeometry(0.62, 3.4, 0.42), [obB, obB, obTop, obTop, obA, obA], true, true); ob.position.set(24, 1.95, 3.4);
-    const obBase = mesh(new THREE.BoxGeometry(1.4, 0.25, 1.2), capMat, true, true); obBase.position.set(24, 0.125, 3.4); block(23.2, 2.7, 24.8, 4.1);
+    const ob = mesh(new THREE.BoxGeometry(0.62, 3.4, 0.42), [obB, obB, obTop, obTop, obA, obA], inMoon(24, 3.4, 1), true); ob.position.set(24, 1.95, 3.4);
+    const obBase = mesh(new THREE.BoxGeometry(1.4, 0.25, 1.2), capMat, false, true); obBase.position.set(24, 0.125, 3.4); block(23.2, 2.7, 24.8, 4.1);
     spot(24, 2.4, HALL_H, 9);
     vitrine(['raptor'], 24, -3.4, { w: 0.8, d: 0.8, ph: 1.0, size: 0.42, ceil: HALL_H });
     wallCase('chavin', 22.4, -6, 26.2, -6, 0, 1, 3, 3, { ceil: HALL_H, back: '#1a1a1a' });
@@ -659,8 +691,8 @@ export function buildMap(scene, A) {
 
   // ================================================================== 4. the Great Rotunda
   const rotTex = plasterTex('#a79c86'); rotTex.repeat.set(6, 2);
-  const rotMat = new THREE.MeshStandardMaterial({ map: rotTex, roughness: 0.9, side: THREE.DoubleSide });
-  const dadoMat = new THREE.MeshStandardMaterial({ map: marbleTex(), roughness: 0.45, side: THREE.DoubleSide });
+  const rotMat = new THREE.MeshStandardMaterial({ map: rotTex, bumpMap: bumpTex(rotTex, 'grayscale(1) contrast(1.3)'), bumpScale: 0.008, roughness: 0.9, side: THREE.DoubleSide });
+  const dadoMat = new THREE.MeshStandardMaterial({ map: mTex, roughnessMap: capMat.roughnessMap, roughness: 0.36, side: THREE.DoubleSide });
   {
     const OW = 0.155, PI = Math.PI;
     const open = [-PI / 2, 0, PI / 2, PI];
@@ -669,14 +701,14 @@ export function buildMap(scene, A) {
     for (const a of open) mesh(arcGeo(0, 0, ROT_R, a - OW, a + OW, PASS_H, ROT_WALL, 6, 2), rotMat, true, true); // lintels
     for (const a of open) for (const s of [-1, 1]) { const b = a + s * OW, p = mesh(new THREE.BoxGeometry(0.45, PASS_H + 0.2, 0.45), capMat, true, true); p.position.set(Math.cos(b) * (ROT_R - 0.1), (PASS_H + 0.2) / 2, Math.sin(b) * (ROT_R - 0.1)); p.rotation.y = -b; }
     // floor: marble, a dark ring at the wall
-    const fl = mesh(new THREE.CircleGeometry(ROT_R, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: marbleTex(), roughness: 0.28 }));
-    fl.material.map.repeat.set(5, 5); fl.material.map.wrapS = fl.material.map.wrapT = THREE.RepeatWrapping;
+    const flMap = marbleTex(); flMap.repeat.set(5, 5);
+    const fl = mesh(new THREE.CircleGeometry(ROT_R, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: flMap, roughnessMap: bumpTex(flMap, 'grayscale(1) contrast(1.3)', true), roughness: 0.26, metalness: 0.04 }));
     const ring = mesh(new THREE.RingGeometry(ROT_R - 0.7, ROT_R, 72).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: 0.3 })); ring.position.y = 0.005;
     const ring2 = mesh(new THREE.RingGeometry(2.6, 2.9, 64).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2a2420', roughness: 0.3 })); ring2.position.y = 0.005;
     // cornice, coffered dome, the open oculus
     const cor = mesh(new THREE.CylinderGeometry(ROT_R - 0.15, ROT_R - 0.15, 0.4, 72, 1, true), capMat, true, true); cor.position.y = ROT_WALL + 0.2; cor.material.side = THREE.DoubleSide;
     const dTex = cofferTex(); dTex.repeat.set(24, 6);
-    const dome = mesh(new THREE.SphereGeometry(ROT_R, 72, 24, 0, TAU, 0.2, Math.PI / 2 - 0.2), new THREE.MeshStandardMaterial({ map: dTex, roughness: 0.95, side: THREE.BackSide, shadowSide: THREE.DoubleSide }), true, true);
+    const dome = mesh(new THREE.SphereGeometry(ROT_R, 72, 24, 0, TAU, 0.2, Math.PI / 2 - 0.2), new THREE.MeshStandardMaterial({ map: dTex, bumpMap: bumpTex(dTex, 'grayscale(1) contrast(1.6)'), bumpScale: 0.04, roughness: 0.92, side: THREE.BackSide, shadowSide: THREE.DoubleSide }), true, true);
     dome.scale.y = 0.6; dome.position.y = ROT_WALL + 0.4;
     // a skin over the dome so the moon only reaches in through the oculus
     const shell = mesh(new THREE.SphereGeometry(ROT_R + 0.3, 48, 16, 0, TAU, 0.2, Math.PI / 2 - 0.2), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), true, false); shell.scale.y = 0.6; shell.position.y = ROT_WALL + 0.4;
@@ -723,13 +755,15 @@ export function buildMap(scene, A) {
   M.bossRises = M.rises.filter((r) => r.zone === 4);
 
   // ---- storerooms: crates inside, a dim work light, plank barricades the guardians tear down
-  const plankGeo = new THREE.BoxGeometry(1.06, 0.36, 0.08), plankMat = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.9 });
-  const crateMat = new THREE.MeshStandardMaterial({ map: woodTex(), roughness: 0.95 });
+  const wTex = woodTex(), wBump = bumpTex(wTex, 'grayscale(1) contrast(1.8)');
+  const plankGeo = new THREE.BoxGeometry(1.06, 0.36, 0.08), plankMat = new THREE.MeshStandardMaterial({ map: wTex, bumpMap: wBump, bumpScale: 0.02, roughness: 0.9 });
+  const crateMat = new THREE.MeshStandardMaterial({ map: wTex, bumpMap: wBump, bumpScale: 0.02, roughness: 0.95 });
   for (const [x, z, nx, nz, zone] of STORES) {
     const at = new V3(x + nx * 0.25, 0, z + nz * 0.25);
     const w = { zone, inside: new V3(x + nx * 2.2, 0, z + nz * 2.2), front: new V3(x - nx * 1.0, 0, z - nz * 1.0), n: 5, max: 5, blocks: [], home: [], dir: new V3(-nx, 0, -nz) };
+    const cast = inMoon(at.x, at.z, 1);
     for (let k = 0; k < 5; k++) {
-      const b = mesh(plankGeo, plankMat, true, true);
+      const b = mesh(plankGeo, plankMat, cast, true);
       b.position.set(at.x, 0.2 + k * 0.4, at.z); b.rotation.y = (Math.abs(nx) > 0 ? Math.PI / 2 : 0) + rr(-0.06, 0.06); b.rotation.z = rr(-0.05, 0.05);
       w.blocks.push(b); w.home.push(b.position.clone());
     }
@@ -737,19 +771,20 @@ export function buildMap(scene, A) {
     // crates stacked in the corners of the store
     const tx = Math.abs(nz), tz = Math.abs(nx);
     for (const [s, d, hh] of [[-1, 2.9, 0.7], [1, 3.0, 0.9], [-1, 2.9, 0.5]]) {
-      const c = mesh(new THREE.BoxGeometry(0.75, hh, 0.75), crateMat, true, true);
+      const c = mesh(new THREE.BoxGeometry(0.75, hh, 0.75), crateMat, false, true);
       c.position.set(x + nx * d + tx * s * 1.0, hh / 2 + (hh === 0.5 ? 0.7 : 0), z + nz * d + tz * s * 1.0); c.rotation.y = rr(-0.2, 0.2);
     }
     const v = vlight('#ff7a4a', 3, 4.5, 2); v.position.set(x + nx * 2.2, 2.1, z + nz * 2.2);
   }
 
   // ---- shutters: roll-up steel doors in the passages (game.js lifts them by y0 + dy)
-  const shMat = new THREE.MeshStandardMaterial({ map: shutterTex(), roughness: 0.5, metalness: 0.55 });
+  const sTex = shutterTex(); sTex.repeat.set(1, PASS_H / 1.2);
+  const shMat = new THREE.MeshStandardMaterial({ map: sTex, bumpMap: bumpTex(sTex, 'grayscale(1) contrast(1.8)'), bumpScale: 0.025, roughness: 0.45, metalness: 0.6 });
   const mkDoor = (id, cost, zoneTo, x, z, alongX, name, sub) => {
-    const m = mesh(new THREE.BoxGeometry(3.0, PASS_H, 0.1), shMat, true, true);
-    m.material.map.repeat.set(1, PASS_H / 1.2);
+    const cast = inMoon(x, z, 2);
+    const m = mesh(new THREE.BoxGeometry(3.0, PASS_H, 0.1), shMat, cast, true);
     m.position.set(x, PASS_H / 2, z); m.rotation.y = alongX ? Math.PI / 2 : 0;
-    const hood = mesh(new THREE.BoxGeometry(3.0, 0.28, 0.34), darkMat, true, true); hood.position.set(x, PASS_H - 0.14, z); hood.rotation.y = m.rotation.y;
+    const hood = mesh(new THREE.BoxGeometry(3.0, 0.28, 0.34), darkMat, false, true); hood.position.set(x, PASS_H - 0.14, z); hood.rotation.y = m.rotation.y;
     M.doors.push({ id, cost, zone: zoneTo, mesh: m, open: false, t: 0, pos: new V3(x, 0, z), name, sub, y0: PASS_H / 2, dy: PASS_H - 0.1 });
   };
   mkDoor(10, 750, 4, -11.8, 0, true, 'THE GREAT ROTUNDA', 'the Shell Lord keeps his court under the dome');
@@ -770,7 +805,7 @@ export function buildMap(scene, A) {
     const g = new THREE.Group();
     const cloth = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.6), new THREE.MeshStandardMaterial({ map: A.img[tex], roughness: 1, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: A.img[tex], emissiveIntensity: 0.15 }));
     cloth.position.set(-0.75, 1.55, 0); g.add(cloth);
-    const niche = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.0, 0.1), darkMat); niche.position.set(0.5, 1.45, 0.05); niche.castShadow = niche.receiveShadow = true; g.add(niche);
+    const niche = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.0, 0.1), darkMat); niche.position.set(0.5, 1.45, 0.05); niche.castShadow = inMoon(x, z); niche.receiveShadow = true; g.add(niche);
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.8), new THREE.MeshStandardMaterial({ color: '#4a3826', roughness: 1, emissive: '#3a2410', emissiveIntensity: 0.5 })); back.position.set(0.5, 1.45, 0.101); g.add(back);
     for (const px of [0.1, 0.9]) { const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.16, 8).rotateX(Math.PI / 2), brassMat); peg.position.set(px, 1.36, 0.18); g.add(peg); }
     const rack = new THREE.Group(); rack.position.set(0.5, 1.41, 0.2); g.add(rack);
@@ -788,14 +823,15 @@ export function buildMap(scene, A) {
   // ---- perk shrines: as in Chavín, the real vessel on its altar, its photo on a stele, a glow in the perk's colour
   M.shrines = [];
   const altarTex = carveTex(384, 288, [{ im: A.img.tex_faces.image, x: 0.03, y: 0.06, w: 0.94, h: 0.88 }], { hue: 30, sat: 9, lit: 44, pigment: 0.12 });
-  const altarMat = new THREE.MeshStandardMaterial({ map: altarTex, roughness: 0.9 });
+  const altarMat = new THREE.MeshStandardMaterial({ map: altarTex, bumpMap: altarTex.userData.bump, bumpScale: 0.04, roughness: 0.88 });
   const altarSide = new THREE.MeshStandardMaterial({ map: stoneTex(30, 9, 42), roughness: 0.95 });
   const glowTex = canvasTex(64, 64, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); });
   const shrine = (perk, imgId, modelId, color, x, z, nx, nz) => {
     const g = new THREE.Group();
     let held = null;
+    const cast = inMoon(x, z, 1);
     const altar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.85, 0.6), [altarSide, altarSide, altarSide, altarSide, altarMat, altarSide]);
-    altar.position.set(0, 0.425, 0.1); altar.castShadow = altar.receiveShadow = true; g.add(altar);
+    altar.position.set(0, 0.425, 0.1); altar.castShadow = cast; altar.receiveShadow = true; g.add(altar);
     const im = A.img[imgId].image;
     const steleTex = canvasTex(256, 384, (c, W, H) => {
       c.fillStyle = '#4d4338'; c.fillRect(0, 0, W, H); speckle(c, 0, 0, W, H, 3000, 0.2);
@@ -803,13 +839,13 @@ export function buildMap(scene, A) {
       const s = Math.min((W - 64) / im.width, (H - 64) / im.height); c.drawImage(im, W / 2 - (im.width * s) / 2, H / 2 - (im.height * s) / 2, im.width * s, im.height * s);
     });
     const stele = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.5, 0.14), [altarSide, altarSide, altarSide, altarSide, new THREE.MeshStandardMaterial({ map: steleTex, roughness: 0.8, emissive: '#ffffff', emissiveMap: steleTex, emissiveIntensity: 0.18 }), altarSide]);
-    stele.position.set(0, 1.6, -0.2); stele.castShadow = true; g.add(stele);
+    stele.position.set(0, 1.6, -0.2); stele.castShadow = cast; stele.receiveShadow = true; g.add(stele);
     if (modelId && A.models[modelId]) {
       const o = A.models[modelId].clone(true), sz = A.meta.models[modelId].size, s = 0.42 / Math.max(sz[0], sz[1], sz[2]);
       o.scale.setScalar(s); o.position.set(0, 0.85, 0.12);
       if (modelId === 'bowl') o.rotation.x = Math.PI;
       { o.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(o); o.position.y += 0.85 - bb.min.y; }
-      o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissive = new THREE.Color(color); c.material.emissiveMap = c.material.map; c.material.emissiveIntensity = 0.25; c.castShadow = true; } });
+      o.traverse((c) => { if (c.isMesh) { c.material = emissiveMat(c.material, color, 0.25); c.castShadow = cast; } });
       g.add(o); held = o;
     }
     const gl = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -826,35 +862,31 @@ export function buildMap(scene, A) {
   shrine('fang', 'fanged_p', 'fanged', '#e08a2a', 16.5, -5.55, 0, 1);
 
   // ---- the quest: three ancient incense burners (incensarios), each beside a photo of the real one
-  const { flameTex, haloTex } = flameTexs();
   const flameMesh = (s) => {
-    const fMat = (map, color, opacity) => new THREE.SpriteMaterial({ map, color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
-    const m = new THREE.Group();
-    const outer = new THREE.Sprite(fMat(flameTex, '#ffb060', 0.95)); outer.center.set(0.5, 0.15); outer.scale.set(0.3 * s, 0.62 * s, 1); outer.position.y = -0.2 * s;
-    const inner = new THREE.Sprite(fMat(flameTex, '#fff0c8', 0.9)); inner.center.set(0.5, 0.15); inner.scale.set(0.13 * s, 0.3 * s, 1); inner.position.y = -0.19 * s;
-    const halo = new THREE.Sprite(fMat(haloTex, '#ff9a50', 0.35)); halo.scale.set(0.9 * s, 0.9 * s, 1); halo.position.y = -0.05 * s;
-    outer.material.color.multiplyScalar(2.4); inner.material.color.multiplyScalar(3);
-    m.add(halo, outer, inner); return m;
+    const m = new THREE.Object3D();
+    m.userData = { isFlame: true, baseScale: s };
+    return m;
   };
   M.bowls = [];
   const burner = (imgId, x, z, nx, nz) => {
-    const st = mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.75, 16), plinthMat, true, true); st.position.set(x, 0.375, z);
-    const b = mesh(new THREE.CylinderGeometry(0.42, 0.24, 0.42, 16), new THREE.MeshStandardMaterial({ color: '#5b3420', roughness: 0.85 }), true, true); b.position.set(x, 0.96, z);
+    const cast = inMoon(x, z, 1);
+    const st = mesh(new THREE.CylinderGeometry(0.3, 0.38, 0.75, 16), plinthMat, cast, true); st.position.set(x, 0.375, z);
+    const b = mesh(new THREE.CylinderGeometry(0.42, 0.24, 0.42, 16), new THREE.MeshStandardMaterial({ color: '#5b3420', roughness: 0.85 }), cast, true); b.position.set(x, 0.96, z);
     const coals = mesh(new THREE.CircleGeometry(0.36, 16).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2a1408', emissive: '#ff4a10', emissiveIntensity: 0.4 })); coals.position.set(x, 1.12, z);
     const fl = add(flameMesh(2.2)); fl.position.set(x, 1.5, z);
     const pl = vlight('#ff9040', 14, 14, 1.6); pl.position.set(x, 2.0, z);
     // the real incensario's photo on a stand behind it
     const t = A.img[imgId]; if (t) {
       const ar = t.image.width / t.image.height, h = 1.1, w = h * ar;
-      const st2 = mesh(new THREE.BoxGeometry(w + 0.16, h + 0.16, 0.06), frameMat, true, true); st2.position.set(x - nx * 1.1, 1.7, z - nz * 1.1); st2.rotation.y = Math.atan2(nx, nz);
+      const st2 = mesh(new THREE.BoxGeometry(w + 0.16, h + 0.16, 0.06), frameMat, cast, true); st2.position.set(x - nx * 1.1, 1.7, z - nz * 1.1); st2.rotation.y = Math.atan2(nx, nz);
       const pic = mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: t, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.3 }));
       pic.position.set(x - nx * 1.06, 1.7, z - nz * 1.06); pic.rotation.y = Math.atan2(nx, nz);
-      const post = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), brassMat, true); post.position.set(x - nx * 1.12, 0.575, z - nz * 1.12);
+      const post = mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8), brassMat, cast); post.position.set(x - nx * 1.12, 0.575, z - nz * 1.12);
       M.offerings.push({ id: imgId, pos: new V3(x + nx * 0.5, 0, z + nz * 0.5), look: new V3(x - nx * 1.06, 1.7, z - nz * 1.06), meta: A.meta.images[imgId] });
       block(x - nx * 1.1 - 0.3, z - nz * 1.1 - 0.3, x - nx * 1.1 + 0.3, z - nz * 1.1 + 0.3);
     }
     paintCircle(M.grid, x, z, 0.55, 0);
-    const o = { fl, pl, ph: rnd() * 10, base: 14, pos: new V3(x, 0, z) };
+    const o = { fl, pl, ph: rnd() * 10, base: 14, pos: new V3(x, 0, z), baseScale: 2.2 };
     M.flames.push(o); M.bowls.push(o);
   };
   burner('c_tlaloc', -4, -20.5, 0, 1);                // Colima: the Tlaloc rain-face burner
@@ -894,8 +926,8 @@ export function buildMap(scene, A) {
   scene.add(new THREE.HemisphereLight('#7a88a8', '#241c14', 0.85));
   const moonL = new THREE.DirectionalLight('#a9bdf0', 2.2);
   moonL.position.copy(MOON).multiplyScalar(80); moonL.target.position.set(0, 0, 0);
-  moonL.castShadow = true; moonL.shadow.mapSize.set(4096, 4096);
-  Object.assign(moonL.shadow.camera, { left: -44, right: 44, top: 44, bottom: -44, near: 1, far: 200 });
+  moonL.castShadow = true; moonL.shadow.mapSize.set(2048, 2048);
+  Object.assign(moonL.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 10, far: 160 });
   moonL.shadow.bias = -0.0006; moonL.shadow.normalBias = 0.04;
   scene.add(moonL, moonL.target);
   M.moonLow = { light: moonL, high: 2.2, low: 0.12 }; // without shadows (LOW graphics) the moon would light every floor
@@ -905,7 +937,7 @@ export function buildMap(scene, A) {
   for (const [room, list] of Object.entries(shown)) {
     const t = A.atlas[room]; if (!t) continue;
     const mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.62, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.2 });
-    const m = mesh(mergeGeometries(list), mat, true, true); m.name = 'display_' + room;
+    const m = mesh(mergeGeometries(list), mat, room === 'rotunda', true); m.name = 'display_' + room;
     list.forEach((g) => g.dispose());
   }
   if (shadows.length) {

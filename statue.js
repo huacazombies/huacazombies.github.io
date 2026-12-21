@@ -1,4 +1,4 @@
-﻿// The guardians: rigid museum scans brought to life as "living statues" (same idea as the arena's puppet.js).
+// The guardians: rigid museum scans brought to life as "living statues" (same idea as the arena's puppet.js).
 // The clay never bends. Life comes from whole-body motion on springs and from a few pieces cut off the scan
 // (head, arms, legs, the warrior's club) that swing rigidly about a pivot, showing the hollow inside.
 // Model units: base at y=0, +z = the figure's front, +x = the figure's own left.
@@ -99,45 +99,72 @@ for (const id of ['seated', 'warrior']) FIGS[id].hit = [[0, 0.28, 0, 0.26], [0, 
 
 // ------------------------------------------------------------------ cutting the scan
 const splitCache = new Map();
-function splitGeometry(id, src) {
+export function splitGeometry(id, src) {
   if (splitCache.has(id)) return splitCache.get(id);
   src.updateWorldMatrix(true, false);
   const geo = src.geometry.clone();
   geo.applyMatrix4(src.matrixWorld);
   const pieces = FIGS[id].pieces;
   const pos = geo.attributes.position;
-  const owner = new Int8Array(pos.count).fill(-1);
-  for (let v = 0; v < pos.count; v++) {
-    const x = pos.getX(v), y = pos.getY(v), z = pos.getZ(v);
+  const count = pos.count;
+  const owner = new Int8Array(count).fill(-1);
+  const pArr = pos.array;
+  for (let v = 0; v < count; v++) {
+    const x = pArr[v * 3], y = pArr[v * 3 + 1], z = pArr[v * 3 + 2];
     for (let p = 0; p < pieces.length; p++) if (pieces[p].test(x, y, z)) { owner[v] = p; break; }
   }
-  const index = geo.index ? geo.index.array : Array.from({ length: pos.count }, (_, i) => i);
-  // smooth shading: the scan's vertices are split wherever its texture atlas has a seam, which left creases
-  // and faceting across the figure; average the normals of every vertex that shares a position
+  const index = geo.index ? geo.index.array : null;
+  const idxLen = index ? index.length : count;
+  // smooth shading: open-addressing numeric spatial hash welds split UV seams with zero string allocations
   {
-    const n = new Float32Array(pos.count * 3), key = new Map(), q = (v) => Math.round(v * 1e4);
-    const ids = new Int32Array(pos.count);
-    for (let v = 0; v < pos.count; v++) { const k = q(pos.getX(v)) + ',' + q(pos.getY(v)) + ',' + q(pos.getZ(v)); let id = key.get(k); if (id === undefined) { id = key.size; key.set(k, id); } ids[v] = id; }
-    const acc = new Float32Array(key.size * 3);
-    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
-    for (let t = 0; t < index.length; t += 3) {
-      A.fromBufferAttribute(pos, index[t]); B.fromBufferAttribute(pos, index[t + 1]); C.fromBufferAttribute(pos, index[t + 2]);
-      e1.subVectors(B, A); e2.subVectors(C, A); e1.cross(e2); // area-weighted face normal
-      for (let k = 0; k < 3; k++) { const id = ids[index[t + k]] * 3; acc[id] += e1.x; acc[id + 1] += e1.y; acc[id + 2] += e1.z; }
+    const n = new Float32Array(count * 3);
+    const qx = new Int32Array(count), qy = new Int32Array(count), qz = new Int32Array(count);
+    const ids = new Int32Array(count);
+    let cap = 64; while (cap < count * 2) cap <<= 1;
+    const mask = cap - 1;
+    const table = new Int32Array(cap).fill(-1);
+    let uniq = 0;
+    for (let v = 0; v < count; v++) {
+      const ix = Math.round(pArr[v * 3] * 1e4), iy = Math.round(pArr[v * 3 + 1] * 1e4), iz = Math.round(pArr[v * 3 + 2] * 1e4);
+      qx[v] = ix; qy[v] = iy; qz[v] = iz;
+      let h = (Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791)) & mask;
+      while (true) {
+        const cur = table[h];
+        if (cur === -1) { table[h] = v; ids[v] = uniq++; break; }
+        if (qx[cur] === ix && qy[cur] === iy && qz[cur] === iz) { ids[v] = ids[cur]; break; }
+        h = (h + 1) & mask;
+      }
     }
-    for (let v = 0; v < pos.count; v++) { const id = ids[v] * 3, x = acc[id], y = acc[id + 1], z = acc[id + 2], l = Math.hypot(x, y, z) || 1; n[v * 3] = x / l; n[v * 3 + 1] = y / l; n[v * 3 + 2] = z / l; }
+    const acc = new Float32Array(uniq * 3);
+    for (let t = 0; t < idxLen; t += 3) {
+      const ia = index ? index[t] : t, ib = index ? index[t + 1] : t + 1, ic = index ? index[t + 2] : t + 2;
+      const ax = pArr[ia * 3], ay = pArr[ia * 3 + 1], az = pArr[ia * 3 + 2];
+      const e1x = pArr[ib * 3] - ax, e1y = pArr[ib * 3 + 1] - ay, e1z = pArr[ib * 3 + 2] - az;
+      const e2x = pArr[ic * 3] - ax, e2y = pArr[ic * 3 + 1] - ay, e2z = pArr[ic * 3 + 2] - az;
+      const nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x; // area-weighted face normal
+      const oa = ids[ia] * 3, ob = ids[ib] * 3, oc = ids[ic] * 3;
+      acc[oa] += nx; acc[oa + 1] += ny; acc[oa + 2] += nz;
+      acc[ob] += nx; acc[ob + 1] += ny; acc[ob + 2] += nz;
+      acc[oc] += nx; acc[oc + 1] += ny; acc[oc + 2] += nz;
+    }
+    for (let v = 0; v < count; v++) {
+      const id3 = ids[v] * 3, x = acc[id3], y = acc[id3 + 1], z = acc[id3 + 2], l = Math.hypot(x, y, z) || 1;
+      n[v * 3] = x / l; n[v * 3 + 1] = y / l; n[v * 3 + 2] = z / l;
+    }
     geo.setAttribute('normal', new THREE.BufferAttribute(n, 3));
   }
   const lists = [[], ...pieces.map(() => [])];
-  for (let t = 0; t < index.length; t += 3) {
-    const a = owner[index[t]], b = owner[index[t + 1]], c = owner[index[t + 2]];
+  for (let t = 0; t < idxLen; t += 3) {
+    const i0 = index ? index[t] : t, i1 = index ? index[t + 1] : t + 1, i2 = index ? index[t + 2] : t + 2;
+    const a = owner[i0], b = owner[i1], c = owner[i2];
     let o = -1;
     if (a >= 0 && (a === b || a === c)) o = a; else if (b >= 0 && b === c) o = b;
-    lists[o + 1].push(index[t], index[t + 1], index[t + 2]);
+    lists[o + 1].push(i0, i1, i2);
     // a triangle straddling a joint also goes to the neighbouring piece, so the two overlap there: when a head or
     // arm swings, the joint stays closed instead of opening into a jagged sawtooth gap
-    const extra = new Set([a, b, c]); extra.delete(o);
-    for (const w of extra) lists[w + 1].push(index[t], index[t + 1], index[t + 2]);
+    if (a !== o && a >= 0) lists[a + 1].push(i0, i1, i2);
+    if (b !== o && b >= 0 && b !== a) lists[b + 1].push(i0, i1, i2);
+    if (c !== o && c >= 0 && c !== a && c !== b) lists[c + 1].push(i0, i1, i2);
   }
   const out = lists.map((l) => {
     const g = new THREE.BufferGeometry();
@@ -172,11 +199,23 @@ export class Statue {
     this.mat = src.material.clone();
     this.mat.roughness = 0.78; this.mat.metalness = 0;
     this.mat.emissive = new THREE.Color(0, 0, 0);
+    this.mat.emissiveMap = this.mat.map; // always bound so flashing/enraging never triggers a shader recompile
     this.mat.side = THREE.FrontSide; // the inside is drawn by the inner material below (both at once flickered)
-    // where a piece is cut free (neck, arms) you see into it: make that read as broken fired clay, not a black hole
+    // where a piece is cut free (neck, arms) or a vessel's mouth is open (the Nazca jar, the bosses) you see into it:
+    // make that read as fired clay, not a black hole or a see-through shell
     if (!innerMats.has(id)) { const m = src.material.clone(); m.side = THREE.BackSide; m.color = new THREE.Color(0.68, 0.54, 0.42); m.roughness = 0.95; m.metalness = 0; innerMats.set(id, m); }
     const inner = innerMats.get(id);
-    const mk = (g) => { const grp = new THREE.Group(); grp.add(new THREE.Mesh(g, this.mat), new THREE.Mesh(g, inner)); return grp; };
+    const mk = (g) => {
+      const grp = new THREE.Group();
+      const outer = new THREE.Mesh(g, this.mat);
+      grp.add(outer);
+      if (inner) {
+        const back = new THREE.Mesh(g, inner);
+        back.userData.noShadow = true; // outer mesh already casts the complete silhouette shadow
+        grp.add(back);
+      }
+      return grp;
+    };
     this.model = new THREE.Group();
     this.model.scale.setScalar(scale);
     this.model.add(mk(parts[0]));
@@ -191,6 +230,7 @@ export class Statue {
       this.model.add(pivot);
       return { def: p, pivot, spr: new Spring(3), base: pivot.position.y };
     });
+    this._P = this.pieces.map(() => new Float32Array(3));
     this.scale = scale;
     this.liftK = 0; // the tank's upper body lifting off (0..1)
     this.model.updateMatrixWorld(true);
@@ -219,33 +259,36 @@ export class Statue {
   update(dt, c) {
     const fig = this.fig;
     let pitch = this.lean, yaw = 0, roll = this.tilt * 0.4, lift = 0, fwd = 0, sq = 0;
-    const P = this.pieces.map(() => [0, 0, 0]);
-    const each = (role, f) => this.pieces.forEach((p, i) => { if (p.def.role === role) f(P[i], p.def); });
+    const P = this._P, pieces = this.pieces, np = pieces.length;
+    for (let i = 0; i < np; i++) { P[i][0] = 0; P[i][1] = 0; P[i][2] = 0; }
     let jitter = 0;
     const tm = c.time;
 
     // idle life: breathing, a lolling head, arms reaching forward
     sq += 0.02 * Math.sin(tm * 2.3 + this.phase);
-    each('head', (a) => { a[2] += this.tilt + Math.sin(tm * 0.7 + this.phase) * 0.12; a[0] += 0.15; });
-    each('arm', (a, d) => { a[0] += 0.9 + Math.sin(tm * 1.7 + d.side) * 0.12; a[2] += d.side * -0.1; });
-    each('club', (a) => { a[0] += -0.2; });
-    // the tank's head: now and then it swivels right round to look back over the writing on its back
     if (this.lookT === undefined) { this.lookT = 3 + Math.random() * 4; this.look = 0; }
     this.lookT -= dt;
     if (this.lookT < 0) { this.look = this.look ? 0 : (Math.random() < 0.5 ? 1 : -1) * Math.PI; this.lookT = this.look ? 1.2 + Math.random() : 3 + Math.random() * 5; }
     const lookNow = c.state === 'attack' ? 0 : this.look;
-    each('turn', (a) => { a[1] += lookNow + Math.sin(tm * 0.9 + this.phase) * 0.15; });
-    this.liftK += ((c.lift || 0) - this.liftK) * Math.min(1, dt * 1.5);
-    each('torso', (a) => { a[1] += Math.sin(tm * 1.3) * 0.25 * this.liftK; a[2] += Math.sin(tm * 2.1) * 0.12 * this.liftK; });
-    each('tail', (a) => { a[1] += Math.sin(tm * (c.speed > 2 ? 18 : 6)) * 0.45; });
-    each('jaw', (a) => { a[0] += Math.sin(tm * 3 + this.phase) * 0.06; a[2] += this.tilt * 0.5; });
-    each('claw', (a, d) => { a[2] += d.side * (0.15 + 0.12 * Math.sin(tm * 5 + d.side)); }); // pincers working the air
+    this.liftK += ((c.lift || 0) - this.liftK) * (1 - Math.exp(-1.5 * dt));
+
+    for (let i = 0; i < np; i++) {
+      const a = P[i], d = pieces[i].def, role = d.role;
+      if (role === 'head') { a[2] += this.tilt + Math.sin(tm * 0.7 + this.phase) * 0.12; a[0] += 0.15; }
+      else if (role === 'arm') { a[0] += 0.9 + Math.sin(tm * 1.7 + d.side) * 0.12; a[2] += d.side * -0.1; }
+      else if (role === 'club') { a[0] += -0.2; }
+      else if (role === 'turn') { a[1] += lookNow + Math.sin(tm * 0.9 + this.phase) * 0.15; }
+      else if (role === 'torso') { a[1] += Math.sin(tm * 1.3) * 0.25 * this.liftK; a[2] += Math.sin(tm * 2.1) * 0.12 * this.liftK; }
+      else if (role === 'tail') { a[1] += Math.sin(tm * (c.speed > 2 ? 18 : 6)) * 0.45; }
+      else if (role === 'jaw') { a[0] += Math.sin(tm * 3 + this.phase) * 0.06; a[2] += this.tilt * 0.5; }
+      else if (role === 'claw') { a[2] += d.side * (0.15 + 0.12 * Math.sin(tm * 5 + d.side)); }
+    }
     // the occasional twitch: something old waking up
     this.twitchT -= dt;
     if (this.twitchT < 0) {
       this.twitchT = 0.8 + Math.random() * 2.5;
       this.B.kick([(Math.random() - 0.5) * 3, (Math.random() - 0.5) * 5, (Math.random() - 0.5) * 4, 0, 0, 0]);
-      for (const p of this.pieces) if (p.def.role === 'head') p.spr.kick([(Math.random() - 0.5) * 10, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10]);
+      for (let i = 0; i < np; i++) if (pieces[i].def.role === 'head') pieces[i].spr.kick([(Math.random() - 0.5) * 10, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10]);
     }
 
     const k = clamp(c.speed / 2.2, 0, 1.6);
@@ -255,61 +298,68 @@ export class Statue {
       if (fig.gait === 'shamble') {
         roll += (0.14 * s + this.limp * Math.abs(s) * 0.3) * Math.min(k, 1); yaw += 0.12 * s * Math.min(k, 1);
         lift += Math.abs(Math.cos(ph)) * 0.06 * k; pitch += 0.1 * k + (c.run ? 0.25 : 0);
-        each('leg', (a, d) => { a[0] += 0.5 * s * d.side * Math.min(k, 1.2); });
-        each('arm', (a, d) => { a[0] += (c.run ? 0.4 : 0.15) * Math.sin(ph + d.side) * k; });
-      } else if (fig.gait === 'trot') { // a galloping dog: rocking pitch, bounding lift
+        for (let i = 0; i < np; i++) {
+          const d = pieces[i].def;
+          if (d.role === 'leg') P[i][0] += 0.5 * s * d.side * Math.min(k, 1.2);
+          else if (d.role === 'arm') P[i][0] += (c.run ? 0.4 : 0.15) * Math.sin(ph + d.side) * k;
+        }
+      } else if (fig.gait === 'trot') {
         const g = Math.sin(2 * ph);
         pitch += 0.16 * g * Math.min(k, 1.2); lift += Math.abs(g) * 0.14 * Math.min(k, 1.3); roll += 0.05 * s;
         sq += -0.08 * Math.cos(2 * ph) * Math.min(k, 1);
-        each('jaw', (a) => { a[0] += 0.2 * Math.sin(2 * ph + 1) * k; });
-      } else if (fig.gait === 'stomp') { // the tank: a slow heavy rocking, each step landing with a squash
+        for (let i = 0; i < np; i++) if (pieces[i].def.role === 'jaw') P[i][0] += 0.2 * Math.sin(2 * ph + 1) * k;
+      } else if (fig.gait === 'stomp') {
         const g = Math.sin(ph);
         roll += 0.1 * g * Math.min(k, 1.4); yaw += 0.06 * g; pitch += 0.06 * k;
         lift += Math.abs(Math.cos(ph)) * 0.1 * Math.min(k, 1.5); sq += 0.07 * Math.abs(g) * Math.min(k, 1);
-      } else if (fig.gait === 'roll' || fig.gait === 'float') { // moved by the game (rolling / hovering)
-      } else if (fig.gait === 'scuttle') { // a crab: quick side-to-side rattle, claws raised
+      } else if (fig.gait === 'roll' || fig.gait === 'float') {
+      } else if (fig.gait === 'scuttle') {
         const g = Math.sin(3 * ph);
         lift += Math.abs(g) * 0.08 * Math.min(k, 1.2); roll += 0.16 * g * Math.min(k, 1); yaw += 0.08 * s;
-        each('claw', (a, d) => { a[2] += d.side * 0.35 * Math.abs(g) * k; a[0] -= 0.25 * k; });
+        for (let i = 0; i < np; i++) {
+          const d = pieces[i].def;
+          if (d.role === 'claw') { P[i][2] += d.side * 0.35 * Math.abs(g) * k; P[i][0] -= 0.25 * k; }
+        }
       } else {
         lift += Math.abs(s) * 0.24 * Math.min(k, 1.3); pitch += 0.16 * k + (c.run ? 0.2 : 0);
         roll += 0.12 * s * Math.min(k, 1); yaw += 0.1 * s; sq += -0.12 * Math.cos(2 * ph) * Math.min(k, 1);
-        each('club', (a) => { a[0] += -0.3 * Math.cos(2 * ph) * k; });
+        for (let i = 0; i < np; i++) if (pieces[i].def.role === 'club') P[i][0] += -0.3 * Math.cos(2 * ph) * k;
       }
     }
     if (c.state === 'attack' || c.state === 'tear') {
-      // wind up (0..0.55), strike (0.55..0.75), recover
       const a = c.atk;
       const w = smooth(0, 0.5, a) * (1 - smooth(0.55, 0.65, a));
       const h = smooth(0.55, 0.65, a) * (1 - smooth(0.8, 1, a));
       pitch += -0.3 * w + 0.55 * h; fwd += 0.25 * h; sq += 0.06 * w - 0.05 * h; yaw += 0.25 * w - 0.2 * h;
-      each('arm', (p) => { p[0] += -1.3 * w + 1.0 * h; });
-      each('club', (p) => { p[0] += -1.2 * w + 1.7 * h; });
-      each('head', (p) => { p[0] += -0.3 * w + 0.4 * h; });
-      each('jaw', (p) => { p[0] += -0.55 * w + 0.7 * h; });
-      each('claw', (p, d) => { p[2] += d.side * (0.8 * w - 0.5 * h); p[0] += -0.6 * w + 0.5 * h; }); // open wide, clamp shut
-      each('torso', (p) => { p[0] += -0.35 * w + 0.55 * h; });
-      each('turn', (p) => { p[0] += -0.2 * w + 0.3 * h; });
-      if (c.state === 'tear') lift += 0;
+      for (let i = 0; i < np; i++) {
+        const p = P[i], d = pieces[i].def, role = d.role;
+        if (role === 'arm') p[0] += -1.3 * w + 1.0 * h;
+        else if (role === 'club') p[0] += -1.2 * w + 1.7 * h;
+        else if (role === 'head') p[0] += -0.3 * w + 0.4 * h;
+        else if (role === 'jaw') p[0] += -0.55 * w + 0.7 * h;
+        else if (role === 'claw') { p[2] += d.side * (0.8 * w - 0.5 * h); p[0] += -0.6 * w + 0.5 * h; }
+        else if (role === 'torso') p[0] += -0.35 * w + 0.55 * h;
+        else if (role === 'turn') p[0] += -0.2 * w + 0.3 * h;
+      }
     }
     if (c.state === 'rise') {
-      // clawing up out of the plaza floor, trembling
       jitter = 0.05 * (1 - smooth(0.6, 1, c.t));
       pitch += 0.4 * (1 - c.t);
-      each('arm', (p, d) => { p[0] += -1.4 + Math.sin(tm * 14 + d.side) * 0.4; });
+      for (let i = 0; i < np; i++) if (pieces[i].def.role === 'arm') P[i][0] += -1.4 + Math.sin(tm * 14 + pieces[i].def.side) * 0.4;
     }
     this.B.step([pitch, yaw, roll, lift, fwd, sq], 160, 0.38, dt);
-    for (let i = 0; i < this.pieces.length; i++) this.pieces[i].spr.step(P[i], 200, 0.3, dt);
+    for (let i = 0; i < np; i++) pieces[i].spr.step(P[i], 200, 0.3, dt);
 
     const [bp, by, br, bl, bf, bs] = this.B.x;
     this.body.rotation.set(bp + (jitter ? (Math.random() - 0.5) * jitter : 0), by, br + (jitter ? (Math.random() - 0.5) * jitter : 0));
     const s = clamp(bs, -0.3, 0.35);
     this.body.scale.set(1 + s * 0.5, 1 - s, 1 + s * 0.5);
     this.body.position.set(0, Math.max(-0.05, bl), bf);
-    for (const p of this.pieces) p.pivot.rotation.set(p.spr.x[0], p.spr.x[1], p.spr.x[2]);
-    // tank: the lifted upper body floats above the bowl, the head riding on it
-    const up = this.liftK * (0.045 + Math.sin(tm * 2) * 0.008);
-    for (const p of this.pieces) if (p.def.role === 'torso' || p.def.follow) p.pivot.position.y = p.base + up;
+    for (let i = 0; i < np; i++) {
+      const p = pieces[i];
+      p.pivot.rotation.set(p.spr.x[0], p.spr.x[1], p.spr.x[2]);
+      if (p.def.role === 'torso' || p.def.follow) p.pivot.position.y = p.base + this.liftK * (0.045 + Math.sin(tm * 2) * 0.008);
+    }
     // roller: tipped onto its side (c.tip 0..1), turning about its own long axis (c.spin)
     if (fig.roller) {
       const a = (c.tip || 0) * Math.PI / 2, hl = this.bb.max.y / 2, r = Math.max(this.bb.max.x, this.bb.max.z);

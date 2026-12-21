@@ -22,6 +22,7 @@ export function wmat(id, o = {}) {
   if (id && IMG[id]) {
     map = IMG[id].clone();
     map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+    map.anisotropy = 16;
     map.repeat.set(o.rx ?? 1, o.ry ?? 1);
     if (o.rot) { map.center.set(0.5, 0.5); map.rotation = o.rot; }
     map.needsUpdate = true;
@@ -35,21 +36,93 @@ export function wmat(id, o = {}) {
 }
 const PAPGLOW = { emissive: '#1f9a82', ei: 0.75 };
 export const M = {
-  wood: (pap) => wmat('m_wood', { rx: 2, ry: 3, rough: 0.6, color: pap ? '#6a7a78' : '#ffffff' }),
-  wood2: (pap) => wmat('m_wood2', { rx: 2, ry: 2, rough: 0.7, color: pap ? '#6a7a78' : '#ffffff' }),
-  cane: () => wmat('m_wood2', { rx: 2, ry: 6, rough: 0.55, color: '#f0d0a0' }),
-  chert: (pap) => wmat('m_chert', { rx: 2, ry: 2, rough: 0.35, metal: 0.05, bump: 3, ...(pap ? PAPGLOW : {}) }),
-  obsidian: (pap) => wmat('m_chert', { rx: 2, ry: 2, rough: 0.1, metal: 0.35, bump: 2, color: '#3a3646', ...(pap ? PAPGLOW : {}) }),
-  copper: (pap) => wmat('m_copper', { rx: 1, ry: 1, rough: 0.5, metal: 0.55, bump: 3, ...(pap ? PAPGLOW : {}) }),
-  bone: () => wmat('m_bone', { rx: 2, ry: 1, rough: 0.55 }),
-  stone: (pap) => wmat('m_stone', { rx: 1, ry: 1, rough: 0.6, bump: 3, ...(pap ? { emissive: '#1f9a82', ei: 0.5 } : {}) }),
+  wood: (pap) => wmat('m_wood', { rx: 2, ry: 3, rough: 0.58, color: pap ? '#6a7a78' : '#ffffff' }),
+  wood2: (pap) => wmat('m_wood2', { rx: 2, ry: 2, rough: 0.65, color: pap ? '#6a7a78' : '#ffffff' }),
+  cane: () => wmat('m_wood2', { rx: 2, ry: 6, rough: 0.5, color: '#f0d0a0' }),
+  chert: (pap) => wmat('m_chert', { rx: 2, ry: 2, rough: 0.32, metal: 0.08, bump: 3, ...(pap ? PAPGLOW : {}) }),
+  obsidian: (pap) => wmat('m_chert', { rx: 2, ry: 2, rough: 0.08, metal: 0.45, bump: 2, color: '#3a3646', ...(pap ? PAPGLOW : {}) }),
+  copper: (pap) => wmat('m_copper', { rx: 1, ry: 1, rough: 0.36, metal: 0.72, bump: 3, ...(pap ? PAPGLOW : {}) }),
+  bone: () => wmat('m_bone', { rx: 2, ry: 1, rough: 0.42 }),
+  stone: (pap) => wmat('m_stone', { rx: 1, ry: 1, rough: 0.58, bump: 3, ...(pap ? { emissive: '#1f9a82', ei: 0.5 } : {}) }),
   // cords are tubes: their texture runs along u, so the crop is turned a quarter
   cord: (pap, tint) => wmat('m_braid', { rot: Math.PI / 2, rx: 14, ry: 2, rough: 0.9, bump: 1.5, color: tint || '#ffffff', ...(pap ? PAPGLOW : {}) }),
   lash: (pap) => wmat('m_braid', { rot: Math.PI / 2, rx: 40, ry: 1, rough: 0.9, bump: 1.5, color: '#d6ccbc', ...(pap ? PAPGLOW : {}) }),
   cradle: (pap) => wmat('m_cradle', { rx: 1, ry: 1, rough: 0.95, bump: 1.5, side: THREE.DoubleSide, ...(pap ? PAPGLOW : {}) }),
   feather: () => wmat('m_braid', { rx: 1, ry: 1, rough: 0.9, bump: 0, side: THREE.DoubleSide, color: '#f4ead8' }),
-  resin: () => new THREE.MeshStandardMaterial({ color: '#1c120c', roughness: 0.35 }),
+  resin: () => (_mats.resin ||= new THREE.MeshStandardMaterial({ color: '#1c120c', roughness: 0.3 })),
 };
+
+// Reusable zero-allocation dynamic tube geometry for cords & lightning arcs
+export function makeTubeGeo(segs = 14, radSegs = 5) {
+  const cols = radSegs + 1, rows = segs + 1;
+  const pos = new Float32Array(rows * cols * 3), nrm = new Float32Array(rows * cols * 3), uv = new Float32Array(rows * cols * 2);
+  const idx = [];
+  for (let i = 0; i < rows; i++) {
+    const v = i / segs;
+    for (let j = 0; j < cols; j++) { uv[(i * cols + j) * 2] = j / radSegs; uv[(i * cols + j) * 2 + 1] = v; }
+  }
+  for (let i = 0; i < segs; i++) for (let j = 0; j < radSegs; j++) {
+    const a = i * cols + j, b = (i + 1) * cols + j, c = (i + 1) * cols + j + 1, d = i * cols + j + 1;
+    idx.push(a, b, d, b, c, d);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.userData = { segs, radSegs, keep: true, cp: new Float32Array(rows * 3), sin: new Float32Array(cols), cos: new Float32Array(cols) };
+  for (let j = 0; j < cols; j++) { const a = (j / radSegs) * TAU; g.userData.cos[j] = Math.cos(a); g.userData.sin[j] = Math.sin(a); }
+  return g;
+}
+// Update a 3-point quadratic Bezier tube in-place (zero allocations)
+export function updateTube3(geo, p0, p1, p2, r = 0.004) {
+  const { segs, radSegs, cp, sin, cos } = geo.userData;
+  const rows = segs + 1, cols = radSegs + 1;
+  for (let i = 0; i < rows; i++) {
+    const t = i / segs, omt = 1 - t, w0 = omt * omt, w1 = 2 * omt * t, w2 = t * t;
+    cp[i * 3] = p0.x * w0 + p1.x * w1 + p2.x * w2;
+    cp[i * 3 + 1] = p0.y * w0 + p1.y * w1 + p2.y * w2;
+    cp[i * 3 + 2] = p0.z * w0 + p1.z * w1 + p2.z * w2;
+  }
+  updateTubeFromPts(geo, cp, rows, cols, r, sin, cos);
+}
+// Update a polyline tube (from flat Float32Array of length >= nPts*3) in-place
+export function updateTubePts(geo, ptsFlat, nPts, r = 0.0011) {
+  const { segs, radSegs, cp, sin, cos } = geo.userData;
+  const rows = segs + 1, cols = radSegs + 1;
+  for (let i = 0; i < rows; i++) {
+    const f = (i / segs) * (nPts - 1);
+    const k = Math.min(nPts - 2, f | 0), t = f - k, o = k * 3;
+    cp[i * 3] = ptsFlat[o] + (ptsFlat[o + 3] - ptsFlat[o]) * t;
+    cp[i * 3 + 1] = ptsFlat[o + 1] + (ptsFlat[o + 4] - ptsFlat[o + 1]) * t;
+    cp[i * 3 + 2] = ptsFlat[o + 2] + (ptsFlat[o + 5] - ptsFlat[o + 2]) * t;
+  }
+  updateTubeFromPts(geo, cp, rows, cols, r, sin, cos);
+}
+function updateTubeFromPts(geo, cp, rows, cols, r, sin, cos) {
+  const pos = geo.attributes.position, nrm = geo.attributes.normal;
+  const pa = pos.array, na = nrm.array;
+  for (let i = 0; i < rows; i++) {
+    const i0 = Math.max(0, i - 1) * 3, i1 = Math.min(rows - 1, i + 1) * 3;
+    let tx = cp[i1] - cp[i0], ty = cp[i1 + 1] - cp[i0 + 1], tz = cp[i1 + 2] - cp[i0 + 2];
+    const tl = Math.hypot(tx, ty, tz) || 1; tx /= tl; ty /= tl; tz /= tl;
+    let ux = Math.abs(tx) > 0.9 ? 0 : 1, uy = Math.abs(tx) > 0.9 ? 1 : 0, uz = 0;
+    const dot = ux * tx + uy * ty;
+    ux -= tx * dot; uy -= ty * dot; uz = -tz * dot;
+    const ul = Math.hypot(ux, uy, uz) || 1; ux /= ul; uy /= ul; uz /= ul;
+    const wx = ty * uz - tz * uy, wy = tz * ux - tx * uz, wz = tx * uy - ty * ux;
+    const cx = cp[i * 3], cy = cp[i * 3 + 1], cz = cp[i * 3 + 2];
+    for (let j = 0; j < cols; j++) {
+      const ca = cos[j], sa = sin[j];
+      const nx = ux * ca + wx * sa, ny = uy * ca + wy * sa, nz = uz * ca + wz * sa;
+      const o = (i * cols + j) * 3;
+      na[o] = nx; na[o + 1] = ny; na[o + 2] = nz;
+      pa[o] = cx + nx * r; pa[o + 1] = cy + ny * r; pa[o + 2] = cz + nz * r;
+    }
+  }
+  pos.needsUpdate = true;
+  nrm.needsUpdate = true;
+}
 
 // ---------------------------------------------------------------- shapes
 // a surface swept along v (0..1) with a closed cross-section in u (0..1): fn(v, u) -> [x, y, z]
@@ -79,10 +152,13 @@ function rng(seed) { let s = seed * 9301 + 49297; return () => ((s = (s * 9301 +
 // knapping: flake scars (shallow scoops) over a thin stone blade, as a Voronoi of scar centres in the blade's plane
 function scars(n, seed) { const r = rng(seed), pts = []; for (let k = 0; k < n; k++) pts.push([r() * 2 - 1, r()]); return (x, y) => { let d = 9; for (const p of pts) d = Math.min(d, Math.hypot(x - p[0], (y - p[1]) * 1.6)); return d; }; }
 
+const _pointCache = new Map();
 // a stone point (chert or obsidian), leaf-shaped with a short stem, tip along +Y from the origin
 export function pointGeo(len, w, t, seed = 1) {
+  const key = `${len}|${w}|${t}|${seed}`;
+  if (_pointCache.has(key)) return _pointCache.get(key);
   const sc = scars(14, seed);
-  return loft(28, 16, (v, u) => {
+  const g = loft(28, 16, (v, u) => {
     const a = u * TAU;
     const lv = Math.max(0, (v - 0.14) / 0.86); // along the leaf, past the stem
     const half = v < 0.14 ? 0.24 + v * 0.8 : 0.5 * Math.pow(Math.max(0, Math.sin(Math.PI * (0.35 + 0.65 * lv))), 0.8);
@@ -91,6 +167,9 @@ export function pointGeo(len, w, t, seed = 1) {
     const T = t * (1 - v * 0.6) * (0.65 + 0.35 * Math.min(1, d * 2.2)); // scooped where a flake came off
     return [x, v * len, s * T * 0.5 * (1 - Math.pow(Math.abs(Math.cos(a)), 6) * 0.6)];
   });
+  g.userData.keep = true;
+  _pointCache.set(key, g);
+  return g;
 }
 // a wooden rod between two points, tapering r0 -> r1
 export function rod(a, b, r0, r1, mat, seg = 12) {
@@ -109,8 +188,11 @@ export function lashing(a, b, r, turns, mat, thick = 0.0018) {
   for (let i = 0; i <= n; i++) { const t = i / n, ang = t * turns * TAU; pts.push(a.clone().addScaledVector(ax, t * len).addScaledVector(u, Math.cos(ang) * r).addScaledVector(w, Math.sin(ang) * r)); }
   return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 2, thick, 5, false), mat);
 }
+const _stoneCache = new Map();
 // a river stone (sling shot, bola weight): an egg with low bumps; grooved round its middle for a bola cord
 export function stoneGeo(r, seed = 1, groove = false) {
+  const key = `${r}|${seed}|${groove ? 1 : 0}`;
+  if (_stoneCache.has(key)) return _stoneCache.get(key);
   const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position, q = rng(seed), f = [q() * 9, q() * 9, q() * 9];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i) / r, y = p.getY(i) / r, z = p.getZ(i) / r;
@@ -119,6 +201,8 @@ export function stoneGeo(r, seed = 1, groove = false) {
     p.setXYZ(i, x * r * k * 1.08, y * r * k * 0.86, z * r * k * 0.96);
   }
   g.computeVertexNormals();
+  g.userData.keep = true;
+  _stoneCache.set(key, g);
   return g;
 }
 
@@ -319,13 +403,17 @@ export function liwiMesh(pap = false, spread = 0.32) {
 // the sling's cradle: a lens of the woven cradle folded round the stone. Its ends (where the cords tie on) are at
 // (±0.046, 0, 0.022) in its own frame; the hand is toward +Z.
 export const CRADLE_ENDS = [new V3(-0.046, 0, 0.024), new V3(0.046, 0, 0.024)];
+let _cradleGeo = null;
 export function cradleMesh(pap = false) {
-  const geo = loft(20, 10, (v, u) => {
-    const x = (v - 0.5) * 0.092, w = 0.006 + 0.026 * Math.pow(Math.sin(Math.PI * v), 0.8), y = (u - 0.5) * 2 * w;
-    const fold = 0.024 * Math.pow(Math.abs(2 * v - 1), 2), cup = 0.01 * (1 - Math.pow((u - 0.5) * 2, 2)) * Math.sin(Math.PI * v);
-    return [x, y, fold - cup - 0.006];
-  }, false);
-  return new THREE.Mesh(geo, wmat('m_cradle', { rot: Math.PI / 2, rx: 1, ry: 1, rough: 0.95, bump: 1.5, side: THREE.DoubleSide, ...(pap ? PAPGLOW : {}) }));
+  if (!_cradleGeo) {
+    _cradleGeo = loft(20, 10, (v, u) => {
+      const x = (v - 0.5) * 0.092, w = 0.006 + 0.026 * Math.pow(Math.sin(Math.PI * v), 0.8), y = (u - 0.5) * 2 * w;
+      const fold = 0.024 * Math.pow(Math.abs(2 * v - 1), 2), cup = 0.01 * (1 - Math.pow((u - 0.5) * 2, 2)) * Math.sin(Math.PI * v);
+      return [x, y, fold - cup - 0.006];
+    }, false);
+    _cradleGeo.userData.keep = true;
+  }
+  return new THREE.Mesh(_cradleGeo, wmat('m_cradle', { rot: Math.PI / 2, rx: 1, ry: 1, rough: 0.95, bump: 1.5, side: THREE.DoubleSide, ...(pap ? PAPGLOW : {}) }));
 }
 export function slingStone(pap = false, seed = 2) { return new THREE.Mesh(stoneGeo(0.024, seed), M.stone(pap)); }
 // a tassel: the cord's frayed end, knotted

@@ -14,21 +14,40 @@ const smin = (a, b, k) => { const h = clamp(0.5 + (0.5 * (b - a)) / k, 0, 1); re
 // a capsule whose radius runs from r0 at a to r1 at b
 function cone(ax, ay, az, bx, by, bz, r0, r1) {
   const dx = bx - ax, dy = by - ay, dz = bz - az, L2 = dx * dx + dy * dy + dz * dz || 1e-9;
-  return { ax, ay, az, dx, dy, dz, L2, r0, r1,
-    lo: [Math.min(ax, bx) - Math.max(r0, r1), Math.min(ay, by) - Math.max(r0, r1), Math.min(az, bz) - Math.max(r0, r1)],
-    hi: [Math.max(ax, bx) + Math.max(r0, r1), Math.max(ay, by) + Math.max(r0, r1), Math.max(az, bz) + Math.max(r0, r1)] };
+  const rm = Math.max(r0, r1);
+  return { ax, ay, az, dx, dy, dz, L2, invL2: 1 / L2, r0, dr: r1 - r0, r1,
+    lo: [Math.min(ax, bx) - rm, Math.min(ay, by) - rm, Math.min(az, bz) - rm],
+    hi: [Math.max(ax, bx) + rm, Math.max(ay, by) + rm, Math.max(az, bz) + rm] };
 }
 function dCone(c, x, y, z) {
   const px = x - c.ax, py = y - c.ay, pz = z - c.az;
-  const t = clamp((px * c.dx + py * c.dy + pz * c.dz) / c.L2, 0, 1);
+  let t = (px * c.dx + py * c.dy + pz * c.dz) * c.invL2;
+  if (t < 0) t = 0; else if (t > 1) t = 1;
   const qx = px - c.dx * t, qy = py - c.dy * t, qz = pz - c.dz * t;
-  return Math.sqrt(qx * qx + qy * qy + qz * qz) - (c.r0 + (c.r1 - c.r0) * t);
+  return Math.sqrt(qx * qx + qy * qy + qz * qz) - (c.r0 + c.dr * t);
 }
 // an ellipsoid (approximate distance, fine for soft pads)
-function ell(cx, cy, cz, rx, ry, rz) { return { cx, cy, cz, rx, ry, rz, lo: [cx - rx, cy - ry, cz - rz], hi: [cx + rx, cy + ry, cz + rz] }; }
+function ell(cx, cy, cz, rx, ry, rz) {
+  return { cx, cy, cz, rx, ry, rz, invRx: 1 / rx, invRy: 1 / ry, invRz: 1 / rz, minR: Math.min(rx, ry, rz),
+    lo: [cx - rx, cy - ry, cz - rz], hi: [cx + rx, cy + ry, cz + rz] };
+}
 function dEll(e, x, y, z) {
-  const ux = (x - e.cx) / e.rx, uy = (y - e.cy) / e.ry, uz = (z - e.cz) / e.rz;
-  return (Math.sqrt(ux * ux + uy * uy + uz * uz) - 1) * Math.min(e.rx, e.ry, e.rz);
+  const ux = (x - e.cx) * e.invRx, uy = (y - e.cy) * e.invRy, uz = (z - e.cz) * e.invRz;
+  return (Math.sqrt(ux * ux + uy * uy + uz * uz) - 1) * e.minR;
+}
+function boxDist(b, x, y, z) {
+  const dx = x < b[0] ? b[0] - x : x > b[3] ? x - b[3] : 0;
+  const dy = y < b[1] ? b[1] - y : y > b[4] ? y - b[4] : 0;
+  const dz = z < b[2] ? b[2] - z : z > b[5] ? z - b[5] : 0;
+  return dx * dx + dy * dy + dz * dz;
+}
+function groupBox(list) {
+  const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
+  for (const p of list) {
+    if (p.lo[0] < b[0]) b[0] = p.lo[0]; if (p.lo[1] < b[1]) b[1] = p.lo[1]; if (p.lo[2] < b[2]) b[2] = p.lo[2];
+    if (p.hi[0] > b[3]) b[3] = p.hi[0]; if (p.hi[1] > b[4]) b[4] = p.hi[1]; if (p.hi[2] > b[5]) b[5] = p.hi[2];
+  }
+  return b;
 }
 
 // ---- the skeleton for one pose. Real proportions: each finger nearly as long as the palm (proximal : middle : distal
@@ -96,55 +115,117 @@ function skeleton(side, curl, thumbCurl) {
 }
 
 function fieldOf(sk) {
+  const palm = sk.palm, nPalm = palm.length;
+  const thumbBox = groupBox(sk.thumb);
+  const fingerBoxes = sk.fingers.map(groupBox);
+  const nThumb = sk.thumb.length, nFing = sk.fingers.length;
   const dist = (x, y, z) => {
     let pd = 1e9;
-    for (const p of sk.palm) pd = smin(pd, p.L2 !== undefined ? dCone(p, x, y, z) : dEll(p, x, y, z), 0.011);
-    let th = 1e9; for (const c of sk.thumb) th = smin(th, dCone(c, x, y, z), 0.0022);
-    let d = smin(pd, th, 0.012);
-    for (const ch of sk.fingers) {
-      let fd = 1e9; for (const c of ch) fd = smin(fd, dCone(c, x, y, z), 0.0018); // a slight swell at each joint
-      d = Math.min(d, smin(pd, fd, 0.0042)); // each finger blends into the palm, but not into its neighbours
+    // same order as the skeleton lists them: the blend is not order-independent
+    for (let i = 0; i < nPalm; i++) { const p = palm[i]; pd = smin(pd, p.L2 !== undefined ? dCone(p, x, y, z) : dEll(p, x, y, z), 0.011); }
+    let d = pd;
+    const tbLim = pd + 0.0145; // blend width 0.012 + what the thumb's own joint blends can dip below its bounds
+    if (boxDist(thumbBox, x, y, z) <= tbLim * tbLim) {
+      let th = 1e9;
+      for (let i = 0; i < nThumb; i++) th = smin(th, dCone(sk.thumb[i], x, y, z), 0.0022);
+      d = smin(pd, th, 0.012);
+    }
+    const fLim = pd + 0.0055; // blend width 0.0042 + 2 joint blends of 0.0018 / 4
+    const fLim2 = fLim * fLim;
+    for (let f = 0; f < nFing; f++) {
+      if (boxDist(fingerBoxes[f], x, y, z) > fLim2) continue;
+      const ch = sk.fingers[f];
+      let fd = dCone(ch[0], x, y, z);
+      fd = smin(fd, dCone(ch[1], x, y, z), 0.0018);
+      fd = smin(fd, dCone(ch[2], x, y, z), 0.0018);
+      const b = smin(pd, fd, 0.0042);
+      if (b < d) d = b;
     }
     return d;
   };
   return dist;
 }
 
-// ---- surface nets
+// ---- narrow-band surface nets (coarse block culling keeps exact output while skipping ~85-90% of empty space)
 function mesh(dist, lo, hi, h) {
   const nx = Math.ceil((hi[0] - lo[0]) / h) + 1, ny = Math.ceil((hi[1] - lo[1]) / h) + 1, nz = Math.ceil((hi[2] - lo[2]) / h) + 1;
-  const F = new Float32Array(nx * ny * nz), at = (i, j, k) => i + nx * (j + ny * k);
-  for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) F[at(i, j, k)] = dist(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h);
-  const vid = new Int32Array(nx * ny * nz).fill(-1), pos = [];
+  const total = nx * ny * nz, F = new Float32Array(total).fill(NaN);
+  const sxy = nx, szStride = nx * ny;
+  const evalAt = (i, j, k) => {
+    const idx = i + sxy * j + szStride * k;
+    let v = F[idx];
+    if (v !== v) { v = dist(lo[0] + i * h, lo[1] + j * h, lo[2] + k * h); F[idx] = v; }
+    return v;
+  };
+  const B = 4;
+  // Since |grad(dist)| <= 1, any block whose center has |d| > sqrt(3) * (B/2 + 2.2) * h cannot cross zero or border one
+  const margin = 1.75 * (B * 0.5 + 2.2) * h;
+  const activeCells = [];
+  for (let k0 = 0; k0 < nz - 1; k0 += B) {
+    const k1 = Math.min(nz - 1, k0 + B), cz = lo[2] + ((k0 + k1) * 0.5) * h;
+    for (let j0 = 0; j0 < ny - 1; j0 += B) {
+      const j1 = Math.min(ny - 1, j0 + B), cy = lo[1] + ((j0 + j1) * 0.5) * h;
+      for (let i0 = 0; i0 < nx - 1; i0 += B) {
+        const i1 = Math.min(nx - 1, i0 + B), cx = lo[0] + ((i0 + i1) * 0.5) * h;
+        if (Math.abs(dist(cx, cy, cz)) > margin) continue;
+        // Evaluate fine grid inside block + 1-cell border needed for neighbor quads
+        const ka = Math.max(0, k0 - 1), kb = Math.min(nz - 1, k1 + 1);
+        const ja = Math.max(0, j0 - 1), jb = Math.min(ny - 1, j1 + 1);
+        const ia = Math.max(0, i0 - 1), ib = Math.min(nx - 1, i1 + 1);
+        for (let k = ka; k <= kb; k++) for (let j = ja; j <= jb; j++) for (let i = ia; i <= ib; i++) evalAt(i, j, k);
+        activeCells.push([i0, i1, j0, j1, k0, k1]);
+      }
+    }
+  }
+  const vid = new Int32Array(total).fill(-1), pos = [];
   const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
   const C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]];
   const v = new Float32Array(8);
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
-    let m = 0;
-    for (let c = 0; c < 8; c++) { v[c] = F[at(i + C[c][0], j + C[c][1], k + C[c][2])]; if (v[c] < 0) m |= 1 << c; }
-    if (m === 0 || m === 255) continue;
-    let sx = 0, sy = 0, sz = 0, n = 0;
-    for (const [a, b] of E) {
-      if ((v[a] < 0) === (v[b] < 0)) continue;
-      const t = v[a] / (v[a] - v[b]);
-      sx += C[a][0] + (C[b][0] - C[a][0]) * t; sy += C[a][1] + (C[b][1] - C[a][1]) * t; sz += C[a][2] + (C[b][2] - C[a][2]) * t; n++;
+  for (let b = 0; b < activeCells.length; b++) {
+    const [i0, i1, j0, j1, k0, k1] = activeCells[b];
+    for (let k = k0; k < k1; k++) for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) {
+      let m = 0;
+      const base = i + sxy * j + szStride * k;
+      for (let c = 0; c < 8; c++) {
+        const val = F[base + C[c][0] + sxy * C[c][1] + szStride * C[c][2]];
+        v[c] = val;
+        if (val < 0) m |= 1 << c;
+      }
+      if (m === 0 || m === 255) continue;
+      let sx = 0, sy = 0, sz = 0, n = 0;
+      for (let e = 0; e < 12; e++) {
+        const ea = E[e][0], eb = E[e][1];
+        if ((v[ea] < 0) === (v[eb] < 0)) continue;
+        const t = v[ea] / (v[ea] - v[eb]);
+        sx += C[ea][0] + (C[eb][0] - C[ea][0]) * t;
+        sy += C[ea][1] + (C[eb][1] - C[ea][1]) * t;
+        sz += C[ea][2] + (C[eb][2] - C[ea][2]) * t;
+        n++;
+      }
+      vid[base] = pos.length / 3;
+      pos.push(lo[0] + (i + sx / n) * h, lo[1] + (j + sy / n) * h, lo[2] + (k + sz / n) * h);
     }
-    vid[at(i, j, k)] = pos.length / 3;
-    pos.push(lo[0] + (i + sx / n) * h, lo[1] + (j + sy / n) * h, lo[2] + (k + sz / n) * h);
   }
   const idx = [];
   const quad = (a, b, c, d, flip) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d); };
-  for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) { // x edges
-    const s0 = F[at(i, j, k)] < 0, s1 = F[at(i + 1, j, k)] < 0; if (s0 === s1) continue;
-    quad(vid[at(i, j - 1, k - 1)], vid[at(i, j, k - 1)], vid[at(i, j, k)], vid[at(i, j - 1, k)], s1);
-  }
-  for (let k = 1; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { // y edges
-    const s0 = F[at(i, j, k)] < 0, s1 = F[at(i, j + 1, k)] < 0; if (s0 === s1) continue;
-    quad(vid[at(i - 1, j, k - 1)], vid[at(i - 1, j, k)], vid[at(i, j, k)], vid[at(i, j, k - 1)], s1);
-  }
-  for (let k = 0; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { // z edges
-    const s0 = F[at(i, j, k)] < 0, s1 = F[at(i, j, k + 1)] < 0; if (s0 === s1) continue;
-    quad(vid[at(i - 1, j - 1, k)], vid[at(i, j - 1, k)], vid[at(i, j, k)], vid[at(i - 1, j, k)], s1);
+  for (let b = 0; b < activeCells.length; b++) {
+    const [i0, i1, j0, j1, k0, k1] = activeCells[b];
+    const ka = Math.max(1, k0), kb = Math.min(nz - 1, k1), ja = Math.max(1, j0), jb = Math.min(ny - 1, j1), ia = Math.max(1, i0), ib = Math.min(nx - 1, i1);
+    for (let k = ka; k < kb; k++) for (let j = ja; j < jb; j++) for (let i = i0; i < i1; i++) {
+      const p = i + sxy * j + szStride * k;
+      const s0 = F[p] < 0, s1 = F[p + 1] < 0; if (s0 === s1) continue;
+      quad(vid[p - sxy - szStride], vid[p - szStride], vid[p], vid[p - sxy], s1);
+    }
+    for (let k = ka; k < kb; k++) for (let j = j0; j < j1; j++) for (let i = ia; i < ib; i++) {
+      const p = i + sxy * j + szStride * k;
+      const s0 = F[p] < 0, s1 = F[p + sxy] < 0; if (s0 === s1) continue;
+      quad(vid[p - 1 - szStride], vid[p - 1], vid[p], vid[p - szStride], s1);
+    }
+    for (let k = k0; k < k1; k++) for (let j = ja; j < jb; j++) for (let i = ia; i < ib; i++) {
+      const p = i + sxy * j + szStride * k;
+      const s0 = F[p] < 0, s1 = F[p + szStride] < 0; if (s0 === s1) continue;
+      quad(vid[p - 1 - sxy], vid[p - sxy], vid[p], vid[p - 1], s1);
+    }
   }
   return { pos, idx };
 }
