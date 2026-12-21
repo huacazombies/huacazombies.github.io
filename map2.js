@@ -448,14 +448,15 @@ export function buildMap(scene, A) {
   };
   // the gallery's pieces in the order they get a place: its real 3D scans first, then the photo pieces
   // (a photo piece of an object that also has a scan is left out)
-  const scanned = new Set(Object.values(A.meta.scans || {}).map((s) => s.source));
+  // (only scans that actually downloaded count: if one never arrived, its photo piece stands in)
+  const scanned = new Set(Object.entries(A.meta.scans || {}).filter(([k]) => A.scan[k]).map(([, s]) => s.source));
   const isScan = (id) => !!A.meta.scans?.[id];
   const arOf = (id) => isScan(id) ? A.meta.scans[id].size[0] / A.meta.scans[id].size[1] : A.meta.objects[id].ar;
   const queue = {};
   const take = (room, n, wide) => { // next n pieces of a gallery; the deck of a case gets the widest ones
     if (!queue[room]) queue[room] = [
       ...Object.keys(A.meta.scans || {}).filter((k) => A.meta.scans[k].room === room && A.scan[k]),
-      ...Object.keys(A.meta.objects || {}).filter((k) => A.meta.objects[k].room === room && !scanned.has(A.meta.objects[k].source)),
+      ...Object.keys(A.meta.objects || {}).filter((k) => A.meta.objects[k].room === room && A.atlas[room] && !scanned.has(A.meta.objects[k].source)),
     ];
     const q = queue[room];
     if (wide) q.sort((a, b) => (isScan(b) - isScan(a)) || (arOf(b) - arOf(a)));
@@ -902,7 +903,7 @@ export function buildMap(scene, A) {
 
   // ---- the displays, finished: one mesh per gallery's pieces, one label sheet per gallery, the track-light heads
   for (const [room, list] of Object.entries(shown)) {
-    const t = A.atlas[room];
+    const t = A.atlas[room]; if (!t) continue;
     const mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.62, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.2 });
     const m = mesh(mergeGeometries(list), mat, true, true); m.name = 'display_' + room;
     list.forEach((g) => g.dispose());

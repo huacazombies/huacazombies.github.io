@@ -22,7 +22,7 @@ const MAPS = {
     tag: 'Chavín de Huántar, 900 BCE. You came down into the galleries to take the offerings.<br>The offerings are waking up.<br><span style="color:#e9c27a">To get out: light the plaza\'s three fire bowls with the guardians\' souls, then call the Fanged One and break it.</span>',
     winH: 'THE HUACA RELEASES YOU', winP: 'The Fanged One is broken and the fire bowls burn. The way up out of the galleries is open.', leave: 'CLIMB OUT', overH: 'THE HUACA KEEPS YOU',
     guide: '<b>The Lanzón</b> (through the north door of the sunken plaza): 5000 shells to awaken the weapon in your hands.' },
-  museum: { module: './map2.js?v=12', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken', objects: true,
+  museum: { module: './map2.js?v=13', name: 'A Night at the Museum', sub: 'every gallery you open wakes its culture', img: 'janus_p', best: 'huacaZombiesBest_museum', wonWord: 'Shaman broken', objects: true,
     title: 'A Night at the Museum', play: 'UNLOCK THE GALLERIES',
     tag: 'The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up, one gallery at a time: open a room and its artifacts join the hunt.<br><span style="color:#e9c27a">To see the dawn: light the three ancient incense burners with the guardians\' souls, then wake the Two-Faced Shaman in the rotunda and break it.</span>',
     winH: 'DAWN AT THE MUSEUM', winP: 'The Two-Faced Shaman is broken and the incense burners smoulder out. The guards are unlocking the doors.', leave: 'WALK OUT', overH: 'THE COLLECTION KEEPS YOU',
@@ -254,7 +254,23 @@ async function load() {
   const atlases = MAPS[MAP_ID].objects ? Object.entries(A.meta.atlases || {}) : [];
   if (!MAPS[MAP_ID].objects) { A.meta.objects = {}; A.meta.scans = {}; }
   const scans = Object.keys(A.meta.scans || {}); // the museum's own 3D scans for the gallery cases
-  const loader = new GLTFLoader(), tl = new THREE.TextureLoader();
+  const gl = new GLTFLoader(), tl = new THREE.TextureLoader();
+  // A download that stalls (a dropped connection, a busy phone) used to freeze the loading screen at N-1/N forever.
+  // Each file now restarts if it makes no progress for a while, up to 4 tries; a display piece that still fails is left out.
+  const fetchOne = (ld, url, stallMs) => new Promise((res, rej) => {
+    let last = performance.now(), over = false;
+    const watch = setInterval(() => { if (performance.now() - last > stallMs) { over = true; clearInterval(watch); rej(new Error('stalled: ' + url)); } }, 1000);
+    ld.load(url, (r) => { clearInterval(watch); if (!over) res(r); }, () => { last = performance.now(); }, (e) => { clearInterval(watch); if (!over) rej(e instanceof Error ? e : new Error('failed: ' + url)); });
+  });
+  const get = async (ld, url, stallMs) => {
+    for (let k = 0; ; k++) {
+      try { return await fetchOne(ld, k ? `${url}&try=${k}` : url, stallMs * (1 + k * 0.5)); }
+      catch (e) { if (k >= 3) throw e; await new Promise((r) => setTimeout(r, 800 * (k + 1))); }
+    }
+  };
+  const loader = { loadAsync: (url) => get(gl, url, 15000) }; // models report progress, so 15 s with no bytes = stalled
+  const tlr = { loadAsync: (url) => get(tl, url, 25000) }; // photos give no progress: a whole photo gets 25 s
+  const optional = (p) => p.catch((e) => console.warn('left out:', e.message)); // a display piece that never arrives isn't worth a frozen game
   const ids = [...WALKERS, ...DOGS, ...CRABS, 'nazca', 'tank', 'boss', ...OFFERINGS];
   let done = 0;
   const total = ids.length + Object.keys(A.meta.images).length + atlases.length + scans.length;
@@ -266,13 +282,13 @@ async function load() {
       g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = 16; } });
       A.models[id] = g.scene; tick();
     }),
-    ...Object.keys(A.meta.images).map(async (id) => { const t = await tl.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; A.img[id] = t; tick(); }),
-    ...scans.map(async (id) => {
+    ...Object.keys(A.meta.images).map(async (id) => { const t = await tlr.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; A.img[id] = t; tick(); }),
+    ...scans.map((id) => optional((async () => {
       const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
       g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = 8; } });
-      A.scan[id] = g.scene; tick();
-    }),
-    ...atlases.map(async ([room, a]) => { const t = await tl.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; A.atlas[room] = t; tick(); }),
+      A.scan[id] = g.scene;
+    })()).then(tick)),
+    ...atlases.map(([room, a]) => optional((async () => { const t = await tlr.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; A.atlas[room] = t; })()).then(tick)),
   ]);
   WM.setWeaponImages(A.img);
 }
