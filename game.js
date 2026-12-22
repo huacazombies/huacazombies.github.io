@@ -18,6 +18,7 @@ const BEST_KEY = 'huacaZombiesBest_museum';
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
 import * as WM from './weapons.js?v=2';
+import { PHONE, createTouch, shrinkTextures, limiter } from './touch.js?v=1';
 
 const $ = (s) => document.querySelector(s);
 const V3 = THREE.Vector3;
@@ -83,6 +84,7 @@ const vmKey = new THREE.DirectionalLight('#ffb070', 1.4); vmKey.position.set(-1,
 vmScene.add(vmHemi, vmKey);
 // HIGH quality renders the world through a bloom pass so fires, glows and the moon bleed light; the viewmodel is drawn on top after it
 const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }));
+composer.renderTarget1.samples = 0; // only the 3D scene (drawn into target 2) has edges to smooth; the full-screen passes look the same without
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.55, 0.9);
 composer.addPass(bloom);
@@ -115,6 +117,7 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight);
   camera.aspect = vmCam.aspect = innerWidth / innerHeight;
+  vmCam.fov = vmCam.aspect < 1 ? 84 : 58; // a phone held upright: keep the hands in view
   camera.updateProjectionMatrix(); vmCam.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
@@ -122,7 +125,7 @@ addEventListener('resize', resize); resize();
 // ---------------------------------------------------------------- audio (all synthesized)
 let ac = null, master = null, noiseBuf = null, muted = false, ambient = null;
 function audioInit() {
-  if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+  if (ac) { if (ac.state !== 'running') ac.resume(); return; }
   try {
     ac = new (window.AudioContext || window.webkitAudioContext)();
     master = ac.createGain(); master.connect(ac.destination); setGain();
@@ -241,9 +244,10 @@ async function load() {
     const watch = setInterval(() => { if (performance.now() - last > stallMs) { over = true; clearInterval(watch); rej(new Error('stalled: ' + url)); } }, 1000);
     ld.load(url, (r) => { clearInterval(watch); if (!over) res(r); }, () => { last = performance.now(); }, (e) => { clearInterval(watch); if (!over) rej(e instanceof Error ? e : new Error('failed: ' + url)); });
   });
+  const few = PHONE ? limiter(8) : (job) => job();
   const get = async (ld, url, stallMs) => {
     for (let k = 0; ; k++) {
-      try { return await fetchOne(ld, k ? `${url}&try=${k}` : url, stallMs * (1 + k * 0.5)); }
+      try { return await few(async () => { const r = await fetchOne(ld, k ? `${url}&try=${k}` : url, stallMs * (1 + k * 0.5)); if (PHONE && r.scene) await shrinkTextures(r.scene, url.startsWith('models/s_') ? 512 : 1024); return r; }); }
       catch (e) { if (k >= 3) throw e; await new Promise((r) => setTimeout(r, 800 * (k + 1))); }
     }
   };
@@ -258,16 +262,16 @@ async function load() {
     ...ids.map(async (id) => {
       const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
       // scans of open vessels have no inside surface: draw both sides so they never look hollow or see-through
-      g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = 16; } });
+      g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = PHONE ? 4 : 16; } });
       A.models[id] = g.scene; tick();
     }),
-    ...Object.keys(A.meta.images).map(async (id) => { const t = await tlr.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 16; A.img[id] = t; tick(); }),
+    ...Object.keys(A.meta.images).map(async (id) => { const t = await tlr.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 16; A.img[id] = t; tick(); }),
     ...scans.map((id) => optional((async () => {
       const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
-      g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = 8; } });
+      g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = PHONE ? 4 : 8; } });
       A.scan[id] = g.scene;
     })()).then(tick)),
-    ...atlases.map(([room, a]) => optional((async () => { const t = await tlr.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; A.atlas[room] = t; })()).then(tick)),
+    ...atlases.map(([room, a]) => optional((async () => { const t = await tlr.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 8; A.atlas[room] = t; })()).then(tick)),
   ]);
   WM.setWeaponImages(A.img);
 }
@@ -2030,10 +2034,11 @@ function updatePlayer(dt) {
   const wish = new V3();
   if (keys.has('KeyW')) wish.add(f); if (keys.has('KeyS')) wish.sub(f);
   if (keys.has('KeyD')) wish.add(r); if (keys.has('KeyA')) wish.sub(r);
+  wish.addScaledVector(f, touch.y).addScaledVector(r, touch.x);
   const moving = wish.lengthSq() > 0;
-  if (moving) wish.normalize();
+  if (wish.lengthSq() > 1) wish.normalize(); // a thumbstick pushed half way walks slowly
   const crouchKey = keys.has('KeyC') || keys.has('ControlLeft');
-  const sprint = keys.has('ShiftLeft') && keys.has('KeyW') && P.aim < 0.3 && !crouchKey && !(P.slideT > 0);
+  const sprint = keys.has('ShiftLeft') && (keys.has('KeyW') || touch.run) && P.aim < 0.3 && !crouchKey && !(P.slideT > 0);
   const longRun = P.perks.includes('run');
   // slide: crouch while sprinting (CoD style); crouch otherwise
   if (crouchKey && !P.crouchHeld && P.wasSprint && P.onGround && !(P.slideT > 0)) {
@@ -2097,12 +2102,13 @@ function updatePlayer(dt) {
     if (P.drinkT <= 0) { gainPerk(P.drinkPerk); if (P.drinkShrine) { P.drinkShrine.held.visible = true; P.drinkShrine = null; } }
   }
   const s = P.slots[P.cur];
-  if (s && P.drinkT <= 0 && mouse.left && (weaponStats(s).auto || !mouse.fired)) { fire(); mouse.fired = true; }
+  if (s && P.drinkT <= 0 && mouse.left && (weaponStats(s).auto || !mouse.fired || touch.on)) { fire(); mouse.fired = true; }
   if (!lockOK && !lockWorked) { // edge turning runs down by itself once the mouse rests, so the view can never spin on and on
     edgeT = Math.max(0, edgeT - dt); const e = Math.min(1, edgeT / 0.3);
     P.yaw -= edgeX * e * 2.4 * P.sens * dt; P.pitch -= edgeY * e * 1.2 * P.sens * dt;
   }
-  const fovT = 74 - P.aim * 20 + (sprint ? 6 : 0) + (P.slideT > 0 ? 8 : 0);
+  if (touch.on) aimAssist(dt);
+  const fovT = (camera.aspect < 1 ? 92 : 74) - P.aim * 20 + (sprint ? 6 : 0) + (P.slideT > 0 ? 8 : 0);
   camera.fov += (fovT - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix();
   // the head: crouch/slide height, a walk bob in step with the footfalls, a dip when you land, a lean into strafes
   P.land = Math.max(0, (P.land || 0) - dt * 3.5);
@@ -2110,11 +2116,41 @@ function updatePlayer(dt) {
   const eye = 1.62 - (P.crouch || 0) * (P.slideT > 0 ? 0.72 : 0.5) - Math.sin(Math.min(1, P.land) * Math.PI) * 0.16;
   camera.position.set(P.pos.x + Math.cos(P.yaw) * Math.sin(ph * 0.5) * 0.025 * amp, P.pos.y + eye - Math.abs(Math.sin(ph * 0.5)) * 0.045 * amp, P.pos.z - Math.sin(P.yaw) * Math.sin(ph * 0.5) * 0.025 * amp);
   if (P.shake > 0) { P.shake = Math.max(0, P.shake - dt * 1.6); const s = P.shake * P.shake * 0.12; camera.position.x += rand(-s, s); camera.position.y += rand(-s, s); camera.position.z += rand(-s, s); }
-  const strafe = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0);
+  const strafe = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + touch.x;
   P.roll = (P.roll || 0) + ((-strafe * 0.018 + (P.slideT > 0 ? 0.05 : 0)) - (P.roll || 0)) * Math.min(1, dt * 8);
   camera.rotation.set(P.pitch, P.yaw, P.roll);
   P.pitch = clamp(P.pitch, -1.5, 1.5);
   return moving && P.onGround;
+}
+
+// thumbs are less exact than a mouse: over a guardian the view turns slower, and while you fire or aim it leans
+// towards the nearest one to the crosshair. It never picks the head for you, and it never sees through stone.
+function aimAssist(dt) {
+  touch.onTarget = false;
+  let best = null, bestA = 0.17;
+  const o = camera.position;
+  for (const z of zombies) {
+    if (!z.alive || z.state === 'rise') continue;
+    const s = hitSpheres(z); if (!s.length) continue;
+    const b = s[0].c, dx = b.x - o.x, dz = b.z - o.z, d = Math.hypot(dx, dz);
+    if (d < 0.6 || d > 20) continue;
+    let dy = Math.atan2(-dx, -dz) - P.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+    const wide = Math.atan(s[0].r / d); // half the body's width, as seen from here
+    if (Math.abs(dy) - wide > bestA) continue;
+    let clear = true;
+    for (let t = 0.5; t < d - 0.5 && clear; t += 0.4) { const k = t / d; if (solidAt(o.x + dx * k, o.y + (b.y - o.y) * k, o.z + dz * k)) clear = false; }
+    if (!clear) continue;
+    let lo = Infinity, hi = -Infinity;
+    for (const p of s) { lo = Math.min(lo, p.c.y - p.r * 0.6); hi = Math.max(hi, p.c.y + p.r * 0.6); }
+    best = { dy, wide, lo: Math.atan2(lo - o.y, d), hi: Math.atan2(hi - o.y, d) }; bestA = Math.max(0, Math.abs(dy) - wide);
+  }
+  if (!best) return;
+  touch.onTarget = Math.abs(best.dy) < best.wide * 1.3 && P.pitch > best.lo - 0.05 && P.pitch < best.hi + 0.05;
+  if (!mouse.left && !mouse.right) return;
+  const step = dt * (mouse.right ? 1.5 : 1.1), off = Math.abs(best.dy) - best.wide * 0.35;
+  if (off > 0) P.yaw += Math.sign(best.dy) * Math.min(off, step);
+  const pt = clamp(P.pitch, best.lo, best.hi);
+  P.pitch += clamp(pt - P.pitch, -step * 0.7, step * 0.7);
 }
 
 // ---------------------------------------------------------------- interaction
@@ -2134,7 +2170,7 @@ function interactions(dt) {
     if (MELEE[wb.weapon]) { // the champi replaces the macana for good
       const mw = MELEE[wb.weapon];
       if (P.melee === wb.weapon) prompt = `The ${mw.name} is already in your hand`;
-      else { prompt = `Press <b>E</b> to take the ${mw.name} (${mw.sub}) · <b>${mw.cost}</b>`; act = () => { if (spend(mw.cost)) { P.melee = wb.weapon; buildViewmodel(); banner(mw.name.toUpperCase(), `${mw.sub} · swing it with V`); } }; }
+      else { prompt = `Press <b>E</b> to take the ${mw.name} (${mw.sub}) · <b>${mw.cost}</b>`; act = () => { if (spend(mw.cost)) { P.melee = wb.weapon; buildViewmodel(); banner(mw.name.toUpperCase(), `${mw.sub} · swing it with ${touch.on ? 'CLUB' : 'V'}`); } }; }
       continue;
     }
     const w = WEAPONS[wb.weapon], have = P.slots.find((s) => s.id === wb.weapon);
@@ -2173,7 +2209,8 @@ function interactions(dt) {
   }
   const el = $('#prompt');
   el.style.display = prompt ? 'block' : 'none';
-  if (prompt) el.innerHTML = prompt;
+  if (prompt) el.innerHTML = touch.words(prompt);
+  touch.canUse(!!act);
   if (act && keys.has('KeyE') && (hold || !keys.eUsed)) { act(); keys.eUsed = true; }
   if (!keys.has('KeyE')) holdT = 0;
   // museum labels on the offerings
@@ -2615,7 +2652,7 @@ function gameOver() {
 let last = performance.now();
 // a fixed pool of real point lights goes to the fires nearest the camera each frame: the shader never changes,
 // and lights fade out as a nearer fire takes their slot instead of popping
-const POOL = 12, pool = [], cand = [];
+const POOL = PHONE ? 7 : 12, pool = [], cand = [];
 function updateLightPool() {
   if (!M) return;
   const cp = camera.position; cand.length = 0;
@@ -2634,7 +2671,7 @@ function loop(now) {
   requestAnimationFrame(loop);
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
   watchPerf(now);
-  if (G.state === 'play') {
+  if (!touch.tick(dt) && G.state === 'play') {
     G.time += dt;
     const moving = updatePlayer(dt);
     updateFlow();
@@ -2681,6 +2718,12 @@ function loop(now) {
   updateFx(dt);
   updateAtmos(dt);
   updateLightPool();
+  cullRooms();
+  { // a computer that can't keep up redraws the moon's shadows every second frame; a newly seen room always gets its own at once
+    const rooms = [...seenRooms].sort().join(), slow = prScale < startScale() || prStuck;
+    renderer.shadowMap.autoUpdate = !slow || rooms !== shadowRooms || (shadowTick = !shadowTick);
+    shadowRooms = rooms;
+  }
   grade.uniforms.time.value = now / 1000;
   grade.uniforms.hurt.value = G.state === 'play' ? clamp(1 - P.hp / P.maxHp, 0, 1) * 0.9 : 0;
   renderer.clear();
@@ -2711,11 +2754,22 @@ addEventListener('wheel', (e) => { if (G.state === 'play' && P.slots.length > 1)
 // a second of pressing Esc or switching windows). That must never switch on the edge-turning fallback for good, or the
 // free cursor resting at a screen edge spins the view in circles: once the lock has worked, a refusal just pauses and
 // the next click asks again. Only a page that has never got the lock (an embedded preview) uses the fallback.
+const touch = createTouch({ G, P, keys, mouse, reload: startReload, club: melee, jump: () => { P.jumpBuf = 0.15; }, swap: () => { if (P.slots.length > 1) swapTo((P.cur + 1) % P.slots.length); }, pause: () => pause() });
+// another app, a call or a locked screen: hold the game and its sound
+document.addEventListener('visibilitychange', () => { if (document.hidden && touch.on) { pause(); ac?.suspend?.(); } else if (!document.hidden && ac && ac.state !== 'running') ac.resume(); });
+// a phone short of memory can drop the graphics: say so instead of leaving a black screen
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault(); pause(); G.state = 'lost';
+  $('#pause').classList.add('hidden'); $('#loading').classList.remove('hidden');
+  $('#loadText').innerHTML = 'Your device ran low on memory and dropped the graphics.<br><br><button class="big">RELOAD</button>';
+  $('#loadText button').onclick = () => location.reload();
+});
 let lockOK = true, lockWorked = false, edgeX = 0, edgeY = 0, edgeT = 0;
 function lockRefused() {
   if (lockWorked) pause(); else lockOK = false;
 }
 function requestLock() {
+  if (touch.on) { touch.enter(); return; } // fingers don't need the mouse locked
   try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(lockRefused); } catch (e) { lockRefused(); }
 }
 document.addEventListener('pointerlockerror', lockRefused);
@@ -2731,7 +2785,7 @@ canvas.addEventListener('mousedown', (e) => {
 addEventListener('mouseup', (e) => { if (e.button === 0) mouse.left = false; if (e.button === 2) mouse.right = false; });
 addEventListener('contextmenu', (e) => e.preventDefault());
 addEventListener('mousemove', (e) => {
-  if (G.state !== 'play') return;
+  if (G.state !== 'play' || touch.on) return;
   const locked = document.pointerLockElement === canvas;
   if (!locked && lockOK) return;
   if (!locked) { // fallback: edges keep turning
@@ -2758,51 +2812,59 @@ function pause() {
     : M.zoneOpen[M.questZone] ? M.story.pauseLight(M.bowls.filter((b) => b.lit).length)
     : M.story.pauseStart);
 }
-function resume() { G.state = 'play'; $('#pause').classList.add('hidden'); requestLock(); last = performance.now(); }
+function resume() { audioInit(); G.state = 'play'; $('#pause').classList.add('hidden'); requestLock(); last = performance.now(); }
 let volume = 0.8;
 function setGain() { if (master) master.gain.value = muted ? 0 : 0.62 * volume; }
 function toggleMute() { muted = !muted; setGain(); $('#btnMute').textContent = 'SOUND: ' + (muted ? 'OFF' : 'ON'); }
 $('#vol').oninput = (e) => { volume = +e.target.value; audioInit(); setGain(); savePrefs(); };
 // graphics: HIGH = full resolution and moon shadows; LOW = lighter for older machines
-let quality = 'high';
-// Adaptive sharpness: if a computer can't keep up (under ~48 fps for 2 s of play) the game renders a few fewer pixels,
-// step by step down to half; with headroom it climbs back, but never to a step that was already too slow.
+let quality = PHONE ? 'low' : 'high'; // phones start light; HIGH is still there in the pause menu
+// Adaptive sharpness: if a computer can't keep up (under ~52 fps for 2 s of play) the game renders fewer pixels, sized to
+// what it measured, down to about half; with headroom it climbs back, but never to a size that was already too slow.
 // Every step down is checked: if the next 2 s aren't clearly faster, the frame rate is capped by something else
-// (a 30 Hz screen, a throttled browser, the CPU) and fewer pixels would only blur the game, so the step is undone
-// and the game stops trying. Fast computers never leave 1 and see no change.
-let prScale = 1, prCeil = 1, perfT = 0, perfN = 0, perfLast = 0, prTry = null, prStuck = false;
-const basePR = () => quality === 'high' ? Math.min(devicePixelRatio, 1.5) : 0.75;
+// (a 30 Hz screen, a throttled browser, the CPU) and fewer pixels would only blur the game, so the step is undone.
+// A computer still crawling after that gets LOW graphics by itself, once, unless the player picked the graphics.
+let prScale = 1, prCeil = 1, perfT = 0, perfN = 0, perfLast = 0, prTry = null, prStuck = false, crawl = 0, picked = false;
+const PR_MIN = 0.55;
+const basePR = () => quality === 'high' ? Math.min(devicePixelRatio, 1.5) : PHONE ? Math.min(devicePixelRatio, 1.5) : Math.min(devicePixelRatio, 0.75);
+// a 4K screen asks for four times the pixels of a normal one: start at a size most graphics cards manage and climb from there
+const startScale = () => Math.max(PR_MIN, Math.min(1, Math.sqrt(3.7e6 / (innerWidth * innerHeight * basePR() ** 2))));
 function setScale(s) { prScale = s; renderer.setPixelRatio(basePR() * prScale); resize(); }
 function watchPerf(now) {
   const gap = (now - perfLast) / 1000; perfLast = now;
-  if (G.state !== 'play' || document.hidden || gap > 0.25) { perfT = perfN = 0; return; } // paused, hidden, or a hitch: don't judge
+  if (G.state !== 'play' || document.hidden || gap > 0.5) { perfT = perfN = 0; return; } // paused, hidden, or a hitch: don't judge
   perfT += gap; perfN++;
   if (perfT < 2) return;
   const f = perfN / perfT; perfT = perfN = 0;
   if (prTry) { // did the last step down help?
     const t = prTry; prTry = null;
-    if (f < t.f * 1.12) { prCeil = Math.max(prCeil, t.s); prStuck = true; setScale(t.s); return; } // no: undo it, stop trying
+    if (f < t.f * 1.1) { prCeil = Math.max(prCeil, t.s); prStuck = true; setScale(t.s); return; } // no: undo it, stop trying
   }
-  if (f < 48 && prScale > 0.5 && !prStuck) { prTry = { s: prScale, f }; prCeil = Math.min(prCeil, prScale - 0.01); setScale(Math.max(0.5, +(prScale - 0.15).toFixed(2))); }
-  else if (f > 57 && prScale + 0.1 <= prCeil) setScale(+(prScale + 0.1).toFixed(2));
+  if (f < 52 && prScale > PR_MIN && !prStuck) {
+    prTry = { s: prScale, f }; prCeil = Math.min(prCeil, prScale - 0.01);
+    setScale(Math.max(PR_MIN, +Math.min(prScale - 0.1, prScale * Math.sqrt(f / 60)).toFixed(2))); return;
+  }
+  if (f > 57 && prScale < prCeil) setScale(Math.min(prCeil, +(prScale + 0.1).toFixed(2)));
+  crawl = f < 27 ? crawl + 1 : 0;
+  if (crawl >= 2 && quality === 'high' && !picked) { quality = 'low'; applyQuality(); banner('SMOOTHER GRAPHICS', 'set to LOW for this computer · change it in the pause menu'); }
 }
 function applyQuality() {
-  prCeil = 1; prScale = 1; prTry = null; prStuck = false; // a new setting starts sharp and finds its own level again
-  renderer.setPixelRatio(basePR());
+  prCeil = 1; prScale = startScale(); prTry = null; prStuck = false; crawl = 0; // a new setting starts sharp and finds its own level again
+  renderer.setPixelRatio(basePR() * prScale);
   renderer.shadowMap.enabled = quality === 'high';
   if (M?.moonLow) M.moonLow.light.intensity = quality === 'high' ? M.moonLow.high : M.moonLow.low;
   scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
   resize();
   $('#btnQuality').textContent = 'GRAPHICS: ' + quality.toUpperCase();
 }
-$('#btnQuality').onclick = () => { quality = quality === 'high' ? 'low' : 'high'; applyQuality(); savePrefs(); };
-function savePrefs() { try { localStorage.setItem('huacaZombiesPrefs', JSON.stringify({ sens: P.sens, volume, quality })); } catch (e) { /* ignore */ } }
+$('#btnQuality').onclick = () => { picked = true; quality = quality === 'high' ? 'low' : 'high'; applyQuality(); savePrefs(); };
+function savePrefs() { try { localStorage.setItem('huacaZombiesPrefs', JSON.stringify({ sens: P.sens, volume, ...(picked ? { quality, picked } : {}) })); } catch (e) { /* ignore */ } }
 function loadPrefs() {
   try {
     const p = JSON.parse(localStorage.getItem('huacaZombiesPrefs') || '{}');
     if (p.sens) { P.sens = p.sens; $('#sens').value = p.sens; }
     if (p.volume != null) { volume = p.volume; $('#vol').value = p.volume; }
-    if (p.quality) quality = p.quality;
+    if (p.quality) { quality = p.quality; picked = !!p.picked || p.quality === 'low'; } // older saves noted HIGH even when nobody chose it
   } catch (e) { /* ignore */ }
 }
 $('#btnStay').onclick = () => { $('#win').classList.add('hidden'); G.state = 'play'; requestLock(); last = performance.now(); banner(`ROUND ${G.round}`, 'the rounds go on'); };
@@ -2831,7 +2893,7 @@ function warmUp() {
   // the two need different shader variants (tone mapping happens in a later pass on HIGH)
   const compileBoth = (sc, cam) => {
     const prev = renderer.getRenderTarget();
-    try { for (const rt of [composer.renderTarget1, null]) { renderer.setRenderTarget(rt); renderer.compile(sc, cam); } } catch (e) { console.warn('warm-up compile', e); }
+    try { for (const rt of PHONE && quality === 'low' ? [null] : [composer.renderTarget1, null]) { renderer.setRenderTarget(rt); renderer.compile(sc, cam); } } catch (e) { console.warn('warm-up compile', e); }
     renderer.setRenderTarget(prev);
   };
   const finish = () => { compileBoth(scene, camera); scene.remove(holder); };
@@ -2855,7 +2917,7 @@ function warmUp() {
         let src = null; A.models[t].traverse((o) => { if (o.isMesh && !src) src = o; });
         if (src) {
           const st = new Statue(t, src, 0.01);
-          st.root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; if (o.material.map) renderer.initTexture(o.material.map); } });
+          st.root.traverse((o) => { if (o.isMesh) { for (const c of LOD_CELLS) if (c && !FIGS[t].boss) lighter(o.geometry, c); o.castShadow = !o.userData.noShadow; if (o.material.map) renderer.initTexture(o.material.map); } });
           holder.add(st.root);
         }
         sampleColor(t); // reads the texture back from the GPU: slow the first time
@@ -2864,7 +2926,19 @@ function warmUp() {
     }
     // the clay chips and dust every spawn throws up
     holder.add(new THREE.Mesh(shardGeos[0], matFor('#3a2e22')), new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0.55, depthWrite: false })));
-    finish();
+    finish(); if (!PHONE) setTimeout(showRoom, 60);
+  };
+  // rooms you can't see aren't drawn, so their scans and photos would only reach the graphics card when a shutter first
+  // opens, as a hitch. Draw each one once now, out of sight. (Phones skip this: they keep the memory free instead.)
+  const cam = new THREE.PerspectiveCamera(110, 1.6, 0.05, 60), todo = roomGroups ? Object.keys(roomGroups).flatMap((r) => [0, 1, 2, 3].map((q) => [r, q])) : [];
+  const showRoom = () => {
+    if (!todo.length) return;
+    const [r, q] = todo.shift(), [x0, z0, x1, z1] = M.rects[r], was = roomGroups[r].visible, prev = renderer.getRenderTarget();
+    cam.position.set((x0 + x1) / 2, 1.7, (z0 + z1) / 2); cam.rotation.set(0, q * Math.PI / 2, 0);
+    roomGroups[r].visible = true;
+    renderer.setRenderTarget(quality === 'high' ? composer.renderTarget2 : null); renderer.render(scene, cam);
+    renderer.setRenderTarget(prev); roomGroups[r].visible = was;
+    setTimeout(showRoom, 60);
   };
   setTimeout(step, 500);
 }
@@ -2898,7 +2972,7 @@ function fitMoonShadow() {
   Object.assign(cam, { left: x0 - pad, right: x1 + pad, bottom: y0 - pad, top: y1 + pad, near: 1, far: d1 + 12 });
   cam.updateProjectionMatrix();
   // keep the texels about 2.5 cm wide or finer
-  const size = Math.min(4096, Math.max(2048, 2 ** Math.ceil(Math.log2(Math.max(x1 - x0, y1 - y0) / 0.025))));
+  const size = PHONE ? 2048 : Math.min(4096, Math.max(2048, 2 ** Math.ceil(Math.log2(Math.max(x1 - x0, y1 - y0) / 0.025))));
   if (moon.shadow.mapSize.x !== size) { moon.shadow.mapSize.set(size, size); moon.shadow.map?.dispose(); moon.shadow.map = null; }
 }
 
@@ -2925,6 +2999,120 @@ function staticCandidates() {
     && o.renderOrder === 0 && !Array.isArray(o.material) && ok(o.material) && !o.material.transparent
     && o.material.fog !== false && !o.geometry.morphAttributes?.position && o.geometry.attributes.position);
 }
+// Only the rooms you can see are drawn: the one you're in, and any other whose open shutter is in view (and rooms seen
+// through that one, and so on). Everything standing wholly inside one room goes into that room's group, switched on and off
+// as a whole; passages, shutters and anything that moves between rooms stay out and are always drawn.
+const _bx = new THREE.Box3();
+function roomOf(o) {
+  o.updateMatrixWorld(true); _bx.setFromObject(o);
+  if (_bx.isEmpty()) return 0;
+  const fits = (pad) => Object.keys(M.rects).filter((r) => { const [x0, z0, x1, z1] = M.rects[r]; return _bx.min.x > x0 - pad && _bx.max.x < x1 + pad && _bx.min.z > z0 - pad && _bx.max.z < z1 + pad; });
+  const near = fits(0.9), wide = near.length ? near : fits(4.2); // 4.2: the storerooms behind the barricades
+  return wide.length === 1 ? +wide[0] : 0;
+}
+let roomGroups = null;
+function groupRooms() {
+  const groups = {}; let n = 0;
+  for (const o of [...scene.children]) {
+    if (o === box.g || o.isLight) continue;
+    let own = false; o.traverse((c) => { if (c.isLight || c.isInstancedMesh) own = true; }); // a light switched off would recompile every shader
+    const r = own ? 0 : roomOf(o); if (!r) continue;
+    if (!groups[r]) { groups[r] = new THREE.Group(); groups[r].name = 'room' + r; }
+    groups[r].add(o); n++;
+  }
+  for (const g of Object.values(groups)) scene.add(g);
+  roomGroups = groups;
+  console.info(`rooms: ${n} pieces in ${Object.keys(groups).length} groups`);
+}
+// ---------------------------------------------------------------- lighter copies for guardians further away
+// A scan has up to 40,000 triangles; a few metres off that is more triangles than pixels. Vertices that would land on
+// the same spot of the screen are joined: one shared position per small cell (so nothing cracks open), with the photo
+// coordinates kept apart where the texture has a seam. All the pieces of a figure use the same cells, so cuts still meet.
+const lodVerts = new WeakMap(); // position attribute -> { cells: { map, geo } }
+function joinVertices(geo, cells) {
+  const pos = geo.attributes.position, uv = geo.attributes.uv, nor = geo.attributes.normal, n = pos.count;
+  let all = lodVerts.get(pos); if (!all) lodVerts.set(pos, all = {});
+  if (all[cells]) return all[cells];
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let i = 0; i < n; i++) { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const s = Math.max(x1 - x0, y1 - y0, z1 - z0) / cells, spots = new Map(), verts = new Map(), spotOf = new Uint32Array(n), vertOf = new Uint32Array(n);
+  const P = [], V = [];
+  for (let i = 0; i < n; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const key = Math.floor((x - x0) / s) + 4096 * (Math.floor((y - y0) / s) + 4096 * Math.floor((z - z0) / s));
+    let a = spots.get(key); if (a === undefined) { a = P.length; spots.set(key, a); P.push([0, 0, 0, 0]); }
+    const p = P[a]; p[0] += x; p[1] += y; p[2] += z; p[3]++; spotOf[i] = a;
+    const u = uv.getX(i), w = uv.getY(i), nx = nor.getX(i), ny = nor.getY(i), nz = nor.getZ(i);
+    const k2 = a * 32768 + (Math.floor(u * 63) & 63) * 512 + (Math.floor(w * 63) & 63) * 8 + (nx > 0 ? 1 : 0) + (ny > 0 ? 2 : 0) + (nz > 0 ? 4 : 0);
+    let b = verts.get(k2); if (b === undefined) { b = V.length; verts.set(k2, b); V.push([a, 0, 0, 0, 0, 0, 0]); }
+    const v = V[b]; v[1] += u; v[2] += w; v[3] += nx; v[4] += ny; v[5] += nz; v[6]++; vertOf[i] = b;
+  }
+  const po = new Float32Array(V.length * 3), uo = new Float32Array(V.length * 2), no = new Float32Array(V.length * 3);
+  V.forEach((v, b) => {
+    const p = P[v[0]], l = Math.hypot(v[3], v[4], v[5]) || 1;
+    po.set([p[0] / p[3], p[1] / p[3], p[2] / p[3]], b * 3); uo.set([v[1] / v[6], v[2] / v[6]], b * 2); no.set([v[3] / l, v[4] / l, v[5] / l], b * 3);
+  });
+  return all[cells] = { spotOf, vertOf, position: new THREE.BufferAttribute(po, 3), uv: new THREE.BufferAttribute(uo, 2), normal: new THREE.BufferAttribute(no, 3) };
+}
+const lodGeos = new WeakMap();
+function lighter(geo, cells) {
+  let all = lodGeos.get(geo); if (!all) lodGeos.set(geo, all = {});
+  if (all[cells]) return all[cells];
+  if (!geo.index || !geo.attributes.uv || !geo.attributes.normal || Object.keys(geo.attributes).length !== 3) return all[cells] = geo;
+  const j = joinVertices(geo, cells), ix = geo.index, out = [];
+  for (let i = 0; i < ix.count; i += 3) {
+    const a = ix.getX(i), b = ix.getX(i + 1), c = ix.getX(i + 2), p = j.spotOf[a], q = j.spotOf[b], r = j.spotOf[c];
+    if (p !== q && q !== r && p !== r) out.push(j.vertOf[a], j.vertOf[b], j.vertOf[c]);
+  }
+  const g = new THREE.BufferGeometry();
+  for (const k of ['position', 'uv', 'normal']) g.setAttribute(k, j[k]);
+  g.setIndex(out);
+  if (!geo.boundingSphere) geo.computeBoundingSphere(); g.boundingSphere = geo.boundingSphere.clone();
+  if (geo.boundingBox) g.boundingBox = geo.boundingBox.clone();
+  return all[cells] = g;
+}
+// how much detail a guardian needs from here: full close up, then lighter copies whose change stays around a pixel
+const LOD_CELLS = [0, 100, 54];
+function setDetail(z) {
+  if (z.kind === 'boss') return;
+  const d = z.pos.distanceTo(camera.position) / (z.h / 1.7) / Math.max(0.6, renderer.domElement.height / 1080) * (1 - P.aim * 0.3);
+  const was = z.detail || 0, far = (at) => (d > at + (was ? -0.4 : 0.4)); // a little slack, so it never flickers between two
+  const k = far(9) ? 2 : far(4) ? 1 : 0;
+  if (k === was) return;
+  z.detail = k;
+  z.root.traverse((o) => { if (!o.isMesh) return; const g = (o.userData.full ||= o.geometry); o.geometry = k ? lighter(g, LOD_CELLS[k]) : g; });
+}
+const seenRooms = new Set();
+let shadowRooms = '', shadowTick = false;
+function cullRooms() {
+  if (!roomGroups) return;
+  seenRooms.clear();
+  const cx = camera.position.x, cz = camera.position.z, norm = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const look = (r, mid, half, path) => {
+    seenRooms.add(r);
+    for (const d of M.doors) {
+      if (!d.sides.includes(r) || (!d.open && d.mesh.position.y < d.y0 + 0.02)) continue;
+      const other = d.sides[0] === r ? d.sides[1] : d.sides[0]; if (path.includes(other)) continue;
+      if (Math.hypot(d.pos.x - cx, d.pos.z - cz) < 2.6) { look(other, mid, half, [...path, other]); continue; } // standing in the opening
+      const ex = d.alongX ? 0 : 1.6, ez = d.alongX ? 1.6 : 0;
+      const at = (s) => norm(Math.atan2(-(d.pos.x + ex * s - cx), -(d.pos.z + ez * s - cz)) - mid);
+      let a = at(-1), b = at(1); if (a > b) [a, b] = [b, a];
+      if (b - a > Math.PI) { if (half > 2) look(other, mid, half, [...path, other]); continue; } // straddles the line behind you
+      a = Math.max(a, -half); b = Math.min(b, half);
+      if (a < b) look(other, norm(mid + (a + b) / 2), (b - a) / 2, [...path, other]);
+    }
+  };
+  const c = M.cell(P.pos.x, P.pos.z), d0 = c >= 10 && M.doors.find((d) => d.id === c);
+  const wide = G.state !== 'play' || Math.abs(P.pitch) > 0.45;
+  const half = wide ? Math.PI : Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.aspect)) + 0.15;
+  for (const r of d0 ? d0.sides : c >= 1 && c <= 8 ? [c] : [1, 2, 3, 4, 5, 6, 7, 8]) look(r, P.yaw, half, [r]);
+  for (const r in roomGroups) roomGroups[r].visible = seenRooms.has(+r);
+  for (const z of zombies) { const zc = M.cell(z.pos.x, z.pos.z); z.root.visible = !(zc >= 1 && zc <= 8) || seenRooms.has(zc);
+    setDetail(z);
+    const cast = M.inMoon(z.pos.x, z.pos.z, 3); // out of the moonlight's reach there is no shadow to draw
+    if (z.casting !== cast) { z.casting = cast; z.root.traverse((o) => { if (o.isMesh) o.castShadow = cast && !o.userData.noShadow; }); }
+  }
+}
 function batchStatic() {
   const groups = new Map(), CH = 20;
   for (const o of staticCandidates()) {
@@ -2933,7 +3121,7 @@ function batchStatic() {
     if (!g.boundingSphere) g.computeBoundingSphere();
     const ctr = g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);
     const key = [o.material.uuid, o.castShadow, o.receiveShadow, !!g.index, names.map((n) => n + g.attributes[n].itemSize).join(','),
-      Math.floor(ctr.x / CH), Math.floor(ctr.z / CH)].join('|');
+      roomOf(o) ? 'room' + roomOf(o) : [Math.floor(ctr.x / CH), Math.floor(ctr.z / CH)]].join('|');
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(o);
   }
@@ -2956,7 +3144,7 @@ function batchStatic() {
 // ---------------------------------------------------------------- boot
 (async () => {
   let buildMap;
-  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=15'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
+  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=17'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
   M = buildMap(scene, A);
   ({ CELL, GX0, GZ0, GW, GH } = M);
   flow = new Int16Array(GW * GH);
@@ -2974,15 +3162,26 @@ function batchStatic() {
   lanzon = { busy: 0 };
   if (!/[?&]nobatch/.test(location.search)) batchStatic();
   fitMoonShadow();
+  if (!/[?&]norooms/.test(location.search)) groupRooms();
+  loadPrefs(); // before the warm-up, which compiles for the quality in use
   warmUp();
   P.pos.set(M.start.x, 0, M.start.z); P.yaw = M.start.yaw;
   camera.position.set(P.pos.x, 1.62, P.pos.z); camera.rotation.set(0, P.yaw, 0);
   $('#credits').innerHTML = 'From The Precolumbian Museum open-access collection (CC0):<br>' +
     Object.values(A.meta.models).concat(Object.values(A.meta.images), Object.values(A.meta.scans || {}), Object.values(A.meta.objects || {})).map((m) => `${m.title} (${m.culture})`).filter((v, i, a) => a.indexOf(v) === i).join(' · ');
-  loadPrefs(); applyQuality(); showBest();
+  { // a browser with hardware acceleration switched off draws everything on the processor: say so, and start light
+    const gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+    if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(String(gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER)))) {
+      if (!picked) quality = 'low';
+      const p = document.createElement('p'); p.className = 'fine'; p.style.color = '#ff9a48';
+      p.textContent = 'Your browser is not using your graphics card, so the game will be slow. Turn on hardware (graphics) acceleration in the browser settings and restart the browser.';
+      $('#btnPlay').after(p);
+    }
+  }
+  applyQuality(); showBest();
   resetQuest();
   $('#loading').classList.add('hidden');
   G.state = 'title';
   requestAnimationFrame(loop);
-  window.__z = { staticCandidates, get prScale() { return prScale; }, G, P, M, updateZombies, updateFlow, studies, chCleared, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
+  window.__z = { composer, bloom, grade, cullRooms, groupRooms, seenRooms, get roomGroups() { return roomGroups; }, touch, mouse, keys, get quality() { return quality; }, get prCeil() { return prCeil; }, get prStuck() { return prStuck; }, watchPerf, staticCandidates, get prScale() { return prScale; }, G, P, M, updateZombies, updateFlow, studies, chCleared, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
 })();

@@ -154,6 +154,7 @@ export function buildMap(scene, A) {
     1: [-30, -6, -14, 6], 2: [-30, -24, -14, -10], 3: [-12, -26, 4, -12], 5: [6, -26, 24, -12],
     6: [-12, 12, 4, 26], 7: [6, 12, 24, 26], 8: [14, -6, 32, 6],
   };
+  M.rects = { ...R, 4: [-10, -10, 10, 10] }; // the ground each room covers (game.js skips the rooms a phone can't see)
   for (const [z, r] of Object.entries(R)) room(...r, +z === 8 ? HALL_H : GAL_H, +z);
   // a passage between two galleries, a shutter (door id) in its middle: [x0, z0, x1, z1] along x or z
   const passage = (x0, z0, x1, z1, id, zA, zB, alongX) => {
@@ -200,6 +201,7 @@ export function buildMap(scene, A) {
   for (const s of SKY) paint(sky, ...s, 1);
   // Only objects inside the Rotunda or under a skylight shaft ever receive direct moonL rays
   const inMoon = (x, z, r = 2) => Math.hypot(x, z) < 11.5 || SKY.some(([x0, z0, x1, z1]) => x >= x0 - 4 - r && x <= x1 + 4 + r && z >= z0 - 4 - r && z <= z1 + 4 + r);
+  M.inMoon = inMoon;
   M.visAt = (x, z) => { const i = ci(x), j = cj(z); return i < 0 || j < 0 || i >= GW || j >= GH ? 0 : vis[j * GW + i]; };
 
   // ---- walls (with a dark skirting board), floors and ceilings from the visual grid

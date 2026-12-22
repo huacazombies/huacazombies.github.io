@@ -2,13 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Huaca: A Night at the Museum</title>
 <meta name="description" content="Survive a night in the Precolumbian Museum as its collection wakes up, one gallery at a time. A free zombies-style shooter built from real 3D scans.">
 <meta property="og:title" content="Huaca: A Night at the Museum">
 <meta property="og:description" content="You stayed behind after closing. The collection is waking up, one gallery at a time.">
 <meta property="og:image" content="https://huacazombies.github.io/img/janus_p.jpg">
-<link rel="stylesheet" href="style.css?v=57">
+<meta name="theme-color" content="#07080c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css?v=58">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -50,6 +54,12 @@
     <div><kbd>V</kbd><span>macana (obsidian club) swing</span></div>
     <div><kbd>1 2</kbd><span>switch weapon (or mouse wheel)</span></div>
   </div>
+  <div class="controls fingers">
+    <div><kbd>Left thumb</kbd><span>drag to walk · push further up to <b>run</b></span></div>
+    <div><kbd>Right thumb</kbd><span>drag to look · hold <b>FIRE</b> and drag to shoot and aim together</span></div>
+    <div><kbd>USE</kbd><span>buy · open shutters · study a piece · hold to rebuild barricades</span></div>
+    <div><kbd>DUCK</kbd><span>crouch, or slide while running · tap the <b>ammo</b> to switch weapon</span></div>
+  </div>
   <p class="fine">Kill guardians for <b>Spondylus shells</b>, the sacred currency of the Andes. Spend them on shutters, weapons and the Shell Lord.</p>
   <p class="fine">Every guardian and offering is a real 3D scan or photo from The Precolumbian Museum's open-access collection (CC0).</p>
 </div>
@@ -58,7 +68,7 @@
   <h2>PAUSED</h2>
   <button id="btnResume" class="big">RESUME</button>
   <div class="row"><button id="btnRestart">RESTART</button><button id="btnMute">SOUND: ON</button></div>
-  <div class="row"><label>Mouse sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label></div>
+  <div class="row"><label>Look sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label></div>
   <div class="row"><label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label><button id="btnQuality">GRAPHICS: HIGH</button></div>
   <p id="pauseQuest" class="fine"></p>
   <p class="fine guide"><b>The Shell Lord</b> (the mystery box: the Wari shell lord under the pillar of light): pay him 950 shells for a random weapon. He moves on after a few trades.<br>
@@ -84,6 +94,6 @@
 
 <div id="loading" class="screen"><div class="logo small">HUACA <span>A NIGHT AT THE MUSEUM</span></div><p id="loadText">Lighting the torches…</p></div>
 
-<script type="module" src="game.js?v=98"></script>
+<script type="module" src="game.js?v=105"></script>
 </body>
 </html>
