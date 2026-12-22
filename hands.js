@@ -68,7 +68,7 @@ function skeleton(side, curl, thumbCurl) {
   }
   palm.push(ell(side * 0.004, -0.004, -0.046, 0.029, 0.0098, 0.029)); // palm pad (stops short of the fingers)
   palm.push(ell(side * 0.02, -0.004, -0.034, 0.011, 0.0105, 0.027)); // heel on the little-finger side
-  palm.push(cone(0, 0.001, -0.014, 0, 0, 0.034, 0.0205, 0.0215)); // wrist
+  palm.push(cone(0, 0.001, -0.014, 0, 0, 0.004, 0.0205, 0.0212)); // wrist: a rounded end the forearm turns on, whichever way it bends
   // fingers: three phalanges bending toward the palm
   const curls = Array.isArray(curl) ? curl : [curl, curl, curl, curl]; // one curl per finger, so they can each meet a surface
   for (let f = 0; f < 4; f++) {
@@ -263,7 +263,6 @@ export function handGeometry(side, curl, thumbCurl) {
   const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
   for (const p of [...sk.palm, ...sk.thumb, ...sk.fingers.flat()]) for (let a = 0; a < 3; a++) { lo[a] = Math.min(lo[a], p.lo[a]); hi[a] = Math.max(hi[a], p.hi[a]); }
   for (let a = 0; a < 3; a++) { lo[a] -= 0.006; hi[a] += 0.006; }
-  hi[2] = Math.min(hi[2], 0.03); // the wrist ends under the woven band
   const { pos, idx } = mesh(dist, lo, hi, 0.0018);
   // normals from the field, then make every triangle face the way its normal does
   const nrm = new Float32Array(pos.length), e = 0.0006;

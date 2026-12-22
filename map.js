@@ -86,6 +86,30 @@ export function pixelTex(N, px, color = true) {
   return t;
 }
 
+// relief from a height picture, worked out once into a normal map. A plain bump map is measured from one screen pixel to the
+// next, so thin joints seen from far off broke up into dotted, crawling lines; this one averages out with distance instead
+export function normalTex(src, k = 1, max = 1) {
+  const im = src.image, N = im.width, H = im.height, d = im.getContext('2d').getImageData(0, 0, N, H).data;
+  const at = (x, y) => d[(((y + H) % H) * N + (x + N) % N) * 4] / 255, cl = (v) => Math.max(-max, Math.min(max, v));
+  const t = canvasTex(N, H, (g) => {
+    const o = g.createImageData(N, H), q = o.data;
+    for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < N; x++, i += 4) {
+      const nx = cl((at(x - 1, y) - at(x + 1, y)) * k * 0.5), ny = cl((at(x, y + 1) - at(x, y - 1)) * k * 0.5), l = 127 / Math.hypot(nx, ny, 1);
+      q[i] = 128 + nx * l; q[i + 1] = 128 + ny * l; q[i + 2] = 128 + l; q[i + 3] = 255;
+    }
+    g.putImageData(o, 0, 0);
+  });
+  t.colorSpace = THREE.NoColorSpace; t.repeat.copy(src.repeat);
+  return t;
+}
+// a glow sprite drawn as if it hung `m` metres nearer the eye, so the plinth or floor it sits on can't cut it off in a straight line
+export function softGlow(mat, m) {
+  mat.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
+  { vec4 q = projectionMatrix * vec4(mvPosition.xy, min(mvPosition.z + ${m.toFixed(2)}, -0.06), 1.0); gl_Position.z = q.z / q.w * gl_Position.w; }`); };
+  mat.customProgramCacheKey = () => 'glow' + m;
+  return mat;
+}
+
 // one cut stone, wrapped across the texture edge
 export function stone(g, W, x, y, w, h, hue, sat, lit) {
   for (const ox of [0, -W]) {

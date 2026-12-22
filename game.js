@@ -4,15 +4,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=5';
-import { canvasTex, flameTexs } from './map.js?v=71';
+import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=6';
+import { canvasTex, flameTexs, softGlow } from './map.js?v=72';
 import { Statue, FIGS } from './statue.js?v=63';
 
 // where the best run is kept in this browser
 const BEST_KEY = 'huacaZombiesBest_museum';
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
-import { createPost, museumEnv } from './post.js?v=1';
+import { createPost, museumEnv } from './post.js?v=2';
 import * as WM from './weapons.js?v=2';
 import { PHONE, createTouch, shrinkTextures, limiter } from './touch.js?v=2';
 import { createPad } from './gamepad.js?v=1';
@@ -1223,7 +1223,11 @@ function drawQuipu() {
 // Real hands: a palm, four three-jointed fingers with nails, a two-jointed thumb, a wrist wrapped in a woven band
 // and a sleeve cut from a museum textile. Each weapon says where each hand grips it and the hand is built round that grip.
 let vm = null;
-const bandMat = new THREE.MeshStandardMaterial({ map: canvasTex(64, 32, (g, w, h) => { const c = ['#b83a22', '#e0b45a', '#efe2c4', '#2a1a10']; for (let k = 0; k < 8; k++) { g.fillStyle = c[k % 4]; g.fillRect(k * 8, 0, 8, h); } }), roughness: 0.9 });
+const bandMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: canvasTex(64, 32, (g, w, h) => { const c = ['#b83a22', '#e0b45a', '#efe2c4', '#2a1a10']; for (let k = 0; k < 8; k++) { g.fillStyle = c[k % 4]; g.fillRect(k * 8, 0, 8, h); } }), roughness: 0.9 });
+// wrapped snugly round the forearm just past the wrist joint, clear of the hand however far it bends
+const bandGeo = new THREE.LatheGeometry([[0.021, 0.034], [0.0246, 0.0345], [0.0256, 0.0365], [0.0278, 0.0615], [0.0274, 0.0635], [0.0235, 0.0642]].map(([r, z]) => new THREE.Vector2(r, z)), 36);
+bandGeo.rotateX(Math.PI / 2); bandGeo.scale(1, 0.84, 1); bandGeo.userData.keep = true;
+{ const a = bandGeo.attributes.uv; for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * 2); }
 let sleeveMat = null;
 const UP = new V3(0, 1, 0), FWD = new V3(0, 0, 1);
 function limb(a, b, r0, r1, mat, seg = 10) {
@@ -1242,7 +1246,7 @@ function makeHand(side, curl, thumbCurl, forearm = true) {
   const fa = new THREE.Group(); g.add(fa);
   if (forearm) {
     fa.add(forearmMesh());
-    fa.add(limb(new V3(0, 0, 0.008), new V3(0, 0, 0.042), 0.0265, 0.0285, bandMat, 20));
+    fa.add(new THREE.Mesh(bandGeo, bandMat));
     sleeveMat = sleeveMat || new THREE.MeshStandardMaterial({ map: A.img.tex_red || null, color: A.img.tex_red ? '#ffffff' : '#9a2a1a', roughness: 0.95 });
     fa.add(limb(new V3(0, -0.002, 0.15), new V3(0, -0.006, 0.5), 0.042, 0.05, sleeveMat, 20));
     const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.006, 8, 24), bandMat); cuff.position.set(0, -0.002, 0.15); fa.add(cuff);
@@ -2341,7 +2345,7 @@ function resetQuest() {
   $('#bossbar').classList.add('hidden');
 }
 function glowSprite(color, scale) {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const s = new THREE.Sprite(softGlow(new THREE.SpriteMaterial({ map: dustTex, color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }), 0.4));
   s.scale.setScalar(scale); scene.add(s); return s;
 }
 function feedBowls(z) {
@@ -3206,7 +3210,7 @@ function batchStatic() {
 // ---------------------------------------------------------------- boot
 (async () => {
   let buildMap;
-  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=18'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
+  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=19'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
   M = buildMap(scene, A);
   ({ CELL, GX0, GZ0, GW, GH } = M);
   flow = new Int16Array(GW * GH);

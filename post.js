@@ -53,7 +53,8 @@ export function createPost(renderer, scene, camera, samples = 4) {
       // the polished floor: follow the mirrored line of sight through the depth picture until it meets something
       if (raw < 1.0 && abs(W.y) < 0.02 && D < 30.0) {
         vec3 V = normalize(W - eye); vec2 tile = floor(W.xz / 0.6);
-        vec3 dir = normalize(vec3(V.x, -V.y, V.z) + vec3(h2(tile) - 0.5, 0.0, h2(tile + 7.0) - 0.5) * 0.012);
+        float sm = ign(floor(gl_FragCoord.xy) + vec2(37.0, 17.0)) - 0.5; // stone isn't glass: what it mirrors is drawn out toward you
+        vec3 dir = normalize(vec3(V.x, -V.y * (1.0 + sm * 0.07), V.z) + vec3(h2(tile) - 0.5 + sm * 0.4, 0.0, h2(tile + 7.0) - 0.5 + sm * 0.4) * 0.012);
         float F = 0.05 + 0.95 * pow(1.0 - max(0.0, -V.y), 5.0), t = 0.0, stepL = 0.07 + D * 0.008, pt = 0.0; bool hit = false; vec2 huv = vUv;
         t = stepL * n;
         for (int i = 0; i < SSR_N; i++) {
@@ -71,7 +72,7 @@ export function createPost(renderer, scene, camera, samples = 4) {
           }
           vec2 e = smoothstep(vec2(0.0), vec2(0.09), huv) * smoothstep(vec2(0.0), vec2(0.09), 1.0 - huv);
           vec3 c = min(texture2D(tColor, huv).rgb, vec3(4.0));
-          add += c * F * e.x * e.y * polish / (1.0 + t * 0.12) * smoothstep(30.0, 18.0, D);
+          add += c * F * e.x * e.y * polish / (1.0 + t * 0.2) * smoothstep(30.0, 18.0, D);
         }
       }
       #endif
