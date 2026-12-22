@@ -9,7 +9,7 @@
 // buildMap(scene, A) returns M.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { canvasTex, bumpTex, emissiveMat, speckle, masonryTex, stoneTex, carveTex, quadGeo, flatGeo, arcGeo, flameTexs } from './map.js?v=70';
+import { canvasTex, bumpTex, emissiveMat, speckle, noiseField, pixelTex, masonryTex, stoneTex, carveTex, quadGeo, flatGeo, arcGeo, flameTexs } from './map.js?v=71';
 
 const V3 = THREE.Vector3;
 export const CELL = 0.5, GX0 = -36, GZ0 = -30, GW = 144, GH = 120; // walk grid: x -36..36, z -30..30
@@ -21,33 +21,53 @@ const rnd = () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul
 const rr = (a, b) => a + rnd() * (b - a);
 
 // ------------------------------------------------------------------ textures (all procedural surfaces; every picture is a museum photo)
-function plasterTex(col, mottle = 1) {
-  return canvasTex(256, 256, (g, W) => {
-    g.fillStyle = col; g.fillRect(0, 0, W, W);
-    for (let i = 0; i < 260; i++) { const l = rnd() < 0.5 ? 0 : 255; g.fillStyle = `rgba(${l},${l},${l},${rr(0.012, 0.04) * mottle})`; g.beginPath(); g.arc(rnd() * W, rnd() * W, rr(8, 46), 0, TAU); g.fill(); }
-    speckle(g, 0, 0, W, W, 1600, 0.05);
-  });
+const BIG = matchMedia('(pointer: coarse)').matches ? 512 : 1024; // texture size: phones keep the lighter one
+// painted plaster, one pale sheet 4 m wide that every wall shares and tints with its own paint: slow clouds of wear,
+// the sweep of the trowel, and a fine roller grain that holds up with your nose against the wall
+let _plaster = null;
+function plaster() {
+  if (_plaster) return _plaster;
+  const N = BIG, big = noiseField(N, 4, 5, 3), mid = noiseField(N, 16, 4, 5), fine = noiseField(N, N / 4, 2, 9, 0.8), tw = noiseField(N, 8, 3, 11);
+  const map = pixelTex(N, (i) => { const v = 0.86 + (big[i] - 0.5) * 0.3 + (mid[i] - 0.5) * 0.1 + (fine[i] - 0.5) * 0.09; return 255 * Math.max(0, Math.min(1, v)); });
+  const bump = pixelTex(N, (i) => 255 * Math.max(0, Math.min(1, 0.5 + (fine[i] - 0.5) * 0.42 + (tw[i] - 0.5) * 0.7 + (mid[i] - 0.5) * 0.25)), false);
+  return (_plaster = { map, bump });
 }
-function tileTex() { // polished stone tiles, 60 cm (512 px = 3 m)
-  return canvasTex(512, 512, (g, W) => {
-    g.fillStyle = '#16120f'; g.fillRect(0, 0, W, W);
-    const n = 5, s = W / n;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const L = rr(24, 31), gr = g.createLinearGradient(i * s, j * s, (i + 1) * s, (j + 1) * s);
-      gr.addColorStop(0, `hsl(30,9%,${L + 2}%)`); gr.addColorStop(1, `hsl(28,8%,${L - 3}%)`);
-      g.fillStyle = gr; g.fillRect(i * s + 1.5, j * s + 1.5, s - 3, s - 3);
-      for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(255,240,220,${rr(0.02, 0.06)})`; g.lineWidth = rr(0.5, 1.5); g.beginPath(); const x = i * s + rnd() * s, y = j * s + rnd() * s; g.moveTo(x, y); g.bezierCurveTo(x + rr(-30, 30), y + rr(-30, 30), x + rr(-30, 30), y + rr(-30, 30), x + rr(-40, 40), y + rr(-40, 40)); g.stroke(); }
-    }
-    speckle(g, 0, 0, W, W, 3000, 0.08);
+const plasterMat = (color, ru, rv, extra = {}) => {
+  const p = plaster(), map = p.map.clone(), bumpMap = p.bump.clone(); map.repeat.set(ru, rv); bumpMap.repeat.set(ru, rv); // clones share one upload
+  return new THREE.MeshStandardMaterial({ map, bumpMap, bumpScale: 1.1, color: new THREE.Color(color).multiplyScalar(1.3), roughness: 0.82, side: THREE.DoubleSide, ...extra });
+};
+// polished stone tiles, 60 cm (the sheet is 3 m): each cut from a different spot of the same veined stone
+function tileTex() {
+  const N = BIG, n = 5, cloud = noiseField(N, 6, 5, 21), warp = noiseField(N, 5, 4, 23), fine = noiseField(N, N / 4, 2, 27, 0.7), smear = noiseField(N, 10, 4, 29);
+  const g0 = N / n * 0.007, tone = [], off = []; for (let k = 0; k < n * n; k++) { const h = Math.sin(k * 91.7 + 3) * 43758.5; const f = h - Math.floor(h); tone.push(0.86 + f * 0.28); off.push([Math.floor(f * 7919) % N, Math.floor(f * 104729) % N]); }
+  const at = (i, x, y) => {
+    const tx = Math.floor(x * n / N), ty = Math.floor(y * n / N), u = x * n / N - tx, v = y * n / N - ty, e = Math.min(u, v, 1 - u, 1 - v) * N / n; // pixels from the joint
+    const k = ty * n + tx, j = ((y + off[k][1]) % N) * N + (x + off[k][0]) % N;
+    return [e, k, j];
+  };
+  const map = pixelTex(N, (i, x, y) => {
+    const [e, k, j] = at(i, x, y); if (e < g0) return [15, 13, 11];
+    const vein = Math.pow(1 - Math.min(1, Math.abs(warp[j] + (cloud[j] - 0.5) * 0.9 - 0.5) * 9), 2) * Math.max(0, smear[j] * 2 - 0.9);
+    let L = (58 + (cloud[j] - 0.5) * 34 + (fine[i] - 0.5) * 12) * tone[k] + vein * 13; if (e < g0 * 2.2) L *= 0.8;
+    return [L * 1.06, L * 0.99, L * 0.9];
   });
+  const rough = pixelTex(N, (i, x, y) => { const [e, , j] = at(i, x, y); return e < g0 ? 255 : 118 + (smear[i] - 0.5) * 120 + (cloud[j] - 0.5) * 50; }, false);
+  const bump = pixelTex(N, (i, x, y) => { const [e] = at(i, x, y); return e < g0 ? 90 : e < g0 * 2.5 ? 90 + 130 * (e / g0 - 1) / 1.5 : 220; }, false);
+  return { map, rough, bump };
 }
-function marbleTex() { // the rotunda floor: pale veined marble
-  return canvasTex(512, 512, (g, W) => {
-    g.fillStyle = '#b9b0a2'; g.fillRect(0, 0, W, W);
-    for (let k = 0; k < 40; k++) { g.strokeStyle = `rgba(${rr(60, 110)},${rr(55, 95)},${rr(50, 80)},${rr(0.06, 0.2)})`; g.lineWidth = rr(0.6, 2.4); g.beginPath(); let x = rnd() * W, y = rnd() * W; g.moveTo(x, y); for (let s = 0; s < 6; s++) { x += rr(-60, 90); y += rr(-40, 60); g.lineTo(x, y); } g.stroke(); }
-    speckle(g, 0, 0, W, W, 2500, 0.06);
-    g.strokeStyle = 'rgba(40,30,22,.35)'; g.lineWidth = 2; for (let k = 0; k <= 4; k++) { g.beginPath(); g.moveTo(k * W / 4, 0); g.lineTo(k * W / 4, W); g.moveTo(0, k * W / 4); g.lineTo(W, k * W / 4); g.stroke(); }
-  });
+// pale veined marble (the rotunda's floor, plinth tops): 512 px = one slab sheet with its joints
+let _marble = null;
+function marbleTex() {
+  const N = BIG, sheet = (_marble ||= (() => {
+    const cloud = noiseField(N, 4, 6, 41), warp = noiseField(N, 3, 5, 43), w2 = noiseField(N, 6, 5, 47), fine = noiseField(N, N / 4, 2, 49, 0.7);
+    return pixelTex(N, (i, x, y) => {
+      const v1 = Math.pow(1 - Math.min(1, Math.abs(warp[i] - 0.5) * 11), 4), v2 = Math.pow(1 - Math.min(1, Math.abs(w2[i] - 0.52) * 22), 3);
+      let L = 184 + (cloud[i] - 0.5) * 66 + (fine[i] - 0.5) * 10 - v1 * 58 - v2 * 34;
+      const q = N / 4, e = Math.min(x % q, q - x % q, y % q, q - y % q); if (e < N / 420) L *= 0.55;
+      return [L, L * 0.955, L * 0.885];
+    });
+  })());
+  return sheet.clone();
 }
 function shutterTex() { // a roll-up steel shutter: horizontal slats
   return canvasTex(64, 256, (g, w, h) => {
@@ -85,7 +105,7 @@ function signTex(text, sub) {
 export function buildMap(scene, A) {
   const M = {
     grid: new Uint8Array(GW * GH), // 0 solid, 1..8 zone, 10+ door
-    windows: [], rises: [], doors: [], wallbuys: [], flames: [], offerings: [], lights: [],
+    windows: [], rises: [], doors: [], wallbuys: [], flames: [], offerings: [], lights: [], beams: [],
     start: { x: -27, z: 0, yaw: -Math.PI / 2 },
   };
   const vis = new Float32Array(GW * GH); // 0 solid, -1 open (the rotunda: built by hand), h = room ceiling height
@@ -115,25 +135,22 @@ export function buildMap(scene, A) {
   ];
   const wallMats = STYLES.map((s) => {
     if (!s) return null;
-    const tex = s.stone ? masonryTex(220, 5, 34, '#121314') : plasterTex(s.wall);
+    if (!s.stone) return plasterMat(s.wall, 0.5, 0.5);
+    const tex = masonryTex(220, 5, 34, '#121314');
     return new THREE.MeshStandardMaterial({
       map: tex,
-      bumpMap: bumpTex(tex, s.stone ? 'grayscale(1) contrast(1.9)' : 'grayscale(1) contrast(1.3)'),
-      bumpScale: s.stone ? 0.03 : 0.008,
-      roughness: s.stone ? 0.88 : 0.92,
+      bumpMap: bumpTex(tex, 'grayscale(1) contrast(1.9)'),
+      bumpScale: 2.2,
+      roughness: 0.88,
       side: THREE.DoubleSide,
     });
   });
   const skirtMat = new THREE.MeshStandardMaterial({ color: '#0d0b0a', roughness: 0.5 });
   const tTex = tileTex();
   const floorMat = new THREE.MeshStandardMaterial({
-    map: tTex,
-    bumpMap: bumpTex(tTex, 'grayscale(1) contrast(1.6)'),
-    bumpScale: 0.012,
-    roughnessMap: bumpTex(tTex, 'grayscale(1) contrast(1.5)', true),
-    roughness: 0.34, metalness: 0.05,
+    map: tTex.map, bumpMap: tTex.bump, bumpScale: 0.8, roughnessMap: tTex.rough, roughness: 0.55, metalness: 0.05,
   });
-  const ceilMat = new THREE.MeshStandardMaterial({ map: plasterTex('#6e6a64', 0.35), roughness: 1, side: THREE.DoubleSide });
+  const ceilMat = plasterMat('#6e6a64', 0.5, 0.5, { roughness: 1, bumpScale: 0.6 });
   const mTex = marbleTex();
   const capMat = new THREE.MeshStandardMaterial({
     map: mTex,
@@ -258,6 +275,11 @@ export function buildMap(scene, A) {
   const wellMat = new THREE.MeshStandardMaterial({ color: '#3a3c44', roughness: 1, side: THREE.DoubleSide });
   const skyGlass = new THREE.MeshBasicMaterial({ color: '#1c2a48', transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const beamMat = new THREE.MeshBasicMaterial({ color: '#8fa6d8', transparent: true, opacity: 0.02, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  // the plain shafts (LOW graphics and weaker computers) thin out toward the floor instead of standing there like glass
+  beamMat.onBeforeCompile = (sh) => {
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'varying float vTop;\nvoid main() {').replace('#include <fog_vertex>', 'vTop = clamp(position.y < 0.51 && position.y > -0.51 && length(position.xz) < 2.1 ? position.y + 0.5 : position.y / 4.6, 0.0, 1.0);\n#include <fog_vertex>');
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vTop;\nvoid main() {').replace('#include <opaque_fragment>', 'diffuseColor.a *= vTop * vTop * 1.3;\n#include <opaque_fragment>');
+  };
   const MOON = new V3(-0.3, 1, 0.22).normalize(); // toward the moon
   for (const [x0, z0, x1, z1] of SKY) {
     const h = M.visAt((x0 + x1) / 2, (z0 + z1) / 2), top = h + 1.3;
@@ -269,7 +291,7 @@ export function buildMap(scene, A) {
     const p = [[x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1], [x0 + dx, 0.02, z0 + dz], [x1 + dx, 0.02, z0 + dz], [x1 + dx, 0.02, z1 + dz], [x0 + dx, 0.02, z1 + dz]];
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p.flat(), 3));
     g.setIndex([0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7]);
-    const b = mesh(g, beamMat, false, false); b.renderOrder = 2;
+    const b = mesh(g, beamMat, false, false); b.renderOrder = 2; M.beams.push(b);
   }
 
   // ---- lights. Display spots and night lights are virtual (game.js gives the nearest a real light each frame)
@@ -524,7 +546,7 @@ export function buildMap(scene, A) {
     const part = (geo, mat, lx, y, lz, cast = false) => { const m = mesh(geo, mat, cast, true); const [x, z] = at(lx, lz); m.position.set(x, y, z); m.rotation.y = ry; return m; };
     part(new THREE.BoxGeometry(L, 0.8, D), caseDark, 0, 0.4, D / 2);                      // the cabinet
     part(new THREE.BoxGeometry(L - 0.04, 0.02, D - 0.06), deckMat, 0, 0.81, D / 2 - 0.01);  // the deck: linen
-    backMats[back] ||= new THREE.MeshStandardMaterial({ map: plasterTex(back, 0.6), roughness: 1, emissive: back, emissiveIntensity: 0.35 });
+    backMats[back] ||= plasterMat(back, 1, 0.5, { roughness: 1, emissive: back, emissiveIntensity: 0.35 });
     part(new THREE.BoxGeometry(L, 1.45, 0.03), backMats[back], 0, 1.55, 0.02);              // the back panel
     part(new THREE.BoxGeometry(L, 0.22, D), caseDark, 0, 2.39, D / 2);                       // the light box on top
     part(new THREE.PlaneGeometry(L - 0.1, 0.05).rotateX(Math.PI / 2), ledMat, 0, 2.275, D * 0.75, false); // its LED strip
@@ -693,8 +715,7 @@ export function buildMap(scene, A) {
   }
 
   // ================================================================== 4. the Great Rotunda
-  const rotTex = plasterTex('#a79c86'); rotTex.repeat.set(6, 2);
-  const rotMat = new THREE.MeshStandardMaterial({ map: rotTex, bumpMap: bumpTex(rotTex, 'grayscale(1) contrast(1.3)'), bumpScale: 0.008, roughness: 0.9, side: THREE.DoubleSide });
+  const rotMat = plasterMat('#a79c86', 1.5, 0.5);
   const dadoMat = new THREE.MeshStandardMaterial({ map: mTex, roughnessMap: capMat.roughnessMap, roughness: 0.36, side: THREE.DoubleSide });
   {
     const OW = 0.155, PI = Math.PI;
@@ -721,7 +742,7 @@ export function buildMap(scene, A) {
     const dx = -MOON.x / MOON.y * ocY, dz = -MOON.z / MOON.y * ocY;
     const beam = mesh(new THREE.CylinderGeometry(ocR, ocR, 1, 32, 1, true), beamMat, false, false);
     const L = Math.hypot(dx, ocY, dz); beam.scale.y = L; beam.position.set(dx / 2, ocY / 2, dz / 2);
-    beam.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(-dx, ocY, -dz).normalize()); beam.material = beamMat.clone(); beam.material.opacity = 0.04; beam.renderOrder = 2;
+    beam.quaternion.setFromUnitVectors(new V3(0, 1, 0), new V3(-dx, ocY, -dz).normalize()); beam.material = beamMat.clone(); beam.material.onBeforeCompile = beamMat.onBeforeCompile; beam.material.opacity = 0.04; beam.renderOrder = 2; M.beams.push(beam);
     // night lights round the drum
     for (let k = 0; k < 6; k++) { const a = k / 6 * TAU + 0.5, v = vlight('#ffd9a8', 8, 12, 1.5); v.position.set(Math.cos(a) * 7.5, 4.6, Math.sin(a) * 7.5); }
   }
@@ -926,14 +947,14 @@ export function buildMap(scene, A) {
     moon.position.copy(MOON).multiplyScalar(600);
   }
   // ---- light: dim night air inside, the moon through the glass
-  scene.add(new THREE.HemisphereLight('#7a88a8', '#241c14', 0.85));
+  M.hemi = new THREE.HemisphereLight('#7a88a8', '#241c14', 0.85); scene.add(M.hemi);
   const moonL = new THREE.DirectionalLight('#a9bdf0', 2.2);
   moonL.position.copy(MOON).multiplyScalar(80); moonL.target.position.set(0, 0, 0);
   moonL.castShadow = true; moonL.shadow.mapSize.set(2048, 2048);
   Object.assign(moonL.shadow.camera, { left: -34, right: 34, top: 28, bottom: -28, near: 10, far: 160 });
   moonL.shadow.bias = -0.0006; moonL.shadow.normalBias = 0.04;
   scene.add(moonL, moonL.target);
-  M.moonLow = { light: moonL, high: 2.2, low: 0.12 }; // without shadows (LOW graphics) the moon would light every floor
+  M.moonDirLight = moonL; M.moonLow = { light: moonL, high: 2.2, low: 0.12 }; // without shadows (LOW graphics) the moon would light every floor
   scene.fog = new THREE.Fog('#0b0d14', 26, 140);
 
   // ---- the displays, finished: one mesh per gallery's pieces, one label sheet per gallery, the track-light heads

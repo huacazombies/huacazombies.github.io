@@ -58,6 +58,34 @@ export function speckle(g, x, y, w, h, n, a = 0.18) {
   }
 }
 
+// cloudy noise that tiles, 0..1, as an N x N array (its own seed, so textures never shift where things stand)
+export function noiseField(N, cells, octaves, seed0 = 1, gain = 0.55) {
+  const out = new Float32Array(N * N); let amp = 1, sum = 0;
+  for (let o = 0; o < octaves && cells <= N; o++, cells *= 2, amp *= gain) {
+    let q = seed0 * 7919 + o * 104729; const L = new Float32Array(cells * cells);
+    for (let i = 0; i < L.length; i++) { q = (q + 0x6D2B79F5) | 0; let t = Math.imul(q ^ (q >>> 15), 1 | q); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; L[i] = ((t ^ (t >>> 14)) >>> 0) / 4294967296; }
+    const st = cells / N, X0 = new Int32Array(N), X1 = new Int32Array(N), F = new Float32Array(N);
+    for (let x = 0; x < N; x++) { const u = x * st, i = Math.floor(u), f = u - i; X0[x] = i; X1[x] = (i + 1) % cells; F[x] = f * f * (3 - 2 * f); }
+    for (let y = 0; y < N; y++) {
+      const a = X0[y] * cells, b = X1[y] * cells, fy = F[y];
+      for (let x = 0; x < N; x++) { const p = L[a + X0[x]], r = L[a + X1[x]], u = L[b + X0[x]], v = L[b + X1[x]], f = F[x], h = p + (r - p) * f, k = u + (v - u) * f; out[y * N + x] += (h + (k - h) * fy) * amp; }
+    }
+    sum += amp;
+  }
+  for (let i = 0; i < out.length; i++) out[i] /= sum;
+  return out;
+}
+// a texture filled pixel by pixel: px(i, x, y) returns grey or [r, g, b] in 0..255
+export function pixelTex(N, px, color = true) {
+  const t = canvasTex(N, N, (g) => {
+    const im = g.createImageData(N, N), d = im.data;
+    for (let i = 0; i < N * N; i++) { const v = px(i, i % N, (i / N) | 0), k = i * 4; if (v.length) { d[k] = v[0]; d[k + 1] = v[1]; d[k + 2] = v[2]; } else d[k] = d[k + 1] = d[k + 2] = v; d[k + 3] = 255; }
+    g.putImageData(im, 0, 0);
+  });
+  if (!color) t.colorSpace = THREE.NoColorSpace;
+  return t;
+}
+
 // one cut stone, wrapped across the texture edge
 export function stone(g, W, x, y, w, h, hue, sat, lit) {
   for (const ox of [0, -W]) {

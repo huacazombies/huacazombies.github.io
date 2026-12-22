@@ -113,7 +113,7 @@ export function createTouch(game) {
     document.body.classList.toggle('touch', T.on);
     T.blocked = T.on && play && !upright && innerHeight > innerWidth;
     turn.classList.toggle('hidden', !T.blocked);
-    const show = T.on && play && !T.blocked;
+    const show = T.on && play && !T.blocked && !T.hide; // hidden while a controller is in use
     if (!show && fingers.size) T.reset();
     layer.classList.toggle('hidden', !show);
     if (!show) return T.blocked;

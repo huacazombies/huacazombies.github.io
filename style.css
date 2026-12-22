@@ -213,3 +213,11 @@ button { touch-action: manipulation; }
   #touch .use { width: 60px; height: 60px; right: calc(var(--r) + 202px); font-size: 13px; }
   .touch #prompt { left: 35%; max-width: 32vw; font-size: 13px; }
 }
+
+/* a controller in use: its buttons in the help, a gold ring on the menu item it is on, no mouse arrow over the game */
+.controls.padkeys, .padonly { display: none; }
+.pad .controls.keys, .pad .controls.fingers, .pad .padhint { display: none !important; }
+.pad .controls.padkeys { display: grid; }
+.pad .padonly { display: flex; }
+.pad #view { cursor: none; }
+.padfocus { outline: 3px solid #ffd27a; outline-offset: 4px; box-shadow: 0 0 22px rgba(255, 190, 90, .55); }
