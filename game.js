@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=6';
 import { canvasTex, flameTexs, softGlow } from './map.js?v=72';
-import { Statue, FIGS } from './statue.js?v=63';
+import { Statue, FIGS } from './statue.js?v=64';
 
 // where the best run is kept in this browser
 const BEST_KEY = 'huacaZombiesBest_museum';
@@ -52,7 +52,10 @@ const MELEE = {
 };
 const BOX_POOL = [['sling', 2], ['blowgun', 4], ['atlatl', 4], ['triple', 4], ['liwi', 3], ['bow', 3], ['illapa', 1]];
 const BOX_COST = 950, PAP_COST = 5000;
-function weaponStats(slot) { const w = WEAPONS[slot.id]; return slot.pap ? { ...w, ...w.pap } : w; }
+function weaponStats(slot) {
+  const w = WEAPONS[slot.id], s = slot.pap ? { ...w, ...w.pap } : w;
+  return P.perks?.includes('store') ? { ...s, res: s.res * 2 } : s; // the Inca storehouse: twice the stones and darts
+}
 
 const POWERS = {
   insta:  { img: 'maskette', name: 'INSTA-KILL', sub: 'the greenstone maskette', dur: 30 },
@@ -164,6 +167,10 @@ const sfx = {
   empty() { tone(900, 0.03, 0.1, 'square'); },
   step() { noise(0.06, 300, 1, 0.08); },
   bark(pan, gain = 1) { tone(rand(190, 240), 0.14, 0.25 * gain, 'sawtooth', 120, 0, pan); noise(0.12, 900, 3, 0.2 * gain, 'bandpass', 500, 0, pan); },
+  bray(pan, gain = 1) { tone(rand(300, 360), 0.45, 0.13 * gain, 'sawtooth', 210, 0, pan, 0.04); tone(rand(150, 180), 0.5, 0.1 * gain, 'triangle', 110, 0.05, pan, 0.05); noise(0.3, 1100, 3, 0.07 * gain, 'bandpass', 600, 0, pan); },
+  lever() { noise(0.06, 1800, 3, 0.4, 'bandpass'); tone(150, 0.12, 0.3, 'square', 80, 0.03); },
+  buzz() { for (const d of [0, 0.26, 0.52]) tone(620, 0.16, 0.1, 'square', 600, d); },
+  burn(pan, gain) { noise(1.1, 420, 0.7, 0.5 * gain, 'lowpass', 200, 0, pan); noise(0.9, 1500, 0.8, 0.16 * gain, 'bandpass', 800, 0.05, pan); },
   howl() { for (const [d, p] of [[0, -0.6], [0.5, 0.5], [1.1, 0]]) tone(rand(280, 330), 1.6, 0.09, 'sine', rand(520, 600), d, p, 0.3); noise(2.5, 200, 1, 0.15, 'lowpass', 60); },
   click(pan) { for (let k = 0; k < 3; k++) noise(0.025, 3500, 5, 0.18, 'bandpass', null, k * 0.07, pan); },
   gulp() { for (let k = 0; k < 3; k++) { tone(160, 0.12, 0.25, 'sine', 90, k * 0.28); noise(0.1, 500, 2, 0.12, 'bandpass', 250, k * 0.28); } },
@@ -198,13 +205,14 @@ const PERKS = {
   breath: { name: 'SECOND BREATH', sub: 'chicha from the Maize God vessel', cost: 500, img: 'maize_p', tilt: 1.25, color: '#e0b45a', what: 'rise again once when you fall' },
   fang:   { name: 'JAGUAR FANG', sub: 'from the spout of the fanged deity vessel', cost: 2000, img: 'fanged_p', tilt: 1.75, spout: true, color: '#e08a2a', what: 'faster and harder throws' },
   run:    { name: 'LONG RUN', sub: 'from the spout of the raptor-fish vessel', cost: 2000, img: 'raptor_p', tilt: 1.75, spout: true, color: '#6a8ad8', what: 'run faster and farther' },
+  store:  { name: 'STOREHOUSE', sub: 'chicha from the lacquered Inca qero', cost: 2500, img: 'q_qero', tilt: 1.25, color: '#d9702a', what: 'fill your pouches and carry twice the stones and darts' },
 };
 const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
-const UNHUNG = 'temple poporo chicome p_fish p_radiant p_mask p_warrior s_olmec s_volcanic s_cacique s_aztec s_jaguar s_feline s_mortar s_warrior p_cfel p_hbirds p_croc p_staff2 p_crimson p_camelid h_snakes h_twin h_bag h_face j_mask c_sleep c_shark mo_runners n_hunter y_split ch_feline'.split(' ');
+const UNHUNG = 'temple poporo chicome p_radiant p_mask s_olmec s_volcanic s_cacique s_aztec s_jaguar s_feline s_mortar s_warrior p_cfel p_croc p_staff2 p_camelid h_snakes h_twin h_bag h_face j_mask c_sleep c_shark mo_runners n_hunter y_split ch_feline'.split(' ');
 const ASSET_V = 6; // bump when models/ or img/ change, so browsers drop their cached copies
 async function load() {
-  A.meta = await (await fetch('assets.json?v=13')).json();
+  A.meta = await (await fetch('assets.json?v=14')).json();
   // photos in the collection list that nothing in the museum hangs aren't fetched
   for (const id of UNHUNG) delete A.meta.images[id];
   // the museum's cut-out object photos, one atlas per gallery (map2.js gives them depth)
@@ -248,6 +256,38 @@ async function load() {
     ...atlases.map(([room, a]) => optional((async () => { const t = await tlr.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 8; A.atlas[room] = t; })()).then(tick)),
   ]);
   WM.setWeaponImages(A.img);
+  // the two Wari pieces that wake in the Hall of Empires are display scans: the jar stands as it is, the llama turns so its head leads
+  const wake = (id, scan, ry) => {
+    const o = A.scan[scan]; if (!o) return;
+    const g = new THREE.Group(), c = o.clone(true), m = A.meta.scans[scan]; c.rotation.y = ry; g.add(c); A.models[id] = g;
+    A.meta.models[id] = { ...m, size: ry ? [m.size[2], m.size[1], m.size[0]] : m.size };
+  };
+  wake('warijar', 's_wari-face-neck-jar-confronting-felines', 0);
+  wake('camelid', 's_wari-recumbent-camelid-effigy-vessel', Math.PI / 2);
+  makeQero();
+}
+// The lacquered qero, turned on a lathe from the outline of its own photo: a cup you can really drink from
+function makeQero() {
+  const o = A.meta.objects?.oi20, t = A.atlas.inca; if (!o || !t) return;
+  const c = document.createElement('canvas'), [u0, v0, u1, v1] = o.rect, W = 96, H = 120; c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }), im = t.image; g.drawImage(im, u0 * im.width, v0 * im.height, (u1 - u0) * im.width, (v1 - v0) * im.height, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H).data, half = [], mid = [];
+  for (let y = 0; y < H; y++) { let a = W, b = 0; for (let x = 0; x < W; x++) if (px[(y * W + x) * 4 + 3] > 128) { a = Math.min(a, x); b = Math.max(b, x); } half.push(Math.max(0, b - a) / 2); mid.push((a + b) / 2); }
+  const NY = 28, NT = 40, top = 0.085, foot = 0.96, pos = [], uv = [], idx = [], R = [];
+  for (let j = 0; j <= NY; j++) {
+    const k = j / NY, y = Math.round((top + (foot - top) * k) * (H - 1)), r = (half[Math.max(0, y - 1)] + half[y] + half[Math.min(H - 1, y + 1)]) / 3 / H; R.push(r);
+    const v = 0.17 + (0.95 - 0.17) * k, row = Math.round(v * (H - 1)); // the photo looks down into the cup a little: its painted side starts below the rim
+    for (let i = 0; i <= NT; i++) {
+      const a = i / NT * TAU, s = Math.sin(a);
+      pos.push(r * s, (1 - k) * (foot - top), r * Math.cos(a)); uv.push(u0 + (mid[row] + half[row] * s * 0.95) / W * (u1 - u0), 1 - (v0 + v * (v1 - v0)));
+    }
+  }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NT; i++) { const a = j * (NT + 1) + i, b = a + NT + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+  const h = foot - top, r0 = R[0], inside = new THREE.LatheGeometry([[0, 0.12], [R[NY - 4] * 0.8, 0.12], [R[NY >> 1] * 0.86, h * 0.5], [r0 * 0.9, h - 0.01], [r0 * 0.95, h + 0.008], [r0, h]].map(([x, y]) => new THREE.Vector2(x, y)), NT);
+  const grp = new THREE.Group();
+  grp.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, roughness: 0.45, side: THREE.DoubleSide })), new THREE.Mesh(inside, new THREE.MeshStandardMaterial({ color: '#1c120e', roughness: 0.6, side: THREE.DoubleSide })));
+  A.models.qero = grp; A.meta.models.qero = { ...o, size: [r0 * 2, h, r0 * 2] };
 }
 
 // ---------------------------------------------------------------- game state
@@ -270,6 +310,7 @@ const drops = [];
 let box = null, lanzon = null;
 
 const keys = new Set();
+keys.add = (c) => { if (c === 'KeyE' && !keys.has(c) && G.state === 'play') keys.tapE = true; return Set.prototype.add.call(keys, c); }; // a press shorter than one frame still counts
 const mouse = { left: false, right: false };
 
 // ---------------------------------------------------------------- collision on the walk grid
@@ -455,7 +496,7 @@ function updateAtmos(dt) {
   if (atmos.emberT < 0) {
     atmos.emberT = 0.05;
     for (const f of M.flames) {
-      if (!f.fl || Math.random() > 0.35) continue;
+      if (!f.fl || !f.fl.visible || Math.random() > 0.35) continue;
       const w = f.fl.getWorldPosition(_pp); if (w.distanceTo(camera.position) > 22) continue;
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: pick(['#ffb347', '#ff8a2a', '#ffd27a']), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
       s.position.copy(w).add(new V3(rand(-0.12, 0.12), 0.15, rand(-0.12, 0.12))); s.scale.setScalar(rand(0.03, 0.06)); scene.add(s);
@@ -692,7 +733,7 @@ function makeZombie(type, spawn) {
     z.state = 'rise'; z.t = 0;
     if (kind === 'dog') { // a soul guide arrives in a burst of cinnabar, the red pigment of burials
       dust(z.pos.clone().setY(0.4), 8, '#c8321e', 1.4, 1.2); burst(z.pos.clone().setY(0.3), 18, '#b8281a', 4, 1, 3);
-      sfx.bark(panOf(z.pos), volOf(z.pos) + 0.3);
+      (type === 'camelid' ? sfx.bray : sfx.bark)(panOf(z.pos), volOf(z.pos) + 0.3);
     } else if (kind === 'tank' || kind === 'boss') { // the floor heaves
       const big = kind === 'boss' ? 2 : 1;
       dust(z.pos.clone().setY(0.3), 14 * big, '#5a4a38', 2.2 * big, 1.2); burst(z.pos.clone().setY(0.1), 30 * big, '#3a2e22', 5, 2, 3);
@@ -720,9 +761,10 @@ function killZombie(z, how, dir) {
   z.alive = false; unsnare(z);
   G.kills++; G.roundKills++;
   if (how === 'head') G.heads++;
-  if (how !== 'nuke') award(z.kind === 'boss' ? 5000 : z.kind === 'tank' ? 600 : how === 'melee' ? 130 : how === 'head' ? 100 : 60);
+  if (how !== 'nuke') award(z.kind === 'boss' ? 5000 : z.kind === 'tank' ? 600 : how === 'melee' ? 130 : how === 'head' ? 100 : how === 'trap' ? 40 : 60);
   if (z.kind === 'boss') { bossDeath(z); return; }
   challengeEvent('kill', z, how);
+  if (how === 'trap' && z.trap?.door.sides.includes(9) && !G.ch[9].done) challengeAdd(9, 1); // from either side of the doorway
   if (z.kind === 'tank') { spawnDrop(z.pos.clone().add(new V3(0.6, 0, 0))); P.shake = Math.max(P.shake, 0.5); }
   feedBowls(z);
   // shatter: the pieces fly apart, the clay breaks into sherds
@@ -778,7 +820,7 @@ function damageZombie(z, dmg, head, dir, how = 'shot') {
     const kb = (how === 'melee' ? 0.55 : heavy ? 0.25 : 0.06) * (z.kind === 'dog' ? 1.5 : 1);
     z.pos.x += dir.x * kb; z.pos.z += dir.z * kb; pushOut(z.pos, 0.3);
   }
-  award(10);
+  if (how !== 'trap') award(10);
   const k = clamp(z.hp / z.maxHp, 0, 1);
   if (!big) z.st.mat.color.setScalar(0.55 + 0.45 * k); // darkened by its wounds
   return false;
@@ -813,7 +855,7 @@ function dogSpot(lo = 8, hi = 16, open = 0) {
 const KIND_OF = (t) => { const f = FIGS[t]; return f.quad ? 'dog' : f.crab ? 'crab' : f.roller ? 'roller' : f.tank ? 'tank' : f.boss ? 'boss' : 'walker'; };
 function awake(kind) {
   const out = [];
-  for (const r of M.roster) if (M.zoneOpen[r.zone]) for (const t of r.types) if (KIND_OF(t) === kind && !out.includes(t)) out.push(t);
+  for (const r of M.roster) if (M.zoneOpen[r.zone]) for (const t of r.types) if (A.models[t] && KIND_OF(t) === kind && !out.includes(t)) out.push(t);
   return out;
 }
 // the first round each kind can come, once its gallery is open
@@ -822,7 +864,7 @@ const fromRound = (k) => FROM[k];
 function trySpawn() {
   const alive = zombies.filter((z) => z.alive).length;
   if (G.toSpawn <= 0) return;
-  const dogs = awake('dog');
+  const dogs = awake('dog').filter((t) => DOGS.includes(t));
   if (G.dogRound) {
     if (alive >= 8) return;
     const at = dogSpot(); if (!at) return;
@@ -833,9 +875,11 @@ function trySpawn() {
   if (alive >= 24) return;
   // after the first dog round, a stray soul guide now and then
   if (dogs.length && G.round > G.firstDog && Math.random() < 0.06) { const at = dogSpot(); if (at) { makeZombie(pick(dogs), { pos: at }); G.toSpawn--; return; } }
-  // the Nazca jars come rolling in
+  // the pack llama of the Wari comes at a gallop
+  if (awake('dog').includes('camelid') && G.round >= 3 && Math.random() < 0.07) { const at = dogSpot(); if (at) { makeZombie('camelid', { pos: at }); G.toSpawn--; return; } }
+  // the Nazca and Wari jars come rolling in
   const r0 = fromRound('roller');
-  if (awake('roller').length && G.round >= r0 && Math.random() < Math.min(0.14, 0.06 + (G.round - r0) * 0.01)) { const at = dogSpot(9, 20, 1); if (at) { makeZombie('nazca', { pos: at }); G.toSpawn--; return; } }
+  if (awake('roller').length && G.round >= r0 && Math.random() < Math.min(0.14, 0.06 + (G.round - r0) * 0.01)) { const at = dogSpot(9, 20, 1); if (at) { makeZombie(pick(awake('roller')), { pos: at }); G.toSpawn--; return; } }
   const pts = spawnPoints();
   if (!pts.length) return;
   const sp = pick(pts);
@@ -850,7 +894,7 @@ function startRound() {
   G.roundKills = 0; G.drops = 0;
   G.spawnT = 2.5;
   // no soul guides until their gallery is open (museum): the dog round waits for the first round after it opens
-  if (G.round >= G.nextDog && !awake('dog').length) G.nextDog = G.round + 1;
+  if (G.round >= G.nextDog && !awake('dog').some((t) => DOGS.includes(t))) G.nextDog = G.round + 1;
   G.dogRound = G.round === G.nextDog;
   G.tanksLeft = 0;
   drawQuipu();
@@ -1626,7 +1670,7 @@ function giveWeapon(id) {
   const have = P.slots.findIndex((s) => s.id === id);
   if (have >= 0) { P.slots[have].res = weaponStats(P.slots[have]).res; P.cur = have; }
   else {
-    const slot = { id, pap: false, mag: w.mag, res: w.res };
+    const slot = { id, pap: false, mag: w.mag, res: weaponStats({ id }).res };
     if (P.slots.length < 2) { P.slots.push(slot); P.cur = P.slots.length - 1; } else P.slots[P.cur] = slot;
   }
   P.reloadT = 0; P.swapT = 0.4;
@@ -1839,7 +1883,7 @@ function updateZombies(dt) {
     z.groanT -= dt;
     if (z.groanT < 0) {
       z.groanT = z.kind === 'dog' ? rand(1, 2.5) : rand(3, 8);
-      if (dist < 30 && z.kind !== 'roller' && z.kind !== 'boss') (z.kind === 'dog' ? sfx.bark : z.kind === 'crab' ? sfx.click : sfx.groan)(panOf(z.pos), volOf(z.pos), z.run);
+      if (dist < 30 && z.kind !== 'roller' && z.kind !== 'boss') (z.type === 'camelid' ? sfx.bray : z.kind === 'dog' ? sfx.bark : z.kind === 'crab' ? sfx.click : sfx.groan)(panOf(z.pos), volOf(z.pos), z.run);
     }
     if (z.kind === 'boss') { updateBoss(z, dt, toP, dist); continue; }
     switch (z.state) {
@@ -2160,6 +2204,7 @@ function interactions(dt) {
     else if (!c.done) { prompt = `<i>Locked</i> · ${M.rooms[G.room].text} · <b>${chCount(G.room)}</b>`; act = () => sfx.deny(); }
     else { prompt = `Press <b>E</b> to open the shutter to ${other.name} · <b>${d.cost}</b> shells`; act = () => { if (spend(d.cost)) openDoor(d); }; }
   }
+  for (const t of M.traps) if (t.door.open) for (const l of t.levers) if (near(l.pos, 1.15) && facing(l.at)) { prompt = trapPrompt(t); act = t.state === 'ready' ? () => pullTrap(t) : null; }
   for (const wb of M.wallbuys) if (near(wb.pos, 1.5)) {
     if (MELEE[wb.weapon]) { // the champi replaces the macana for good
       const mw = MELEE[wb.weapon];
@@ -2205,7 +2250,8 @@ function interactions(dt) {
   el.style.display = prompt ? 'block' : 'none';
   if (prompt) el.innerHTML = pad.on ? pad.words(prompt) : touch.words(prompt);
   touch.canUse(!!act); pad.can = !!act;
-  if (act && keys.has('KeyE') && (hold || !keys.eUsed)) { act(); keys.eUsed = true; }
+  if (act && (keys.has('KeyE') || keys.tapE) && (hold || !keys.eUsed)) { act(); keys.eUsed = keys.has('KeyE'); }
+  keys.tapE = false;
   if (!keys.has('KeyE')) holdT = 0;
   // museum labels on the offerings
   let lab = null;
@@ -2242,6 +2288,7 @@ function icon(id) {
 function gainPerk(id) {
   if (!P.perks.includes(id)) P.perks.push(id);
   if (id === 'stone') P.maxHp = 250;
+  if (id === 'store') for (const s of P.slots) s.res = weaponStats(s).res;
   if (P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 50);
   const pk = PERKS[id];
   banner(pk.name, pk.sub); sfx.chant();
@@ -2265,7 +2312,7 @@ function openDoor(d) {
 // Every room sets one simple task. Its shutters won't open from inside until it is beaten; only what you do while
 // you are in the room counts, and what you have done stays done if you step out and come back.
 const CH_REWARD = 500;
-const ROOM_IDS = [1, 2, 3, 4, 5, 6, 7, 8];
+const ROOM_IDS = [1, 2, 3, 4, 5, 6, 7, 8, 9];
 const studies = []; // the glowing pieces to find: { o: an M.offerings entry, room, s: its glow, done }
 const chCount = (r) => `${Math.floor(G.ch[r].n)} / ${M.rooms[r].goal}${M.rooms[r].unit || ''}`;
 const chCleared = () => ROOM_IDS.filter((r) => G.ch[r].done).length;
@@ -2302,7 +2349,7 @@ function challengeAdd(r, n) {
   sfx.grab(); award(CH_REWARD);
   const k = chCleared();
   if (k < ROOM_IDS.length) { banner(`${m.name.toUpperCase()} CLEARED`, 'its shutters are unlocked'); return; }
-  sfx.victory(); banner('EVERY ROOM CLEARED', 'the whole museum is yours'); // all eight: full pouches and double shells
+  sfx.victory(); banner('EVERY ROOM CLEARED', 'the whole museum is yours'); // all nine: full pouches and double shells
   spawnDrop(P.pos.clone().add(new V3(1.5, 0, 0)), 'ammo'); spawnDrop(P.pos.clone().add(new V3(-1.5, 0, 0)), 'double');
 }
 function study(s) {
@@ -2311,7 +2358,7 @@ function study(s) {
   challengeAdd(s.room, 1);
 }
 function updateChallenge(dt) {
-  const v = M.cell(P.pos.x, P.pos.z); if (v >= 1 && v <= 8) G.room = v; // under a shutter you still belong to the room you left
+  const v = M.cell(P.pos.x, P.pos.z); if (v >= 1 && v <= 9) G.room = v; // under a shutter you still belong to the room you left
   const r = G.room, c = G.ch[r], m = M.rooms[r];
   if (!c.done && m.kind === 'hold' && (G.boss || (G.round > 0 && G.breakT <= 0))) challengeAdd(r, dt);
   if (!c.done && !c.seen && bannerT <= 0 && G.quest !== 2) { c.seen = true; banner(`${m.name.toUpperCase()} CHALLENGE`, pad.words(m.text)); }
@@ -2325,6 +2372,79 @@ function updateDoors(dt) {
   // the shutters roll up into the lintel
   for (const d of M.doors) if (d.open && d.t < 1) { d.t = Math.min(1, d.t + dt / 1.4); d.mesh.position.y = d.y0 + d.dy * smooth(0, 1, d.t); if (d.t >= 1) d.mesh.visible = false; }
 }
+
+// ---------------------------------------------------------------- the doorway traps (M.traps in map2.js)
+// A lever on either side of four doorways. Pay, and fire bursts from the grille across the opening for a while, or the
+// shutter comes down on whoever is under it and stays shut for a few seconds. Then the trap rests. It hurts you too.
+const FIRE_T = 10, FIRE_COOL = 35, DROP_WARN = 0.45, DROP_HOLD = 7, DROP_COOL = 30;
+function restTrap(t) {
+  Object.assign(t, { state: 'ready', t: 0, k: 0, tick: 0, burnT: 0 });
+  for (const f of t.flames) { f.k = 0; f.fl.visible = false; }
+  if (t.light) t.light.intensity = 0;
+  for (const l of t.levers) { l.arm.rotation.x = -0.75; l.lamp.material = M.lampGreen; }
+}
+function pullTrap(t) {
+  if (!spend(t.cost)) return;
+  sfx.lever(); t.t = 0; t.tick = 0; t.burnT = 0;
+  if (t.kind === 'fire') { t.state = 'fire'; sfx.whoosh(); } else { t.state = 'warn'; sfx.buzz(); }
+}
+// how far along the passage and across it a point is from the middle of the doorway
+const trapAt = (d, p) => d.alongX ? [p.x - d.pos.x, p.z - d.pos.z] : [p.z - d.pos.z, p.x - d.pos.x];
+const underTrap = (d, p, r) => { const [u, v] = trapAt(d, p); return Math.abs(u) < r && Math.abs(v) < 1.6; };
+function shoveOut(d, p) { const u = trapAt(d, p)[0], side = (u < 0 ? -1 : 1) * 0.95; if (d.alongX) p.x = d.pos.x + side; else p.z = d.pos.z + side; }
+function trapHit(t, z, dmg) { z.trap = t; damageZombie(z, dmg, false, null, 'trap'); }
+function updateTraps(dt) {
+  for (const t of M.traps) {
+    const d = t.door;
+    if (!G.trapHint && d.open && bannerT <= 0 && P.pos.distanceTo(d.pos) < 5) { G.trapHint = true; banner('THIS DOORWAY HAS A TRAP', 'pull the lever beside it when they crowd through'); }
+    const down = t.state === 'ready' ? -0.75 : 0.75;
+    for (const l of t.levers) {
+      l.arm.rotation.x += clamp(down - l.arm.rotation.x, -dt * 9, dt * (t.state === 'cool' ? 1 : 9));
+      l.lamp.material = t.state === 'ready' || (t.state === 'warn' && (t.t * 8) % 2 < 1) ? M.lampGreen : M.lampRed;
+    }
+    if (t.kind === 'fire') {
+      t.k = clamp(t.k + (t.state === 'fire' ? dt * 3 : -dt * 1.5), 0, 1);
+      for (const f of t.flames) { f.k = t.k; f.fl.visible = t.k > 0.02; }
+      t.light.intensity = t.k * (19 + Math.sin(G.time * 17) * 3 + Math.sin(G.time * 29) * 3);
+    }
+    if (t.state === 'ready') continue;
+    t.t += dt;
+    if (t.state === 'fire') {
+      t.tick -= dt; t.burnT -= dt; t.roarT = (t.roarT || 0) - dt;
+      if (t.roarT <= 0) { t.roarT = 0.8; sfx.burn(panOf(d.pos), volOf(d.pos)); }
+      if (t.tick <= 0) { // nothing walks through it for long
+        t.tick = 0.15;
+        for (const z of zombies) if (z.alive && z.kind !== 'boss' && underTrap(d, z.pos, 0.55 + z.r)) {
+          burst(z.pos.clone().setY(z.h * rand(0.2, 0.8)), 3, '#ffb060', 1.5, 0.5, 1.2);
+          trapHit(t, z, z.kind === 'tank' ? z.maxHp * 0.03 : z.maxHp * 0.36);
+        }
+      }
+      if (t.burnT <= 0 && underTrap(d, P.pos, 0.6)) { t.burnT = 0.45; hurtPlayer(18, null, 0); }
+      if (t.t > FIRE_T) { t.state = 'cool'; t.t = 0; }
+    } else if (t.state === 'warn' && t.t > DROP_WARN) {
+      t.state = 'fall'; t.t = 0; d.mesh.visible = true;
+    } else if (t.state === 'fall') {
+      const k = Math.min(1, t.t / 0.16); d.mesh.position.y = d.y0 + d.dy * (1 - k * k);
+      if (k >= 1) {
+        t.state = 'shut'; t.t = 0; M.doorOpen[d.id] = false; flowDirty = true;
+        sfx.slam(); dust(d.pos.clone().setY(0.2), 12, '#7a6a58', 2, 0.9); if (P.pos.distanceTo(d.pos) < 14) P.shake = Math.max(P.shake, 0.45);
+        for (const z of zombies) if (z.alive && z.kind !== 'boss') {
+          if (underTrap(d, z.pos, 0.9 + z.r)) { trapHit(t, z, z.kind === 'tank' ? z.maxHp * 0.35 : z.maxHp * 1.1); if (z.alive && underTrap(d, z.pos, 0.95)) shoveOut(d, z.pos); }
+          else if (z.state !== 'approach' && z.state !== 'tear' && underTrap(d, z.pos, 2.9)) { // the ones beside it are thrown back, cracked
+            const side = Math.sign(trapAt(d, z.pos)[0]) || 1; trapHit(t, z, z.maxHp * (z.kind === 'tank' ? 0.1 : 0.6));
+            if (z.alive) { z.stagT = 1.1; if (d.alongX) z.pos.x += side * 0.9; else z.pos.z += side * 0.9; pushOut(z.pos, 0.3); }
+          }
+        }
+        if (underTrap(d, P.pos, 0.85)) { hurtPlayer(50, null, 0); shoveOut(d, P.pos); }
+      }
+    } else if (t.state === 'shut' && t.t > DROP_HOLD) {
+      t.state = 'cool'; t.t = 0; M.doorOpen[d.id] = true; flowDirty = true; d.t = 0; sfx.door(); // updateDoors rolls it up again
+    } else if (t.state === 'cool' && t.t > (t.kind === 'fire' ? FIRE_COOL : DROP_COOL)) { t.state = 'ready'; t.t = 0; if (P.pos.distanceTo(d.pos) < 12) sfx.lever(); }
+  }
+}
+const trapPrompt = (t) => t.state === 'ready'
+  ? `Press <b>E</b> to pull the lever: ${t.kind === 'fire' ? 'fire across the doorway' : 'drop the shutter on them'} · <b>${t.cost}</b> shells`
+  : t.state === 'cool' ? `The trap is resting · <b>${Math.ceil((t.kind === 'fire' ? FIRE_COOL : DROP_COOL) - t.t)}</b> s` : t.kind === 'fire' ? 'Stay out of the doorway: it burns you too' : 'Stand clear of the shutter';
 
 // ---------------------------------------------------------------- the quest: light the incense burners, wake the Two-Faced Shaman
 // The three incense burners are cold. Guardians broken beside a cold one give up their soul to it; when all three
@@ -2398,6 +2518,7 @@ function soulArrives(b) {
 // ---- The Shaman
 function summonBoss() {
   G.quest = 2;
+  for (const t of M.traps) restTrap(t);
   // the guardians fall back into the earth; the rotunda is sealed behind you
   for (const z of zombies) if (z.alive) { dust(z.pos.clone().setY(0.4), 3, '#5a4a38', 1); respawnZombie(z); }
   for (const d of M.doors) if (d.open) { d.open = false; d.sealed = true; d.t = 0; d.mesh.visible = true; d.mesh.position.y = d.y0; M.doorOpen[d.id] = false; sfx.door(); }
@@ -2621,6 +2742,8 @@ function resetGame() {
   for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
   for (const d of drops) { scene.remove(d.s); scene.remove(d.pl); } drops.length = 0;
   for (const d of M.doors) { d.open = false; d.t = 0; d.mesh.visible = true; d.mesh.position.y = d.y0; M.doorOpen[d.id] = false; }
+  for (const t of M.traps) restTrap(t);
+  G.trapHint = false;
   M.zoneOpen = M.zoneOpen0.slice();
   for (const w of M.windows) { w.n = w.max; w.user = null; w.blocks.forEach((b, k) => { b.visible = true; b.position.copy(w.home[k]); b.rotation.x = 0; }); }
   Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: 4, powers: {}, boxUses: 0, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
@@ -2664,12 +2787,12 @@ function updateLightPool(dt) {
   if (!M) return;
   const cp = camera.position; cand.length = 0;
   for (const r in M.rects) roomSteps[r] = 99;
-  const c = M.cell(cp.x, cp.z), here = c >= 10 ? M.doors.find((d) => d.id === c)?.sides : c >= 1 && c <= 8 ? [c] : null;
+  const c = M.cell(cp.x, cp.z), here = c >= 10 ? M.doors.find((d) => d.id === c)?.sides : c >= 1 && c <= 9 ? [c] : null;
   if (here) {
     const q = [...here]; for (const r of q) roomSteps[r] = 0;
     for (const r of q) for (const d of M.doors) if ((d.open || d.mesh.position.y > d.y0 + 0.02) && d.sides.includes(r)) { const o = d.sides[0] === r ? d.sides[1] : d.sides[0]; if (roomSteps[o] === 99) { roomSteps[o] = roomSteps[r] + 1; q.push(o); } }
   } else for (const r in roomSteps) roomSteps[r] = 0;
-  const add = (l, r) => { const s = r ? roomSteps[r] : 0; if (s < 4) cand.push([l.position.distanceTo(cp) + s * 7 - Math.min(4, l.intensity * 0.25), l]); };
+  const add = (l, r) => { if (l.intensity < 0.01) return; const s = r ? roomSteps[r] : 0; if (s < 4) cand.push([l.position.distanceTo(cp) + s * 7 - Math.min(4, l.intensity * 0.25), l]); };
   for (const l of M.lights) add(l, l.room ??= lightRoom(l.position.x, l.position.z));
   for (const d of drops) add(d.pl, 0);
   cand.sort((a, b) => a[0] - b[0]);
@@ -2714,6 +2837,7 @@ function loop(now) {
     updateProjectiles(dt);
     updateBlocks(dt);
     updateDoors(dt);
+    updateTraps(dt);
     updateBox(dt);
     updateLanzon(dt);
     updateFog(dt);
@@ -2942,6 +3066,7 @@ function warmUp() {
   steps.push(() => {
     const made = [];
     for (const w of Object.values(WEAPONS)) for (const pap of [false, true]) { try { const m = projObj({ ...w, ...(pap ? w.pap : {}) }, pap); m.position.set(0, 0, 0); m.traverse((o) => { o.frustumCulled = false; }); holder.add(m); made.push(m); } catch (e) { console.warn('warm-up', w.name, e); } }
+    for (const id in WEAPONS) { const m = weaponModel(id, false); m.traverse((o) => { o.frustumCulled = false; }); holder.add(m); made.push(m); } // as the Shell Lord holds them out
     for (const id in POWERS) made.push(holder.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: (medTex[id] ||= medallion(POWERS[id].img)), transparent: true, depthWrite: false, fog: false }))).children.at(-1));
     made.push(glowSprite('#ffd27a', 0.5)); holder.add(made.at(-1));
     eye.position.set(0, -199, 3); into(world(), () => renderer.render(scene, eye));
@@ -3171,9 +3296,9 @@ function cullRooms() {
   const c = M.cell(P.pos.x, P.pos.z), d0 = c >= 10 && M.doors.find((d) => d.id === c);
   const wide = G.state !== 'play' || Math.abs(P.pitch) > 0.45;
   const half = wide ? Math.PI : Math.atan(Math.tan(camera.fov * Math.PI / 360) * Math.max(1, camera.aspect)) + 0.15;
-  for (const r of d0 ? d0.sides : c >= 1 && c <= 8 ? [c] : [1, 2, 3, 4, 5, 6, 7, 8]) look(r, P.yaw, half, [r]);
+  for (const r of d0 ? d0.sides : c >= 1 && c <= 9 ? [c] : ROOM_IDS) look(r, P.yaw, half, [r]);
   for (const r in roomGroups) roomGroups[r].visible = seenRooms.has(+r);
-  for (const z of zombies) { const zc = M.cell(z.pos.x, z.pos.z); z.root.visible = !(zc >= 1 && zc <= 8) || seenRooms.has(zc);
+  for (const z of zombies) { const zc = M.cell(z.pos.x, z.pos.z); z.root.visible = !(zc >= 1 && zc <= 9) || seenRooms.has(zc);
     setDetail(z);
     const cast = M.inMoon(z.pos.x, z.pos.z, 3); // out of the moonlight's reach there is no shadow to draw
     if (z.casting !== cast) { z.casting = cast; z.root.traverse((o) => { if (o.isMesh) o.castShadow = cast && !o.userData.noShadow; }); }
@@ -3210,7 +3335,7 @@ function batchStatic() {
 // ---------------------------------------------------------------- boot
 (async () => {
   let buildMap;
-  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=19'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
+  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=20'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
   M = buildMap(scene, A);
   ({ CELL, GX0, GZ0, GW, GH } = M);
   flow = new Int16Array(GW * GH);

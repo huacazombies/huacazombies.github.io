@@ -1665,6 +1665,84 @@
     640,
     640
    ]
+  },
+  "q_qero": {
+   "source": "inca-colonial-polychrome-lacquered-wood-qero-vessel",
+   "title": "Polychrome lacquered wooden qero with figures and floral motifs",
+   "culture": "Inca",
+   "date": "Radiocarbon date of sampled wood",
+   "accession": "PC 2026.988",
+   "url": "https://precolumbian.com/collection/inca-colonial-polychrome-lacquered-wood-qero-vessel.html",
+   "file": "photo-01.jpg",
+   "px": [
+    430,
+    512
+   ]
+  },
+  "i_mask": {
+   "source": "sican-royal-silvered-copper-funerary-mask",
+   "title": "Sicán royal silvered copper funerary mask",
+   "culture": "Sicán",
+   "date": "about 800–1200 CE",
+   "accession": "PC 2026.342",
+   "url": "https://precolumbian.com/collection/sican-royal-silvered-copper-funerary-mask.html",
+   "file": "photo-01.jpg",
+   "px": [
+    768,
+    651
+   ]
+  },
+  "i_hang": {
+   "source": "chimu-painted-hanging-two-warriors-full-border",
+   "title": "Chimú painted hanging with two figures in a full wave border",
+   "culture": "Chimú",
+   "date": "Radiocarbon date of sampled textile material",
+   "accession": "PC 2025.64",
+   "url": "https://precolumbian.com/collection/chimu-painted-hanging-two-warriors-full-border.html",
+   "file": "chimu-painted-hanging-two-warriors-full-border-front.jpg",
+   "px": [
+    984,
+    1024
+   ]
+  },
+  "i_cloth": {
+   "source": "wari-painted-cloth-frontal-deity",
+   "title": "Wari painted cloth with a frontal deity flanked by profile figures",
+   "culture": "Wari",
+   "date": "Wari style",
+   "accession": "PC 2026.9",
+   "url": "https://precolumbian.com/collection/wari-painted-cloth-frontal-deity.html",
+   "file": "wari-painted-cloth-frontal-deity-front.jpg",
+   "px": [
+    1024,
+    474
+   ]
+  },
+  "i_arch": {
+   "source": "chancay-monumental-painted-cotton-hanging-canopy-figures",
+   "title": "Monumental painted cotton hanging with paired figures beneath arches",
+   "culture": "Chancay",
+   "date": "Radiocarbon date of sampled textile material",
+   "accession": "PC 2026.989",
+   "url": "https://precolumbian.com/collection/chancay-monumental-painted-cotton-hanging-canopy-figures.html",
+   "file": "photo-01.jpg",
+   "px": [
+    1280,
+    660
+   ]
+  },
+  "i_hat": {
+   "source": "wari-four-cornered-hat-winged-llamas",
+   "title": "Wari four-cornered wool hat with winged llamas",
+   "culture": "Wari (stylistic attribution)",
+   "date": "about 650–900 CE",
+   "accession": "PC 2025.188",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-winged-llamas.html",
+   "file": "photo-01.jpg",
+   "px": [
+    533,
+    640
+   ]
   }
  },
  "objects": {
@@ -3418,6 +3496,431 @@
     0.99653
    ],
    "ar": 0.6516
+  },
+  "oi00": {
+   "source": "wari-four-cornered-hat-winged-llamas",
+   "title": "Wari four-cornered wool hat with winged llamas",
+   "culture": "Wari (stylistic attribution)",
+   "date": "about 650–900 CE",
+   "accession": "PC 2025.188",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-winged-llamas.html",
+   "type": "Four-cornered hat",
+   "room": "inca",
+   "rect": [
+    0.00208,
+    0.01042,
+    0.19792,
+    0.18958
+   ],
+   "ar": 1.093
+  },
+  "oi01": {
+   "source": "wari-four-cornered-hat-teal-crown-red-crosses",
+   "title": "Wari four-cornered knotted-pile hat with teal crown and red stepped crosses",
+   "culture": "Wari",
+   "date": "600–1000 CE",
+   "accession": "PC 2026.370",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-teal-crown-red-crosses.html",
+   "type": "Four-cornered hat",
+   "room": "inca",
+   "rect": [
+    0.20781,
+    0.00208,
+    0.39219,
+    0.19792
+   ],
+   "ar": 0.9415
+  },
+  "oi02": {
+   "source": "wari-four-cornered-hat-yellow-crown-diamond-band",
+   "title": "Wari four-cornered hat with a yellow crown and a band of diamonds",
+   "culture": "Wari",
+   "date": "600–1000 CE",
+   "accession": "PC 2026.371",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-yellow-crown-diamond-band.html",
+   "type": "Four-cornered hat",
+   "room": "inca",
+   "rect": [
+    0.42448,
+    0.00208,
+    0.57552,
+    0.19792
+   ],
+   "ar": 0.7713
+  },
+  "oi03": {
+   "source": "wari-four-cornered-hat-stylized-bird-faces",
+   "title": "Wari four-cornered knotted-pile hat with stylized avian face panels",
+   "culture": "Wari",
+   "date": "600–1000 CE",
+   "accession": "PC 2026.385",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-stylized-bird-faces.html",
+   "type": "Four-cornered hat",
+   "room": "inca",
+   "rect": [
+    0.62083,
+    0.00208,
+    0.77865,
+    0.19792
+   ],
+   "ar": 0.8059
+  },
+  "oi04": {
+   "source": "wari-four-cornered-hat-green-crown-polychrome-grid",
+   "title": "Wari four-cornered knotted-pile hat with green crown and polychrome grid",
+   "culture": "Wari",
+   "date": "600–1000 CE",
+   "accession": "PC 2026.390",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-green-crown-polychrome-grid.html",
+   "type": "Four-cornered hat",
+   "room": "inca",
+   "rect": [
+    0.80208,
+    0.0125,
+    0.99792,
+    0.1875
+   ],
+   "ar": 1.119
+  },
+  "oi05": {
+   "source": "wari-four-cornered-hat-turquoise-crimson-checkerboard",
+   "title": "Wari four-cornered knotted-pile hat with turquoise and crimson diamond checkerboard",
+   "culture": "Wari",
+   "date": "600–1000 CE",
+   "accession": "PC 2026.396",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-turquoise-crimson-checkerboard.html",
+   "type": "Four-cornered hat",
+   "room": "inca",
+   "rect": [
+    0.00625,
+    0.20208,
+    0.19323,
+    0.39792
+   ],
+   "ar": 0.9548
+  },
+  "oi06": {
+   "source": "wari-four-cornered-hat-terraced-lozenge-diamonds",
+   "title": "Wari four-cornered knotted-pile hat with terraced crimson and olive lozenges",
+   "culture": "Wari",
+   "date": "600–1000 CE",
+   "accession": "PC 2026.393",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-terraced-lozenge-diamonds.html",
+   "type": "Four-cornered hat",
+   "room": "inca",
+   "rect": [
+    0.22083,
+    0.20208,
+    0.37865,
+    0.39792
+   ],
+   "ar": 0.8059
+  },
+  "oi07": {
+   "source": "chimu-double-animal-head-stirrup-vessel",
+   "title": "Chimú or Vicús double animal-head stirrup-spout vessel",
+   "culture": "Chimú",
+   "date": "Last firing",
+   "accession": "PC 2026.351",
+   "url": "https://precolumbian.com/collection/chimu-double-animal-head-stirrup-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "inca",
+   "rect": [
+    0.40208,
+    0.2151,
+    0.59792,
+    0.3849
+   ],
+   "ar": 1.1534
+  },
+  "oi08": {
+   "source": "chimu-blackware-lucuma-fruit-stirrup-vessel",
+   "title": "Chimú blackware lúcuma fruit stirrup-spout vessel",
+   "culture": "Chimú",
+   "date": "Last firing",
+   "accession": "PC 2026.355",
+   "url": "https://precolumbian.com/collection/chimu-blackware-lucuma-fruit-stirrup-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "inca",
+   "rect": [
+    0.63333,
+    0.20208,
+    0.76667,
+    0.39792
+   ],
+   "ar": 0.6809
+  },
+  "oi09": {
+   "source": "chimu-blackware-double-vessel-burden-carriers",
+   "title": "Chimú blackware double-chambered vessel with burden-carrying figures",
+   "culture": "Chimú",
+   "date": "Last firing",
+   "accession": "PC 2026.423",
+   "url": "https://precolumbian.com/collection/chimu-blackware-double-vessel-burden-carriers.html",
+   "type": "Effigy vessel",
+   "room": "inca",
+   "rect": [
+    0.84948,
+    0.20208,
+    0.95,
+    0.39792
+   ],
+   "ar": 0.5133
+  },
+  "oi10": {
+   "source": "chimu-burnished-blackware-feline-panel-kero-beaker",
+   "title": "Chimú burnished blackware flaring kero beaker with relief animal panels",
+   "culture": "Chimú",
+   "date": "1000–1470 CE",
+   "accession": "PC 2026.519",
+   "url": "https://precolumbian.com/collection/chimu-burnished-blackware-feline-panel-kero-beaker.html",
+   "type": "Kero beaker",
+   "room": "inca",
+   "rect": [
+    0.00208,
+    0.40469,
+    0.19792,
+    0.59531
+   ],
+   "ar": 1.0273
+  },
+  "oi11": {
+   "source": "chimu-blackware-rectangular-monkey-whistling-vessel",
+   "title": "Chimú-Inca burnished blackware rectangular feline effigy vessel",
+   "culture": "Chimú",
+   "date": "about 1000–1532 CE",
+   "accession": "PC 2026.551",
+   "url": "https://precolumbian.com/collection/chimu-blackware-rectangular-monkey-whistling-vessel.html",
+   "type": "Effigy vessel",
+   "room": "inca",
+   "rect": [
+    0.2151,
+    0.40208,
+    0.3849,
+    0.59792
+   ],
+   "ar": 0.867
+  },
+  "oi12": {
+   "source": "chimu-blackware-standing-monkey-effigy-stirrup-vessel",
+   "title": "Chimú burnished blackware standing monkey effigy stirrup-spout vessel",
+   "culture": "Chimú",
+   "date": "Last firing",
+   "accession": "PC 2026.630",
+   "url": "https://precolumbian.com/collection/chimu-blackware-standing-monkey-effigy-stirrup-vessel.html",
+   "type": "Stirrup-spout vessel",
+   "room": "inca",
+   "rect": [
+    0.41042,
+    0.40208,
+    0.58958,
+    0.59792
+   ],
+   "ar": 0.9149
+  },
+  "oi13": {
+   "source": "wari-leg-shaped-polychrome-jar",
+   "title": "Wari leg-shaped polychrome jar",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2026.344",
+   "url": "https://precolumbian.com/collection/wari-leg-shaped-polychrome-jar.html",
+   "type": "Effigy jar",
+   "room": "inca",
+   "rect": [
+    0.65573,
+    0.40208,
+    0.74427,
+    0.59792
+   ],
+   "ar": 0.4521
+  },
+  "oi14": {
+   "source": "wari-polychrome-geometric-panel-tapered-beaker",
+   "title": "Wari polychrome geometric-panel tapered beaker",
+   "culture": "Wari",
+   "date": "about 600–1000 CE",
+   "accession": "PC 2026.361",
+   "url": "https://precolumbian.com/collection/wari-polychrome-geometric-panel-tapered-beaker.html",
+   "type": "Beaker",
+   "room": "inca",
+   "rect": [
+    0.82812,
+    0.40208,
+    0.97188,
+    0.59792
+   ],
+   "ar": 0.734
+  },
+  "oi15": {
+   "source": "nazca-polychrome-geometric-panels-flaring-beaker",
+   "title": "Wari polychrome conical kero beaker with framed stylized animal panels",
+   "culture": "Wari",
+   "date": "about 800–1100 CE",
+   "accession": "PC 2026.498",
+   "url": "https://precolumbian.com/collection/nazca-polychrome-geometric-panels-flaring-beaker.html",
+   "type": "Beaker",
+   "room": "inca",
+   "rect": [
+    0.00208,
+    0.6099,
+    0.19792,
+    0.7901
+   ],
+   "ar": 1.0867
+  },
+  "oi16": {
+   "source": "wari-polychrome-janiform-human-head-vessel",
+   "title": "Polychrome janiform human head vessel",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2026.855",
+   "url": "https://precolumbian.com/collection/wari-polychrome-janiform-human-head-vessel.html",
+   "type": "Head beaker",
+   "room": "inca",
+   "rect": [
+    0.20208,
+    0.61615,
+    0.39792,
+    0.78385
+   ],
+   "ar": 1.1677
+  },
+  "oi17": {
+   "source": "wari-polychrome-anthropomorphic-face-neck-bottle",
+   "title": "Polychrome anthropomorphic face-neck bottle",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2026.881",
+   "url": "https://precolumbian.com/collection/wari-polychrome-anthropomorphic-face-neck-bottle.html",
+   "type": "Single-spout effigy bottle",
+   "room": "inca",
+   "rect": [
+    0.42969,
+    0.60208,
+    0.57031,
+    0.79792
+   ],
+   "ar": 0.7181
+  },
+  "oi18": {
+   "source": "wari-polychrome-effigy-jar-flanking-monkeys",
+   "title": "Polychrome effigy jar with flanking monkeys",
+   "culture": "Wari",
+   "date": "Last firing",
+   "accession": "PC 2026.884",
+   "url": "https://precolumbian.com/collection/wari-polychrome-effigy-jar-flanking-monkeys.html",
+   "type": "Effigy jar",
+   "room": "inca",
+   "rect": [
+    0.62813,
+    0.60208,
+    0.77135,
+    0.79792
+   ],
+   "ar": 0.7314
+  },
+  "oi19": {
+   "source": "moche-seated-dignitary-disk-and-staff-stirrup-vessel",
+   "title": "Stirrup-spout vessel with a seated figure holding a cup and staff",
+   "culture": "Inca",
+   "date": "Last firing",
+   "accession": "PC 2026.364",
+   "url": "https://precolumbian.com/collection/moche-seated-dignitary-disk-and-staff-stirrup-vessel.html",
+   "type": "Stirrup-spout effigy vessel",
+   "room": "inca",
+   "rect": [
+    0.84479,
+    0.60208,
+    0.95469,
+    0.79792
+   ],
+   "ar": 0.5612
+  },
+  "oi20": {
+   "source": "inca-colonial-polychrome-lacquered-wood-qero-vessel",
+   "title": "Polychrome lacquered wooden qero with figures and floral motifs",
+   "culture": "Inca",
+   "date": "Radiocarbon date of sampled wood",
+   "accession": "PC 2026.988",
+   "url": "https://precolumbian.com/collection/inca-colonial-polychrome-lacquered-wood-qero-vessel.html",
+   "type": "Kero beaker",
+   "room": "inca",
+   "rect": [
+    0.01979,
+    0.80208,
+    0.18021,
+    0.99792
+   ],
+   "ar": 0.8191
+  },
+  "oi21": {
+   "source": "sican-royal-silvered-copper-funerary-mask",
+   "title": "Sicán royal silvered copper funerary mask",
+   "culture": "Sicán",
+   "date": "about 800–1200 CE",
+   "accession": "PC 2026.342",
+   "url": "https://precolumbian.com/collection/sican-royal-silvered-copper-funerary-mask.html",
+   "type": "Funerary mask",
+   "room": "inca",
+   "rect": [
+    0.20208,
+    0.83802,
+    0.39792,
+    0.96146
+   ],
+   "ar": 1.5865
+  },
+  "oi22": {
+   "source": "sican-pierced-copper-pedestal-vessel",
+   "title": "Sicán pierced copper pedestal vessel",
+   "culture": "Sicán",
+   "date": "about 800–1000 CE",
+   "accession": "PC 2026.343",
+   "url": "https://precolumbian.com/collection/sican-pierced-copper-pedestal-vessel.html",
+   "type": "Pedestal vessel",
+   "room": "inca",
+   "rect": [
+    0.4151,
+    0.80208,
+    0.5849,
+    0.99792
+   ],
+   "ar": 0.867
+  },
+  "oi23": {
+   "source": "chancay-rotund-figure-vessel",
+   "title": "Chancay rotund figure vessel with woven textile mantle",
+   "culture": "Chancay",
+   "date": "Chancay",
+   "accession": "PC 2026.120",
+   "url": "https://precolumbian.com/collection/chancay-rotund-figure-vessel.html",
+   "type": "Rotund figure with textile wrap",
+   "room": "inca",
+   "rect": [
+    0.61979,
+    0.80208,
+    0.77969,
+    0.99792
+   ],
+   "ar": 0.8165
+  },
+  "oi24": {
+   "source": "chimu-inca-carved-wood-standing-figure",
+   "title": "Chimú–Inca carved wooden standing figure with shell inlays",
+   "culture": "Chimú",
+   "date": "Chimú–Inca",
+   "accession": "PC 2025.358",
+   "url": "https://precolumbian.com/collection/chimu-inca-carved-wood-standing-figure.html",
+   "type": "Wood carving",
+   "room": "inca",
+   "rect": [
+    0.86667,
+    0.80208,
+    0.93333,
+    0.99792
+   ],
+   "ar": 0.3404
   }
  },
  "atlases": {
@@ -3476,6 +3979,13 @@
     1920,
     1152
    ]
+  },
+  "inca": {
+   "file": "obj/inca.webp",
+   "px": [
+    1920,
+    1920
+   ]
   }
  },
  "scans": {
@@ -3486,7 +3996,7 @@
    "date": "Attributed to Wari",
    "accession": "PC 2026.728",
    "url": "https://precolumbian.com/collection/wari-recumbent-camelid-effigy-vessel.html",
-   "room": "andes",
+   "room": "inca",
    "size": [
     0.2425,
     0.1679,
@@ -3500,7 +4010,7 @@
    "date": "about 600–1000 CE",
    "accession": "PC 2026.727",
    "url": "https://precolumbian.com/collection/wari-face-neck-jar-confronting-felines.html",
-   "room": "andes",
+   "room": "inca",
    "size": [
     0.2465,
     0.3346,

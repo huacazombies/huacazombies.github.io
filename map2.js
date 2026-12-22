@@ -106,7 +106,7 @@ const uvScale = (g, u, v) => { const a = g.attributes.uv; for (let i = 0; i < a.
 // ------------------------------------------------------------------ build
 export function buildMap(scene, A) {
   const M = {
-    grid: new Uint8Array(GW * GH), // 0 solid, 1..8 zone, 10+ door
+    grid: new Uint8Array(GW * GH), // 0 solid, 1..9 zone, 10+ door
     windows: [], rises: [], doors: [], wallbuys: [], flames: [], offerings: [], lights: [], beams: [],
     start: { x: -27, z: 0, yaw: -Math.PI / 2 },
   };
@@ -134,6 +134,7 @@ export function buildMap(scene, A) {
     { stone: true },     // 8 Chavín: cut stone, like the temple
     { wall: '#3a3a38' }, // 9 storerooms: bare concrete
     { wall: '#4a443e' }, // 10 passages
+    { wall: '#66476e' }, // 11 Hall of Empires: the purple of Wari cloth
   ];
   const wallMats = STYLES.map((s) => {
     if (!s) return null;
@@ -163,17 +164,17 @@ export function buildMap(scene, A) {
   const plinthMat = new THREE.MeshStandardMaterial({ color: '#d9d3c7', roughness: 0.85 });
   const darkMat = new THREE.MeshStandardMaterial({ color: '#1a1714', roughness: 0.65 });
   const brassMat = new THREE.MeshStandardMaterial({ color: '#b48a46', roughness: 0.3, metalness: 0.85 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: '#b8d4e0', transparent: true, opacity: 0.11, roughness: 0.04, metalness: 0.25, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+  const glassMat = new THREE.MeshStandardMaterial({ color: '#b8d4e0', transparent: true, opacity: 0.11, roughness: 0.15, metalness: 0.25, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
   const glassEdge = new THREE.LineBasicMaterial({ color: '#2a2620' });
 
   // ---- rooms, passages and storerooms
   const room = (x0, z0, x1, z1, h, zone, style) => { paint(vis, x0, z0, x1, z1, h); paint(sty, x0, z0, x1, z1, style ?? zone ?? 10); if (zone != null) paint(M.grid, x0, z0, x1, z1, zone); };
   const R = { // the galleries: [x0, z0, x1, z1]
     1: [-30, -6, -14, 6], 2: [-30, -24, -14, -10], 3: [-12, -26, 4, -12], 5: [6, -26, 24, -12],
-    6: [-12, 12, 4, 26], 7: [6, 12, 24, 26], 8: [14, -6, 32, 6],
+    6: [-12, 12, 4, 26], 7: [6, 12, 24, 26], 8: [14, -6, 32, 6], 9: [-30, 10, -14, 26],
   };
   M.rects = { ...R, 4: [-10, -10, 10, 10] }; // the ground each room covers (game.js skips the rooms a phone can't see)
-  for (const [z, r] of Object.entries(R)) room(...r, +z === 8 ? HALL_H : GAL_H, +z);
+  for (const [z, r] of Object.entries(R)) room(...r, +z === 8 ? HALL_H : GAL_H, +z, +z === 9 ? 11 : +z); // (paint 9 is the storerooms')
   // a passage between two galleries, a shutter (door id) in its middle: [x0, z0, x1, z1] along x or z
   const passage = (x0, z0, x1, z1, id, zA, zB, alongX) => {
     room(x0, z0, x1, z1, PASS_H, zA, 10);
@@ -190,6 +191,8 @@ export function buildMap(scene, A) {
   passage(4, 17.5, 6, 20.5, 17, 6, 7, true);        // nazca → maya
   passage(19, -12, 22, -6, 18, 5, 8, false);        // moche ↔ chavín
   passage(19, 6, 22, 12, 19, 8, 7, false);          // chavín ↔ maya
+  passage(-23.5, 6, -20.5, 10, 20, 1, 9, false);    // highlands ↔ hall of empires
+  passage(-14, 17.5, -12, 20.5, 21, 9, 6, true);    // hall of empires ↔ nazca
   // the passages' shutter strips sit on the far side of their middles for the rotunda doors: fix which side is which zone
   paint(M.grid, -14, -1.5, -12.3, 1.5, 1); paint(M.grid, -11.3, -1.5, -9.6, 1.5, 4);
   paint(M.grid, -1.5, -12, 1.5, -11.3, 3); paint(M.grid, -1.5, -10.3, 1.5, -9.6, 4);
@@ -197,13 +200,14 @@ export function buildMap(scene, A) {
   paint(M.grid, 9.6, -1.5, 10.3, 1.5, 4); paint(M.grid, 11.3, -1.5, 14, 1.5, 8);
   // storerooms behind plank barricades: [wall x, wall z, outward nx, nz, zone]
   const STORES = [
-    [-30, -3, -1, 0, 1], [-30, 3, -1, 0, 1], [-22, 6, 0, 1, 1],
+    [-30, -3, -1, 0, 1], [-30, 3, -1, 0, 1], [-14, -4, 1, 0, 1],
     [-30, -17, -1, 0, 2], [-22, -24, 0, -1, 2],
     [-8, -26, 0, -1, 3], [0, -26, 0, -1, 3],
     [10, -26, 0, -1, 5], [18, -26, 0, -1, 5], [24, -19, 1, 0, 5],
-    [-8, 26, 0, 1, 6], [0, 26, 0, 1, 6], [-12, 19, -1, 0, 6],
+    [-8, 26, 0, 1, 6], [0, 26, 0, 1, 6], [-10, 12, 0, -1, 6],
     [10, 26, 0, 1, 7], [18, 26, 0, 1, 7], [24, 19, 1, 0, 7],
     [28, -6, 0, -1, 8], [28, 6, 0, 1, 8],
+    [-30, 18, -1, 0, 9], [-26, 26, 0, 1, 9], [-18, 26, 0, 1, 9],
   ];
   const rect = (x, z, nx, nz, a0, a1, w) => { // a rectangle reaching a0..a1 out from a wall point, w wide along it
     const tx = Math.abs(nz), tz = Math.abs(nx);
@@ -215,7 +219,7 @@ export function buildMap(scene, A) {
   paintCircle(vis, 0, 0, ROT_R, -1);
   paintCircle(M.grid, 0, 0, ROT_R - 0.2, 4);
   // skylights: [x0, z0, x1, z1]
-  const SKY = [[-26, -1, -18, 1], [-26, -18, -18, -16], [-8, -20, 0, -18], [10, -16, 20, -14], [-8, 14, 0, 16], [10, 19.5, 20, 21], [17, -1, 27, 1]];
+  const SKY = [[-26, -1, -18, 1], [-26, -18, -18, -16], [-8, -20, 0, -18], [10, -16, 20, -14], [-8, 14, 0, 16], [10, 19.5, 20, 21], [17, -1, 27, 1], [-26, 17, -18, 19]];
   for (const s of SKY) paint(sky, ...s, 1);
   // Only objects inside the Rotunda or under a skylight shaft ever receive direct moonL rays
   const inMoon = (x, z, r = 2) => Math.hypot(x, z) < 11.5 || SKY.some(([x0, z0, x1, z1]) => x >= x0 - 4 - r && x <= x1 + 4 + r && z >= z0 - 4 - r && z <= z1 + 4 + r);
@@ -421,6 +425,7 @@ export function buildMap(scene, A) {
       }
       return m;
     };
+    const sharp = (fx, fy) => P.data[(Math.min(P.h - 1, Math.max(0, Math.round((v0 + (fy / ny) * (v1 - v0)) * P.h - 0.5))) * P.w + Math.min(P.w - 1, Math.max(0, Math.round((u0 + (fx / nx) * (u1 - u0)) * P.w - 0.5)))) * 4 + 3];
     const inside = new Uint8Array(W * H);
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) inside[j * W + i] = alphaAt(i, j) > 128 ? 1 : 0;
     // distance to the outline (two-pass chamfer), then a rounded profile: round bodies get depth equal to their width,
@@ -460,12 +465,26 @@ export function buildMap(scene, A) {
       }
       hgt = s;
     }
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (!i || !j || i === W - 1 || j === H - 1) hgt[j * W + i] = 0; // the photo is cut tight: front and back meet at its border too
     const cell = 1 / ny, pos = new Float32Array(W * H * 2 * 3), uv = new Float32Array(W * H * 2 * 2), idx = [];
     let jmax = 0;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
-      const k = j * W + i, x = (i / nx - 0.5) * ar, y = 1 - j / ny, z = hgt[k] * cell * depthK;
+      const k = j * W + i; let fi = i, fj = j;
+      if (!inside[k]) { // the ring just outside the outline: pulled in onto it, where front and back meet, so no gap shows down the side
+        let to = null;
+        for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < W && jj < H && inside[jj * W + ii]) { to = [a, b]; break; } }
+        if (to) { let t = 0.1; while (t < 0.95 && sharp(i + to[0] * t, j + to[1] * t) < 140) t += 0.1; fi = i + to[0] * t; fj = j + to[1] * t; }
+      }
+      const x = (fi / nx - 0.5) * ar, y = 1 - fj / ny, z = hgt[k] * cell * depthK;
       pos.set([x, y, z], k * 3); pos.set([x, y, -z], (W * H + k) * 3);
-      const u = u0 + (i / nx) * (u1 - u0), v = 1 - (v0 + (j / ny) * (v1 - v0));
+      // the colour at the very edge is taken from a little further in: there the photo's dark backdrop bleeds into the clay
+      let ui = fi, uj = fj;
+      if (d[k] < 2) {
+        let ga = 0, gb = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { const ii = i + a, jj = j + b; if (ii >= 0 && jj >= 0 && ii < W && jj < H) { const q = d[jj * W + ii]; ga += a * q; gb += b * q; } }
+        const gl = Math.hypot(ga, gb);
+        if (gl > 1e-3) for (const step of [1.7, 1.1, 0.6]) { const a = fi + ga / gl * step, b = fj + gb / gl * step; if (sharp(a, b) > 250 && sharp(a + ga / gl * 0.5, b + gb / gl * 0.5) > 200) { ui = a; uj = b; break; } }
+      }
+      const u = u0 + (ui / nx) * (u1 - u0), v = 1 - (v0 + (uj / ny) * (v1 - v0));
       uv.set([u, v], k * 2); uv.set([u, v], (W * H + k) * 2);
     }
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
@@ -481,7 +500,7 @@ export function buildMap(scene, A) {
     g.userData = { w: ar, h: 1 - yMin, d: 2 * dmax * cell * depthK };
     return (geoCache[key] = g);
   };
-  const OPENWORK = { 'nayarit-circular-platform-five-figure-ring': 0.3, 'nayarit-funeral-procession': 0.3 };
+  const OPENWORK = { 'nayarit-circular-platform-five-figure-ring': 0.3, 'nayarit-funeral-procession': 0.3, 'sican-royal-silvered-copper-funerary-mask': 0.22 };
   const shown = {}, labels = {};
   // put object `id` standing at (x, y, z), facing (sin ry, cos ry); it is `size` tall unless that makes it wider than maxW
   const shadows = [];
@@ -508,7 +527,7 @@ export function buildMap(scene, A) {
     const s = Math.min(size / u.h, maxW / u.w, maxD / Math.max(u.d, 0.01));
     const yaw = ry + rr(-0.1, 0.1);
     const g = g0.clone(); g.scale(s, s, s); g.rotateY(yaw); g.translate(x, y, z);
-    (shown[o.room] ||= []).push(g);
+    (shown[o.room + (flat ? '|open' : '')] ||= []).push(g);
     // a soft contact shadow where it stands, so nothing seems to hover
     const sh = new THREE.PlaneGeometry(u.w * s * 1.15, Math.max(u.d * s * 1.3, 0.08)).rotateX(-Math.PI / 2);
     sh.rotateY(yaw); sh.translate(x, y + 0.002, z); shadows.push(sh);
@@ -538,7 +557,7 @@ export function buildMap(scene, A) {
   };
   const caseDark = new THREE.MeshStandardMaterial({ color: '#1b1917', roughness: 0.55 });
   const deckMat = new THREE.MeshStandardMaterial({ color: '#cfc6b4', roughness: 0.95 });
-  const caseGlass = new THREE.MeshStandardMaterial({ color: '#cfe4ee', transparent: true, opacity: 0.1, roughness: 0.04, metalness: 0.18, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
+  const caseGlass = new THREE.MeshStandardMaterial({ color: '#cfe4ee', transparent: true, opacity: 0.1, roughness: 0.16, metalness: 0.18, envMapIntensity: 1.4, depthWrite: false, side: THREE.DoubleSide });
   const shelfGlass = new THREE.MeshStandardMaterial({ color: '#d6ecf2', transparent: true, opacity: 0.28, roughness: 0.05, metalness: 0.15, envMapIntensity: 1.2, depthWrite: false });
   const ledMat = new THREE.MeshBasicMaterial({ color: '#fff1dc' });
   const railMat = new THREE.MeshStandardMaterial({ color: '#202020', roughness: 0.5, metalness: 0.5 });
@@ -552,10 +571,10 @@ export function buildMap(scene, A) {
       cans.push(new THREE.Matrix4().compose(p, q, new V3(1, 1, 1)));
     }
   };
-  const backMats = {};
+  const backMats = {}, has = (id) => isScan(id) ? !!A.scan[id] : !!(A.meta.objects?.[id] && A.atlas[A.meta.objects[id].room]);
   // a built-in wall case: from (ax, az) to (bx, bz) along a wall, opening toward the room's normal (nx, nz);
   // `room` names the atlas, deck/shelf how many pieces sit on the floor of the case and on its glass shelf
-  const wallCase = (room, ax, az, bx, bz, nx, nz, deck, shelf, { ceil = GAL_H, back = '#2a2622' } = {}) => {
+  const wallCase = (room, ax, az, bx, bz, nx, nz, deck, shelf, { ceil = GAL_H, back = '#2a2622', ids } = {}) => {
     const L = Math.hypot(bx - ax, bz - az), D = 0.66, ry = Math.atan2(nx, nz);
     const rx = nz, rz = -nx; // the case's right-hand direction, seen from the room
     const mx = (ax + bx) / 2, mz = (az + bz) / 2;
@@ -584,19 +603,19 @@ export function buildMap(scene, A) {
         const [lxw, lzw] = at(lx + Math.min(0.3, slot * 0.36), ly); labelAt(id, lxw, y + 0.004, lzw, ry);
       });
     };
-    put(take(room, deck, true), 0.82, 0.38, 0.6, 0.5, D - 0.05, true);
-    put(take(room, shelf), 1.468, 0.21, 0.66, 0.4, 0.41);
+    put(ids?.[0].filter(has) ?? take(room, deck, true), 0.82, 0.38, 0.6, 0.5, D - 0.05, true);
+    put(ids?.[1].filter(has) ?? take(room, shelf), 1.468, 0.21, 0.66, 0.4, 0.41);
     trackLights(...at(-L / 2, D + 1.0), ...at(L / 2, D + 1.0), ceil, Math.max(2, Math.round(L / 1.6)), ...at(0, D / 2));
     const [x0, z0] = at(-L / 2 - 0.05, -0.05), [x1, z1] = at(L / 2 + 0.05, D + 0.15);
     block(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1));
   };
   // a freestanding pedestal with an acrylic cover over one or two pieces, a spot above, a label on its face
-  const pedestal = (room, x, z, ry, n = 1, { w = n > 1 ? 1.25 : 0.8, h = 1.0, size = 0.62, ceil = GAL_H } = {}) => {
+  const pedestal = (room, x, z, ry, n = 1, { w = n > 1 ? 1.25 : 0.8, h = 1.0, size = 0.62, ceil = GAL_H, ids } = {}) => {
     const pl = mesh(new THREE.BoxGeometry(w, h, w * 0.8), plinthMat, true, true); pl.position.set(x, h / 2, z); pl.rotation.y = ry;
     const cap = mesh(new THREE.BoxGeometry(w + 0.03, 0.03, w * 0.8 + 0.03), capMat, false, true); cap.position.set(x, h + 0.015, z); cap.rotation.y = ry;
     const ax = Math.cos(ry), az = -Math.sin(ry), fx = Math.sin(ry), fz = Math.cos(ry);
     let top = 0;
-    take(room, n, n > 1).forEach((id, k) => {
+    (ids?.filter(has) ?? take(room, n, n > 1)).forEach((id, k) => {
       const t = n > 1 ? (k - (n - 1) / 2) * (w / n) : 0;
       const r = showObj(id, x + ax * t, h + 0.03, z + az * t, ry, size, { N: 64, maxW: (w / n) * 0.9, maxD: w * 0.7 });
       if (r) top = Math.max(top, r.h);
@@ -626,10 +645,10 @@ export function buildMap(scene, A) {
   vitrine(['headdress'], -22, 2.6, { w: 0.9, d: 0.9, ph: 0.8, size: 0.75 });
   wallCase('andes', -19.9, -6, -14.5, -6, 0, 1, 4, 3, { back: '#1e2833' });
   wallCase('andes', -29.6, 6, -24.2, 6, 0, -1, 3, 3, { back: '#1e2833' });
-  printAt('h_cape', -14, -4, -1, 0, 1.2); printAt('h_head', -14, 4, -1, 0, 1.2);
+  printAt('h_cape', -18.95, 6, 0, -1, 1.1); printAt('h_head', -14, 4, -1, 0, 1.2);
   bannerAt('h_head', 'ANDES', 'Marañón · Recuay', '#26323f', -30, 0, 1, 0);
   bench(-17.5, 0, false);
-  signAt('THE GREAT ROTUNDA', null, -14, 0, -1, 0); signAt('WEST MEXICO', 'Jalisco', -22, -6, 0, 1);
+  signAt('THE GREAT ROTUNDA', null, -14, 0, -1, 0); signAt('WEST MEXICO', 'Jalisco', -22, -6, 0, 1); signAt('HALL OF EMPIRES', 'Inca · Wari · Chimú', -22, 6, 0, -1);
   rises(1, [[-25, -4], [-19, -4], [-25, 4], [-19, 4]]);
 
   // ================================================================== 2. Jalisco
@@ -672,13 +691,14 @@ export function buildMap(scene, A) {
   vitrine(['nazca'], -4, 19, { w: 1.1, d: 1.1, ph: 0.8, size: 0.7 });
   wallCase('nazca', -6.3, 26, -1.7, 26, 0, -1, 5, 3, { back: '#43301c' });
   wallCase('nazca', -6.0, 12, -1.9, 12, 0, 1, 5, 4, { back: '#43301c' });
-  wallCase('nazca', -12, 16.2, -12, 21.8, 1, 0, 5, 5, { back: '#43301c' }); // the Paracas and Topará bottles
-  printAt('p_monkey', -10.3, 12, 0, 1, 0.9); printAt('n_feline', 2.9, 12, 0, 1, 0.9);
+  wallCase('nazca', -12, 13.2, -12, 16.7, 1, 0, 4, 3, { back: '#43301c' }); // the Paracas and Topará bottles
+  wallCase('nazca', -12, 21.2, -12, 23.4, 1, 0, 2, 2, { back: '#43301c' });
+  printAt('p_monkey', 4, 16.3, -1, 0, 0.8); printAt('n_feline', 2.9, 12, 0, 1, 0.9);
   printAt('n_demon', -10.4, 26, 0, -1, 0.9); printAt('n_trophy', 2.6, 26, 0, -1, 0.9);
-  printAt('n_horned', -12, 14.2, 1, 0, 0.9); printAt('p_serp', -12, 23.6, 1, 0, 0.7);
+  printAt('n_horned', -12, 24.8, 1, 0, 0.9); printAt('p_serp', 4, 21.6, -1, 0, 0.7);
   bannerAt('n_orca', 'NAZCA', 'painters of the desert', '#4a3420', 4, 14.2, -1, 0);
   bench(-4, 23.2, true);
-  signAt('THE GREAT ROTUNDA', null, 0, 12, 0, 1); signAt('MAYA', null, 4, 19, -1, 0);
+  signAt('THE GREAT ROTUNDA', null, 0, 12, 0, 1); signAt('MAYA', null, 4, 19, -1, 0); signAt('HALL OF EMPIRES', 'Inca · Wari · Chimú', -12, 19, 1, 0);
   rises(6, [[-8, 15.5], [0, 15.5], [-8.5, 22], [0.5, 22], [-6.5, 19]]);
 
   // ================================================================== 7. Maya
@@ -696,6 +716,26 @@ export function buildMap(scene, A) {
   bannerAt('y_mask', 'MAYA', 'the lowland kingdoms', '#173a30', 6, 14.2, 1, 0);
   signAt('NAZCA', null, 6, 19, 1, 0); signAt('THE CHAVÍN HALL', null, 20.5, 12, 0, 1);
   rises(7, [[9, 15], [21, 15.5], [12, 23.5], [21, 20.5], [18.5, 23.5]]);
+
+  // ================================================================== 9. the Hall of Empires: Inca, Wari, Chimú, Sicán, Chancay
+  {
+    const back = '#3a2540', oi = (...k) => k.map((n) => 'oi' + String(n).padStart(2, '0'));
+    if (A.models.warijar) vitrine(['warijar'], -22, 18, { w: 1.1, d: 1.1, ph: 0.8, size: 0.85 });       // the two pieces that wake here
+    if (A.models.camelid) vitrine(['camelid'], -18.2, 14, { w: 1.1, d: 0.9, ph: 0.85, size: 0.6 });
+    pedestal('inca', -26, 14, 0, 1, { ids: oi(21), w: 1.15, size: 0.62 });                                // the Sicán royal mask
+    pedestal('inca', -26.2, 22, Math.PI, 1, { ids: oi(22), w: 0.9, size: 0.72 });                         // the pierced copper vessel
+    pedestal('inca', -18.2, 21.6, Math.PI, 1, { ids: oi(24), w: 0.7, size: 0.8 });                        // the Chimú-Inca wooden lord
+    wallCase('inca', -29.6, 10, -24.3, 10, 0, 1, 4, 3, { back, ids: [oi(0, 5, 4, 1), oi(2, 3, 6)] });     // the four-cornered hats
+    wallCase('inca', -30, 10.9, -30, 16.3, 1, 0, 4, 4, { back, ids: [oi(16, 15, 18, 23), oi(14, 17, 19, 13)] }); // Wari and Inca clay
+    wallCase('inca', -14, 21.2, -14, 25.4, -1, 0, 3, 3, { back, ids: [oi(7, 11, 10), oi(9, 12, 8)] });    // Chimú blackware
+    printAt('i_hang', -14, 14, -1, 0, 2.3, 2.05); printAt('i_arch', -22, 26, 0, -1, 1.75, 2.1);
+    printAt('p_crimson', -19.3, 10, 0, 1, 0.95); printAt('p_warrior', -15.1, 10, 0, 1, 1.05);
+    printAt('i_cloth', -30, 23.2, 1, 0, 0.95, 1.9); printAt('p_hbirds', -15.6, 26, 0, -1, 1.0); printAt('p_fish', -28.7, 26, 0, -1, 0.95);
+    bannerAt('i_hat', 'WARI', 'Inca · Chimú · Sicán', '#4a2a52', -30, 20.6, 1, 0);
+    bench(-22, 22.4, true);
+    signAt('THE ANDES', null, -22, 10, 0, 1); signAt('NAZCA', null, -14, 19, -1, 0);
+    rises(9, [[-27.5, 19.8], [-16.5, 17], [-19.5, 12.5], [-24, 12.4], [-22, 24.2]]);
+  }
 
   // ================================================================== 8. the Chavín hall, with a cast of the Lanzón
   {
@@ -845,6 +885,8 @@ export function buildMap(scene, A) {
   mkDoor(17, 1250, 7, 5, 19, true);
   mkDoor(18, 1000, 8, 20.5, -9, false);
   mkDoor(19, 1000, 8, 20.5, 9, false);
+  mkDoor(20, 1000, 9, -22, 8, false);
+  mkDoor(21, 1000, 9, -13, 19, true);
   // the shutter strips must match the doors exactly
   for (const d of M.doors) { const a = d.mesh.rotation.y !== 0; paint(M.grid, d.pos.x - (a ? 0.5 : 1.5), d.pos.z - (a ? 1.5 : 0.5), d.pos.x + (a ? 0.5 : 1.5), d.pos.z + (a ? 1.5 : 0.5), d.id); }
 
@@ -908,6 +950,7 @@ export function buildMap(scene, A) {
   { const a = -2.3, r = 9.45; shrine('stone', 'bowl_p', 'bowl', '#c8372a', Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a)); }
   shrine('run', 'raptor_p', 'raptor', '#6a8ad8', 3.55, 23.4, -1, 0);
   shrine('fang', 'fanged_p', 'fanged', '#e08a2a', 16.5, -5.55, 0, 1);
+  shrine('store', 'q_qero', 'qero', '#d9702a', -17.1, 10.45, 0, 1);
 
   // ---- the quest: three ancient incense burners (incensarios), each beside a photo of the real one
   const flameMesh = (s) => {
@@ -941,6 +984,43 @@ export function buildMap(scene, A) {
   burner('serpent', -5.6, 5.6, 0.707, -0.707);      // the rotunda: the Aztec coiled-serpent burner
   burner('y_censer', 15, 22.4, 0, -1);                // Maya: the modelled deity-face censer
 
+  // ---- the traps: a lever on the wall either side of four doorways (game.js runs them). `fire` = a grille of gas flames
+  // across the opening; `drop` = the shutter itself comes down on whoever is under it.
+  M.traps = [];
+  const plateMat = new THREE.MeshStandardMaterial({ color: '#8f3a22', roughness: 0.5, metalness: 0.3 });
+  const trapPlate = {};
+  const trap = (kind, id, cost, levers) => {
+    const d = M.doors.find((q) => q.id === id), t = { kind, id, cost, door: d, levers: [], flames: [], light: null };
+    for (const [x, z, nx, nz] of levers) {
+      const ry = Math.atan2(nx, nz), g = new THREE.Group(), cast = false;
+      g.position.set(x, 1.3, z); g.rotation.y = ry; add(g);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.1), plateMat); box.position.z = 0.05; g.add(box);
+      const slot = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.3, 0.012), darkMat); slot.position.set(0, -0.02, 0.104); g.add(slot);
+      const arm = new THREE.Group(); arm.position.set(0, -0.02, 0.1); arm.rotation.x = -0.75; g.add(arm); // up = ready; game.js throws it down
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.24, 8).rotateX(Math.PI / 2), brassMat); rod.position.z = 0.12; arm.add(rod);
+      const knob = new THREE.Mesh(new THREE.SphereGeometry(0.036, 14, 10), darkMat); knob.position.z = 0.25; arm.add(knob);
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.035, 0.02), null); lamp.position.set(0, 0.17, 0.105); g.add(lamp);
+      const plate = trapPlate[kind] ||= new THREE.MeshStandardMaterial({ map: signTex(kind === 'fire' ? 'FIRE' : 'SHUTTER'), roughness: 0.6, emissive: '#ffffff', emissiveIntensity: 0.3 }); plate.emissiveMap = plate.map;
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 192 / 1024), plate); sg.position.set(0, 0.32, 0.02); g.add(sg);
+      g.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = true; } });
+      t.levers.push({ pos: new V3(x + nx * 0.8, 0, z + nz * 0.8), at: new V3(x, 1.3, z), arm, lamp });
+    }
+    if (kind === 'fire') {
+      const grille = mesh(new THREE.BoxGeometry(d.alongX ? 0.34 : 2.9, 0.02, d.alongX ? 2.9 : 0.34), darkMat, false, true); grille.position.set(d.pos.x, 0.012, d.pos.z);
+      for (let k = 0; k < 9; k++) { const b = mesh(new THREE.BoxGeometry(d.alongX ? 0.3 : 0.05, 0.02, d.alongX ? 0.05 : 0.3), brassMat, false, true); const o = -1.28 + k * 0.32; b.position.set(d.pos.x + (d.alongX ? 0 : o), 0.022, d.pos.z + (d.alongX ? o : 0)); }
+      for (let k = 0; k < 7; k++) {
+        const o = -1.26 + k * 0.42, fl = add(flameMesh(3.4)); fl.position.set(d.pos.x + (d.alongX ? (k % 2 ? 0.12 : -0.12) : o), 0.72, d.pos.z + (d.alongX ? o : (k % 2 ? 0.12 : -0.12))); fl.visible = false;
+        const f = { fl, ph: rnd() * 10, k: 0, trap: true }; M.flames.push(f); t.flames.push(f);
+      }
+      t.light = vlight('#ff8a3a', 0, 11, 1.5); t.light.position.set(d.pos.x, 1.5, d.pos.z);
+    }
+    M.traps.push(t);
+  };
+  trap('drop', 20, 500, [[-23.86, 6, 0, -1], [-23.86, 10, 0, 1]]);              // highlands ↔ hall of empires
+  trap('fire', 21, 1000, [[-14, 17.1, -1, 0], [-12, 17.1, 1, 0]]);              // hall of empires ↔ nazca
+  { const a = 0.235, r = 9.97; trap('fire', 15, 1000, [[Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a)], [14, 2.0, 1, 0]]); } // rotunda ↔ chavín
+  trap('drop', 16, 500, [[4, -17.0, -1, 0], [6, -17.0, 1, 0]]);                 // colima ↔ moche
+
   // ---- the Shell Lord's spots (the first is where he starts)
   const face = (x, z, cx, cz) => Math.atan2(cx - x, cz - z);
   M.boxSpots = [
@@ -949,6 +1029,7 @@ export function buildMap(scene, A) {
     { zone: 6, pos: new V3(-10.2, 0, 24.3), yaw: face(-10.2, 24.3, -4, 19) },
     { zone: 7, pos: new V3(22.4, 0, 23.8), yaw: face(22.4, 23.8, 15, 19) },
     { zone: 3, pos: new V3(2.4, 0, -14.2), yaw: face(2.4, -14.2, -4, -19) },
+    { zone: 9, pos: new V3(-28.2, 0, 24.2), yaw: face(-28.2, 24.2, -22, 18) },
   ];
   M.boxPos = M.boxSpots[0].pos.clone(); M.boxYaw = M.boxSpots[0].yaw;
   M.capMat = capMat;
@@ -982,10 +1063,11 @@ export function buildMap(scene, A) {
   scene.fog = new THREE.Fog('#0b0d14', 26, 140);
 
   // ---- the displays, finished: one mesh per gallery's pieces, one label sheet per gallery, the track-light heads
-  for (const [room, list] of Object.entries(shown)) {
+  for (const [key, list] of Object.entries(shown)) {
+    const [room, open] = key.split('|'); // the solid pieces are closed shells; only openwork is cut by its photo's outline
     const t = A.atlas[room]; if (!t) continue;
-    const mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: 0.5, roughness: 0.62, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.2 });
-    const m = mesh(mergeGeometries(list), mat, room === 'rotunda', true); m.name = 'display_' + room;
+    const mat = new THREE.MeshStandardMaterial({ map: t, alphaTest: open ? 0.5 : 0, roughness: 0.62, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0.2 });
+    const m = mesh(mergeGeometries(list), mat, room === 'rotunda', true); m.name = 'display_' + key;
     list.forEach((g) => g.dispose());
   }
   if (shadows.length) {
@@ -1067,10 +1149,12 @@ export function buildMap(scene, A) {
     6: { name: 'Nazca', sub: 'the painted jars of the desert wake', kind: 'study', goal: 3, text: 'Find the 3 glowing pieces and study them' },
     7: { name: 'Maya', sub: 'the three-part effigy wakes', kind: 'streak', goal: 6, text: 'Break 6 guardians in a row without being hit' },
     8: { name: 'Chavín Hall', sub: 'a cast of the Lanzón stands at the far end', kind: 'near', goal: 8, r: 9, at: new V3(29.65, 0, 0), text: 'Break 8 guardians close to the Lanzón' },
+    9: { name: 'Hall of Empires', sub: 'the jars and the llamas of the Wari wake', kind: 'trap', goal: 5, text: 'Break 5 guardians with the traps in this hall’s two doorways' },
   };
   // a lamp over each side of every shutter: red while that room's challenge stands, green once it is beaten
   const lampGeo = new THREE.BoxGeometry(0.42, 0.07, 0.03);
   M.lampRed = new THREE.MeshBasicMaterial({ color: '#ff3a20' }); M.lampGreen = new THREE.MeshBasicMaterial({ color: '#4dff7a' });
+  for (const t of M.traps) for (const l of t.levers) l.lamp.material = M.lampGreen;
   for (const d of M.doors) {
     d.lamps = [-1, 1].map((s) => {
       const nx = d.alongX ? s : 0, nz = d.alongX ? 0 : s;
@@ -1083,12 +1167,13 @@ export function buildMap(scene, A) {
 
   Object.assign(M, {
     id: 'museum', CELL, GX0, GZ0, GW, GH,
-    zoneOpen0: [false, true, false, false, false, false, false, false, false],
-    zoneOpen: [false, true, false, false, false, false, false, false, false],
+    zoneOpen0: [false, true, false, false, false, false, false, false, false, false],
+    zoneOpen: [false, true, false, false, false, false, false, false, false, false],
     // each gallery's pieces: they join the hunt once the gallery is open
     roster: [
       { zone: 1, types: ['cape', 'headdress'] }, { zone: 2, types: ['seated', 'warrior'] }, { zone: 3, types: ['dog', 'dog2'] },
       { zone: 5, types: ['crab', 'crab2', 'crab3', 'crab4'] }, { zone: 6, types: ['nazca'] }, { zone: 7, types: ['tank'] },
+      { zone: 9, types: ['warijar', 'camelid'] },
     ],
     solids: [{ x: 30, z: 0, r: 0.5, h: 4.6 }], solidH: 99, mist: 0,
     lanzonZone: 8, lanzonBlade: new V3(29.65, 0, 0), lanzonFace: new V3(-1, 0, 0), lanzonH: 4.6,

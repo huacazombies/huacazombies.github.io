@@ -76,6 +76,14 @@ export const FIGS = {
     ] },
   // Nazca effigy jar: tips onto its side and rolls at you like a barrel, then rights itself, dazed
   nazca: { gait: 'roll', height: 1.15, radius: 0.36, roller: true, pieces: [] },
+  // Wari face-neck jar: rolls like the Nazca one
+  warijar: { gait: 'roll', height: 1.2, radius: 0.38, roller: true, pieces: [] },
+  // Wari llama: gallops at you, head bobbing
+  camelid: { gait: 'trot', height: 1.25, radius: 0.36, quad: true,
+    hit: [[0, 0.45, -0.32, 0.27], [0, 0.45, 0.1, 0.27], [0, 0.85, 0.5, 0.17, 1]],
+    pieces: [
+      { name: 'head', role: 'jaw', pivot: [0, 0.095, 0.06], test: (x, y, z) => z > 0.05 && y > 0.1 },
+    ] },
   // Maya three-part effigy: the head turns to look back over its shoulder, and when it is hurt
   // the whole upper body lifts off the bowl between its crossed legs (as the real vessel does)
   tank: { gait: 'stomp', height: 2.3, radius: 0.62, tank: true,
