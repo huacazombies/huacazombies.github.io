@@ -12,7 +12,7 @@ import { Statue, FIGS } from './statue.js?v=64';
 const BEST_KEY = 'huacaZombiesBest_museum';
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
-import { createPost, museumEnv } from './post.js?v=2';
+import { createPost, museumEnv } from './post.js?v=3';
 import * as WM from './weapons.js?v=2';
 import { PHONE, createTouch, shrinkTextures, limiter } from './touch.js?v=2';
 import { createPad } from './gamepad.js?v=1';
@@ -1190,7 +1190,7 @@ function updateBox(dt) {
 // ---------------------------------------------------------------- the Lanzón (upgrades a weapon)
 function useLanzon() {
   const s = P.slots[P.cur];
-  if (!s || s.pap || lanzon.busy) return;
+  if (!s || s.pap || lanzon.busy > 0) return;
   if (!spend(PAP_COST)) return;
   lanzon.busy = 3.0; lanzon.slot = s;
   sfx.chant();
@@ -1204,6 +1204,7 @@ function updateLanzon(dt) {
       lightning(new V3(b.x + sx * a, rand(0.5, M.lanzonH - 0.3), b.z + sz * a), new V3(b.x + sx * c + f.x * o, rand(0.3, 2.5), b.z + sz * c + f.z * o), '#9ff2dd');
     }
     if (lanzon.busy <= 0) {
+      lanzon.busy = 0; // exactly: a hair below zero once kept it 'busy' for every weapon after the first
       const s = lanzon.slot;
       s.pap = true; const w = weaponStats(s); s.mag = w.mag; s.res = w.res;
       flash(0.5); sfx.thunder();
@@ -2221,7 +2222,7 @@ function interactions(dt) {
     if (box.state === 'idle') { prompt = `Press <b>E</b> to pay the Shell Lord for a weapon · <b>${BOX_COST}</b>`; act = useBox; }
     else if (box.state === 'ready') { prompt = `Press <b>E</b> to take the ${WEAPONS[box.weapon].name}`; act = useBox; }
   }
-  if (M.zoneOpen[M.lanzonZone] && near(M.lanzonPos, 2.0)) {
+  if (M.zoneOpen[M.lanzonZone] && (near(M.lanzonPos, 2.0) || near(M.lanzonBlade, 2.8))) { // from any side of it
     const s = P.slots[P.cur];
     if (lanzon.busy > 0) prompt = 'The Lanzón is listening…';
     else if (s && !s.pap) { prompt = `Press <b>E</b> to offer your ${WEAPONS[s.id].name} to the Lanzón · <b>${PAP_COST}</b>`; act = useLanzon; }

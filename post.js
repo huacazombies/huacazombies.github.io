@@ -27,10 +27,13 @@ export function createPost(renderer, scene, camera, samples = 4) {
     uniform vec3 moonCol, moonDir; uniform vec2 px; uniform float moonOn, time, polish;
     // always from the middle of a depth pixel: read between two, a flat wall comes out faintly ribbed
     vec3 at(vec2 uv){ uv = (floor(uv / px) + 0.5) * px; float d = dist(uv); return vec3((uv * 2.0 - 1.0) * tanH * d, -d); }
-    float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
+    // Each half-size pixel looks in a slightly different place, and joining averages every 4 x 4 of them. This pattern holds each
+    // of 16 values exactly once in ANY 4 x 4, so it averages away completely. (Free noise leaves dots that stay put on the
+    // screen while the room moves behind them: turning your head, the floor and the moonlight looked smeared.)
+    float order(vec2 p){ p = mod(floor(p), 4.0); vec2 a = mod(p, 2.0), b = floor(p / 2.0); return 4.0 * mod(2.0 * a.x + 3.0 * a.y, 4.0) + mod(2.0 * b.x + 3.0 * b.y, 4.0); }
     float h2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     void main(){
-      float raw = texture2D(tDepth, vUv).x, n = ign(floor(gl_FragCoord.xy));
+      float raw = texture2D(tDepth, vUv).x, ord = order(gl_FragCoord.xy), n = (ord + 0.5) / 16.0;
       vec2 uv0 = (floor(vUv / px + 0.001) + 0.5) * px; vec3 P = at(uv0); float D = -P.z;
       vec3 eye = toWorld[3].xyz, W = (toWorld * vec4(P, 1.0)).xyz;
       vec3 add = vec3(0.0); float ao = 1.0;
@@ -53,7 +56,7 @@ export function createPost(renderer, scene, camera, samples = 4) {
       // the polished floor: follow the mirrored line of sight through the depth picture until it meets something
       if (raw < 1.0 && abs(W.y) < 0.02 && D < 30.0) {
         vec3 V = normalize(W - eye); vec2 tile = floor(W.xz / 0.6);
-        float sm = ign(floor(gl_FragCoord.xy) + vec2(37.0, 17.0)) - 0.5; // stone isn't glass: what it mirrors is drawn out toward you
+        float sm = (mod(ord * 7.0 + 3.0, 16.0) + 0.5) / 16.0 - 0.5; // stone isn't glass: what it mirrors is drawn out toward you
         vec3 dir = normalize(vec3(V.x, -V.y * (1.0 + sm * 0.07), V.z) + vec3(h2(tile) - 0.5 + sm * 0.4, 0.0, h2(tile + 7.0) - 0.5 + sm * 0.4) * 0.012);
         float F = 0.05 + 0.95 * pow(1.0 - max(0.0, -V.y), 5.0), t = 0.0, stepL = 0.07 + D * 0.008, pt = 0.0; bool hit = false; vec2 huv = vUv;
         t = stepL * n;
@@ -70,8 +73,9 @@ export function createPost(renderer, scene, camera, samples = 4) {
             huv = q.xy / (-q.z * tanH) * 0.5 + 0.5;
             if (-q.z - dist(huv) > 0.0) t = m; else pt = m;
           }
-          vec2 e = smoothstep(vec2(0.0), vec2(0.09), huv) * smoothstep(vec2(0.0), vec2(0.09), 1.0 - huv);
-          vec3 c = min(texture2D(tColor, huv).rgb, vec3(4.0));
+          vec2 e = smoothstep(vec2(0.0), vec2(0.12), huv) * smoothstep(vec2(0.0), vec2(0.12, 0.3), 1.0 - huv); // what leaves the picture fades out of the floor gently
+          vec2 soft = vec2(0.0, min(0.02, 0.0045 * t / max(1.0, -(toView * vec4(W + dir * t, 1.0)).z) / tanH.y + px.y)); // the gaps between those 16 looks, filled in
+          vec3 c = (min(texture2D(tColor, huv).rgb, vec3(4.0)) * 2.0 + min(texture2D(tColor, huv + soft * 0.5).rgb, vec3(4.0)) + min(texture2D(tColor, huv - soft * 0.5).rgb, vec3(4.0))) * 0.25;
           add += c * F * e.x * e.y * polish / (1.0 + t * 0.2) * smoothstep(30.0, 18.0, D);
         }
       }
@@ -80,12 +84,16 @@ export function createPost(renderer, scene, camera, samples = 4) {
       // the moon's shafts: walk the line of sight, adding a little light wherever the moon reaches the air
       if (moonOn > 0.0) {
         vec3 ray = W - eye; float L = length(ray), end = min(L, 34.0), st = end / float(MOON_N), s = 0.0; ray /= L;
+        // Lit if any of three places a hand's width around is lit: that leaves out the skylights' thin bars. Seen edge on, their
+        // shadows hung in the air as brown streaks that slid across walls and floor when you turned.
+        vec2 w = 0.24 * vec2(length(vec3(moonMat[0].x, moonMat[1].x, moonMat[2].x)), length(vec3(moonMat[0].y, moonMat[1].y, moonMat[2].y)));
         for (int i = 0; i < MOON_N; i++) {
           vec3 p = eye + ray * (float(i) + n) * st;
           if (p.y > (dot(p.xz, p.xz) < 104.0 ? 13.0 : 5.5)) break;
           vec3 c = (moonMat * vec4(p, 1.0)).xyz;
           if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0) continue;
-          float open = step(c.z - 0.0012, unpackRGBAToDepth(texture2D(tMoon, c.xy)));
+          float top = max(max(unpackRGBAToDepth(texture2D(tMoon, c.xy - vec2(0.0, w.y))), unpackRGBAToDepth(texture2D(tMoon, c.xy + vec2(w.x, w.y * 0.5)))), unpackRGBAToDepth(texture2D(tMoon, c.xy + vec2(-w.x, w.y * 0.5))));
+          float open = step(c.z - 0.0012, top);
           float dust = 0.75 + 0.25 * sin(p.x * 2.1 + time * 0.21 + sin(p.y * 1.7 - time * 0.13) * 1.6) * sin(p.z * 1.9 - time * 0.17 + p.y);
           s += open * dust;
         }
