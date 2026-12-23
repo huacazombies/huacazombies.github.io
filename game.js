@@ -211,36 +211,63 @@ const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
 const UNHUNG = 'temple poporo chicome p_radiant p_mask s_olmec s_volcanic s_cacique s_aztec s_jaguar s_feline s_mortar s_warrior p_cfel p_croc p_staff2 p_camelid h_snakes h_twin h_bag h_face j_mask c_sleep c_shark mo_runners n_hunter y_split ch_feline'.split(' ');
 const ASSET_V = 6; // bump when models/ or img/ change, so browsers drop their cached copies
+// One file, however bad the line is. It only counts as stuck when not a single byte has come for 12 s (30 s for the first), and then
+// it goes on from the bytes it already has. It gives up when 3 minutes bring nothing new, or when the site keeps answering with an error.
+async function download(url) {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  let parts = [], got = 0, best = 0, dry = 0, gain = performance.now(), tag = '', type = '';
+  for (;;) {
+    const ctl = new AbortController(); let last = performance.now(), dead = false, limit = 30000;
+    const watch = setInterval(() => { if (performance.now() - last > limit) { dead = true; ctl.abort(); } }, 1000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal, headers: got ? { Range: `bytes=${got}-` } : {} });
+      if (!r.ok) throw Object.assign(new Error(`${r.status} for ${url}`), { restart: r.status === 416, status: r.status });
+      last = performance.now(); limit = 12000;
+      const t = (r.headers.get('ETag') || '').replace(/^W\/|"/g, '').split('-').pop(); // GitHub's servers date the same file differently: its size is what they agree on
+      if (got && r.status === 206 && (!(r.headers.get('Content-Range') || '').startsWith(`bytes ${got}-`) || t !== tag || r.headers.get('Content-Encoding'))) throw Object.assign(new Error('changed: ' + url), { restart: true });
+      if (r.status !== 206) { parts = []; got = 0; type = r.headers.get('Content-Type') || ''; } // the whole file from the start
+      tag = t;
+      for (const rd = r.body.getReader(); ;) {
+        const { done, value } = await rd.read(); if (done) break;
+        last = download.last = performance.now(); parts.push(value); got += value.length; download.bytes += value.length;
+        if (got > best) { best = got; dry = 0; gain = last; }
+      }
+      return new Blob(parts, { type });
+    } catch (e) {
+      if (e.restart) { parts = []; got = 0; }
+      dry++;
+      if (e.status && dry >= (e.status === 404 ? 3 : 6) || performance.now() - gain > 180000) throw dead ? new Error('the connection stopped at ' + url) : e;
+      await wait(Math.min(8000, 500 * 2 ** dry));
+    } finally { clearInterval(watch); }
+  }
+}
+download.bytes = 0; download.last = 0; download.quiet = () => (performance.now() - download.last) / 1000;
 async function load() {
-  A.meta = await (await fetch('assets.json?v=14')).json();
+  A.meta = JSON.parse(await (await download('assets.json?v=14')).text());
   // photos in the collection list that nothing in the museum hangs aren't fetched
   for (const id of UNHUNG) delete A.meta.images[id];
   // the museum's cut-out object photos, one atlas per gallery (map2.js gives them depth)
   const atlases = Object.entries(A.meta.atlases || {});
   const scans = Object.keys(A.meta.scans || {}); // the museum's own 3D scans for the gallery cases
   const gl = new GLTFLoader(), tl = new THREE.TextureLoader();
-  // A download that stalls (a dropped connection, a busy phone) used to freeze the loading screen at N-1/N forever.
-  // Each file now restarts if it makes no progress for a while, up to 4 tries; a display piece that still fails is left out.
-  const fetchOne = (ld, url, stallMs) => new Promise((res, rej) => {
-    let last = performance.now(), over = false;
-    const watch = setInterval(() => { if (performance.now() - last > stallMs) { over = true; clearInterval(watch); rej(new Error('stalled: ' + url)); } }, 1000);
-    ld.load(url, (r) => { clearInterval(watch); if (!over) res(r); }, () => { last = performance.now(); }, (e) => { clearInterval(watch); if (!over) rej(e instanceof Error ? e : new Error('failed: ' + url)); });
-  });
-  const few = PHONE ? limiter(8) : (job) => job();
-  const get = async (ld, url, stallMs) => {
-    for (let k = 0; ; k++) {
-      try { return await few(async () => { const r = await fetchOne(ld, k ? `${url}&try=${k}` : url, stallMs * (1 + k * 0.5)); if (PHONE && r.scene) await shrinkTextures(r.scene, url.startsWith('models/s_') ? 512 : 1024); return r; }); }
-      catch (e) { if (k >= 3) throw e; await new Promise((r) => setTimeout(r, 800 * (k + 1))); }
-    }
+  // A few files at a time (all 200 at once starve each other on a slow line), each one patiently: see download()
+  const turn = limiter(8);
+  const get = async (url, make) => {
+    if (PHONE) return turn(async () => { const r = await make(await download(url)); if (r.scene) await shrinkTextures(r.scene, url.startsWith('models/s_') ? 512 : 1024); return r; }); // unpacked in turn too: a phone has little memory
+    return make(await turn(() => download(url)));
   };
-  const loader = { loadAsync: (url) => get(gl, url, 15000) }; // models report progress, so 15 s with no bytes = stalled
-  const tlr = { loadAsync: (url) => get(tl, url, 25000) }; // photos give no progress: a whole photo gets 25 s
+  const loader = { loadAsync: (url) => get(url, async (b) => gl.parseAsync(await b.arrayBuffer(), 'models/')) };
+  const tlr = { loadAsync: (url) => get(url, async (b) => { const u = URL.createObjectURL(b); try { return await tl.loadAsync(u); } finally { URL.revokeObjectURL(u); } }) };
   const optional = (p) => p.catch((e) => console.warn('left out:', e.message)); // a display piece that never arrives isn't worth a frozen game
   const ids = [...WALKERS, ...DOGS, ...CRABS, 'nazca', 'tank', ...OFFERINGS];
   let done = 0;
   const total = ids.length + Object.keys(A.meta.images).length + atlases.length + scans.length;
-  const tick = () => { $('#loadText').textContent = `Lighting the torches… ${++done}/${total}`; };
-  await Promise.all([
+  const began = performance.now(), say = () => { // on a slow line one file can take a while: the megabytes show it is still coming
+    const slow = performance.now() - began > 12000;
+    $('#loadText').textContent = `Lighting the torches… ${done}/${total}` + (slow ? ` · ${(download.bytes / 1e6).toFixed(1)} MB` : '') + (slow && download.quiet() > 6 ? ' · waiting for the connection' : '');
+  };
+  const tick = () => { done++; say(); }, clock = setInterval(say, 1000);
+  try { await Promise.all([
     ...ids.map(async (id) => {
       const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
       // scans of open vessels have no inside surface: draw both sides so they never look hollow or see-through
@@ -248,13 +275,13 @@ async function load() {
       A.models[id] = g.scene; tick();
     }),
     ...Object.keys(A.meta.images).map(async (id) => { const t = await tlr.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 16; A.img[id] = t; tick(); }),
+    ...atlases.map(([room, a]) => optional((async () => { const t = await tlr.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 8; A.atlas[room] = t; })()).then(tick)),
     ...scans.map((id) => optional((async () => {
       const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
       g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = PHONE ? 4 : 8; } });
       A.scan[id] = g.scene;
     })()).then(tick)),
-    ...atlases.map(([room, a]) => optional((async () => { const t = await tlr.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 8; A.atlas[room] = t; })()).then(tick)),
-  ]);
+  ]); } finally { clearInterval(clock); }
   WM.setWeaponImages(A.img);
   // the two Wari pieces that wake in the Hall of Empires are display scans: the jar stands as it is, the llama turns so its head leads
   const wake = (id, scan, ry) => {
