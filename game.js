@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { handMesh, forearmMesh, handGeometry, handSamples } from './hands.js?v=6';
+import { handMesh, armWear, handGeometry, handSamples, setHandQuality } from './hands.js?v=10';
 import { canvasTex, flameTexs, softGlow } from './map.js?v=72';
 import { Statue, FIGS } from './statue.js?v=64';
 
@@ -13,7 +13,7 @@ const BEST_KEY = 'huacaZombiesBest_museum';
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
 import { createPost, museumEnv } from './post.js?v=3';
-import * as WM from './weapons.js?v=2';
+import * as WM from './weapons.js?v=4';
 import { PHONE, createTouch, shrinkTextures, limiter } from './touch.js?v=2';
 import { createPad } from './gamepad.js?v=1';
 
@@ -84,9 +84,14 @@ const camera = new THREE.PerspectiveCamera(74, 1, 0.05, 1500);
 camera.rotation.order = 'YXZ';
 const vmScene = new THREE.Scene();
 const vmCam = new THREE.PerspectiveCamera(58, 1, 0.01, 10);
-const vmHemi = new THREE.HemisphereLight('#ffd2a0', '#2a160c', 1.2);
-const vmKey = new THREE.DirectionalLight('#ffb070', 1.4); vmKey.position.set(-1, 1, 1);
-vmScene.add(vmHemi, vmKey);
+const vmHemi = new THREE.HemisphereLight('#dcd8e2', '#3a302c', 1.2);
+const vmKey = new THREE.DirectionalLight('#ffe2c4', 1.4); vmKey.position.set(-0.8, 0.65, 0.3); vmKey.target.position.set(0, -0.15, -0.5);
+vmScene.add(vmHemi, vmKey, vmKey.target);
+if (!WEAK) { // the hands shade each other and what they hold (only while shadows are on: HIGH)
+  const sh = vmKey.shadow, c = sh.camera; vmKey.castShadow = true; sh.mapSize.set(1024, 1024);
+  c.left = c.bottom = -0.42; c.right = c.top = 0.42; c.near = 0.1; c.far = 2.4; sh.bias = -0.0006; sh.normalBias = 0.0016; sh.radius = 2.5;
+}
+const vmShade = (o) => { if (!WEAK) o.traverse((m) => { if (m.isMesh && !m.material.isMeshBasicMaterial) { m.receiveShadow = true; m.castShadow = !m.userData.noCast; } }); };
 // HIGH draws the world through post.js: contact shadows, floor reflections, moon shafts, bloom and the grade; the viewmodel goes on top after it
 const post = createPost(renderer, scene, camera, WEAK ? 2 : 4), { bloom, grade } = post;
 function resize() {
@@ -243,7 +248,8 @@ async function download(url) {
 }
 download.bytes = 0; download.last = 0; download.quiet = () => (performance.now() - download.last) / 1000;
 async function load() {
-  A.meta = JSON.parse(await (await download('assets.json?v=14')).text());
+  A.meta = JSON.parse(await (await download('assets.json?v=15')).text());
+  sculptHands();
   // photos in the collection list that nothing in the museum hangs aren't fetched
   for (const id of UNHUNG) delete A.meta.images[id];
   // the museum's cut-out object photos, one atlas per gallery (map2.js gives them depth)
@@ -1295,12 +1301,6 @@ function drawQuipu() {
 // Real hands: a palm, four three-jointed fingers with nails, a two-jointed thumb, a wrist wrapped in a woven band
 // and a sleeve cut from a museum textile. Each weapon says where each hand grips it and the hand is built round that grip.
 let vm = null;
-const bandMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: canvasTex(64, 32, (g, w, h) => { const c = ['#b83a22', '#e0b45a', '#efe2c4', '#2a1a10']; for (let k = 0; k < 8; k++) { g.fillStyle = c[k % 4]; g.fillRect(k * 8, 0, 8, h); } }), roughness: 0.9 });
-// wrapped snugly round the forearm just past the wrist joint, clear of the hand however far it bends
-const bandGeo = new THREE.LatheGeometry([[0.021, 0.034], [0.0246, 0.0345], [0.0256, 0.0365], [0.0278, 0.0615], [0.0274, 0.0635], [0.0235, 0.0642]].map(([r, z]) => new THREE.Vector2(r, z)), 36);
-bandGeo.rotateX(Math.PI / 2); bandGeo.scale(1, 0.84, 1); bandGeo.userData.keep = true;
-{ const a = bandGeo.attributes.uv; for (let i = 0; i < a.count; i++) a.setX(i, a.getX(i) * 2); }
-let sleeveMat = null;
 const UP = new V3(0, 1, 0), FWD = new V3(0, 0, 1);
 function limb(a, b, r0, r1, mat, seg = 10) {
   const len = a.distanceTo(b);
@@ -1311,19 +1311,16 @@ function limb(a, b, r0, r1, mat, seg = 10) {
 }
 // hand frame: wrist at the origin, fingers along -z, palm facing -y, thumb on the -x side of a right hand (side 1)
 const GRIP = new V3(0, -0.026, -0.068); // where a handle sits inside the closed fist
-function makeHand(side, curl, thumbCurl, forearm = true) {
-  // one smooth sculpted hand per pose (hands.js), a tapering forearm, the woven band over the wrist, the sleeve
-  const g = new THREE.Group();
-  g.add(handMesh(side, curl, thumbCurl));
-  const fa = new THREE.Group(); g.add(fa);
-  if (forearm) {
-    fa.add(forearmMesh());
-    fa.add(new THREE.Mesh(bandGeo, bandMat));
-    sleeveMat = sleeveMat || new THREE.MeshStandardMaterial({ map: A.img.tex_red || null, color: A.img.tex_red ? '#ffffff' : '#9a2a1a', roughness: 0.95 });
-    fa.add(limb(new V3(0, -0.002, 0.15), new V3(0, -0.006, 0.5), 0.042, 0.05, sleeveMat, 20));
-    const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.006, 8, 24), bandMat); cuff.position.set(0, -0.002, 0.15); fa.add(cuff);
-  }
-  return { g, fa };
+let _wearMats = null;
+function makeHand(side, curl, thumbCurl, coarse = false) {
+  // one smooth sculpted hand and forearm per pose (hands.js), a woven band on the wrist, the sleeve of a tunic. The cloth is
+  // the museum's: the plain crimson weave of a Nazca mantle, edged with the diamond band of an Inca tunic
+  const h = handMesh(side, curl, thumbCurl, coarse), w = armWear(side);
+  const m = (_wearMats ||= { band: WM.wmat('m_band', { rough: 0.92, bump: 1.6 }), cloth: WM.wmat('m_cloth', { rough: 0.95, bump: 2.2, side: THREE.DoubleSide }), cord: WM.wmat('m_braid', { rot: Math.PI / 2, rx: 46, ry: 1, rough: 0.9, bump: 1.5, color: '#e8d8b4' }) });
+  const put = (g, mat) => h.fa.add(new THREE.Mesh(g, mat));
+  put(w.band, m.band); put(w.sleeve, m.cloth); put(w.hem, m.band);
+  for (const t of [...w.bandTrim, ...w.hemTrim]) put(t, m.cord);
+  return h;
 }
 // put a hand round a grip: the handle runs along `axis` through the fist, the fingers wrap the way `fingers` points,
 // and the forearm swings to point back at `elbow`
@@ -1333,10 +1330,10 @@ function placeHand(h, grip, axis, fingers, elbow) {
   const Z = fingers.clone().multiplyScalar(-1); Z.addScaledVector(X, -Z.dot(X)).normalize();
   const Y = new V3().crossVectors(Z, X).normalize();
   _m4.makeBasis(X, Y, Z); h.g.quaternion.setFromRotationMatrix(_m4);
-  h.g.position.copy(grip).sub(GRIP.clone().applyQuaternion(h.g.quaternion));
+  h.g.position.copy(grip).sub((h.hold || GRIP).clone().applyQuaternion(h.g.quaternion));
   if (elbow) {
     const local = elbow.clone().sub(h.g.position).applyQuaternion(h.g.quaternion.clone().invert()).normalize();
-    h.fa.quaternion.setFromUnitVectors(FWD, local);
+    h.fa.quaternion.setFromUnitVectors(FWD, local); h.bend?.();
   }
   return h;
 }
@@ -1344,15 +1341,24 @@ function placeHand(h, grip, axis, fingers, elbow) {
 function cordMesh(mat) { const m = new THREE.Mesh(new THREE.BufferGeometry(), mat); m.frustumCulled = false; return m; }
 function setCord(m, pts, r = 0.0045) {
   m.geometry.dispose();
-  m.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 14, r, 5, false);
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 22, r, 8, false), uv = g.attributes.uv; let len = 0;
+  for (let i = 1; i < pts.length; i++) len += pts[i].distanceTo(pts[i - 1]);
+  for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) + (uv.getX(i) * len) / (r * 7.5)); // the strands wind round the cord
+  m.geometry = g;
 }
 const _arcP = new V3();
 let _haloVM = null;
 function haloTexVM() {
   return (_haloVM ||= canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }));
 }
+const FIST = [[1.12, 1.3, 1.1], [1.14, 1.32, 1.1], [1.16, 1.32, 1.1], [1.12, 1.3, 1.1]]; // shut tight on a cord
+const BALL = [[0.68, 0.62, 0.8], [0.72, 0.64, 0.85], [0.74, 0.66, 0.85], [0.8, 0.7, 0.9]]; // open round a stone
+const AIM_CURL = [0.05, 0.12, 0.17, 0.2], DRAW_CURL = [[0.35, 1.2, 0.8], [0.35, 1.2, 0.8], [0.4, 1.2, 0.8], [0.85, 1.05, 0.9]];
+const HAND_POSES = [[1, FIST, 1.9], [-1, 0.8, 0.7], [1, 1.0, 0.8], [-1, 0.95, 0.75], [1, 1.0, 0.7], [-1, AIM_CURL, 0.05], [1, 1.05, 0.8], [1, DRAW_CURL, 0.5], [-1, 1.0, 0.8], [-1, BALL, 0.45]];
+if (WEAK) setHandQuality(0.0024, false); // phones and small graphics chips: a lighter mesh, no fine skin relief
+async function sculptHands() { for (const p of HAND_POSES) { await new Promise((r) => setTimeout(r, 30)); handGeometry(...p); } } // one at a time, between downloads
 function buildViewmodel() {
-  if (vm) { vm.cup?.clear(); /* the held vessels are cached: never dispose them */ vmScene.remove(vm.root); vm.root.traverse((o) => o.geometry && !o.geometry.userData.keep && o.geometry.dispose()); }
+  if (vm) { vm.cup?.clear(); /* the held vessels are cached: never dispose them */ vmScene.remove(vm.root); vm.root.traverse((o) => { if (o.geometry && !o.geometry.userData.keep) o.geometry.dispose(); o.skeleton?.dispose(); }); }
   const s = P.slots[P.cur]; if (!s) return;
   const id = s.id, pap = s.pap;
   const root = new THREE.Group(), arm = new THREE.Group();
@@ -1362,7 +1368,7 @@ function buildViewmodel() {
   if (id === 'sling' || id === 'triple' || id === 'illapa') {
     // right fist holds the cord ends up by the shoulder; the left hand pinches the loaded pouch out in front
     const R = new V3(0.165, -0.15, -0.46), L = new V3(-0.02, -0.19, -0.56);
-    const rh = placeHand(makeHand(1, 1.05, 0.75), R, new V3(0.08, -1, 0.1), new V3(-0.35, 0, -1), new V3(0.4, -0.55, 0.05));
+    const rh = placeHand(makeHand(1, FIST, 1.9), R, new V3(0.08, -1, 0.1), new V3(-0.35, 0, -1), new V3(0.4, -0.55, 0.05));
     const lh = placeHand(makeHand(-1, 0.8, 0.7), L, new V3(-0.05, 1, 0.05), new V3(0.45, 0, -1), new V3(-0.35, -0.6, -0.05));
     arm.add(rh.g, lh.g);
     vm.rh = rh; vm.lh = lh; vm.R = R; vm.L = L; vm.lhHome = lh.g.position.clone();
@@ -1382,7 +1388,7 @@ function buildViewmodel() {
     }
     // the release cord's knotted tassel hangs out under the fist
     const tas = WM.tasselMesh(pap); tas.position.copy(R).add(new V3(-0.01, -0.07, 0.01)); arm.add(tas);
-    const tc = cordMesh(cordMat); setCord(tc, [R.clone().add(new V3(0, -0.02, 0)), R.clone().add(new V3(-0.006, -0.045, 0.006)), tas.position.clone()], 0.0035); arm.add(tc);
+    const tc = cordMesh(cordMat); setCord(tc, [R.clone().add(new V3(0.002, 0.012, 0)), R.clone().add(new V3(-0.006, -0.045, 0.006)), tas.position.clone()], 0.0035); arm.add(tc);
     if (id === 'illapa' || pap) { const l = new THREE.PointLight(glowCol, 0.3, 0.5, 2); l.position.copy(L); arm.add(l); vm.glow = l; }
     if (id === 'illapa') {
       // the thunder god's stone: white-hot (bright enough to bloom), a halo, and lightning crackling off the pouch
@@ -1412,29 +1418,29 @@ function buildViewmodel() {
     { const Zb = boardDir, Xb = new V3().crossVectors(UP, Zb).normalize(), Yb = new V3().crossVectors(Zb, Xb); _m4.makeBasis(Xb, Yb, Zb); at.quaternion.setFromRotationMatrix(_m4); at.position.copy(H); }
     arm.add(at);
     const rh = placeHand(makeHand(1, 1.0, 0.7), H, boardDir.clone().negate(), new V3(-1, 0.4, 0), new V3(0.45, -0.5, 0.1));
-    const lh = placeHand(makeHand(-1, 0.25, 0.1), new V3(-0.2, -0.2, -0.72), new V3(0, -0.2, 1), new V3(0.3, 0.15, -1), new V3(-0.42, -0.55, -0.3));
+    const lh = placeHand(makeHand(-1, AIM_CURL, 0.05), new V3(-0.17, -0.17, -0.66), new V3(1, 0.32, 0.1), new V3(0.2, 0.12, -1), new V3(-0.36, -0.4, -0.2));
     arm.add(rh.g, lh.g);
     const dart = WM.atlatlDartMesh(pap);
     dart.position.copy(hook).addScaledVector(boardDir, -0.02).add(new V3(0, 0.017, 0)); dart.lookAt(new V3(0.05, -0.09, -1.6));
     arm.add(dart); vm.dart = dart; vm.lh = lh;
   } else if (id === 'bow') {
     // the bow upright in the left hand, canted a little; the right hand draws the string back to the cheek
-    const B = new V3(-0.11, -0.13, -0.5), up = new V3(Math.sin(0.13), Math.cos(0.13), 0);
+    const B = new V3(-0.055, -0.135, -0.5), up = new V3(Math.sin(-0.07), Math.cos(0.05), 0);
     const bow = WM.bowMesh(pap);
     { const Zb = new V3(0, 0, 1).addScaledVector(up, -up.z).normalize(), Xb = new V3().crossVectors(up, Zb).normalize(); _m4.makeBasis(Xb, up, Zb); bow.quaternion.setFromRotationMatrix(_m4); bow.position.copy(B); }
     arm.add(bow);
     const xb = new V3(1, 0, 0).applyQuaternion(bow.quaternion);
-    const rest = B.clone().addScaledVector(xb, -0.022).addScaledVector(up, 0.03); // the arrow rides over the left fist, on the bow's left
-    const anchor = new V3(0.035, -0.085, -0.13), aim = rest.clone().sub(anchor).normalize(); // drawn to the right jaw
+    const rest = B.clone().addScaledVector(xb, 0.023).addScaledVector(up, 0.045); // the arrow rides on the thumb of the left fist, on the bow's right, and points where you look
+    const anchor = new V3(-0.022, -0.112, -0.235), aim = rest.clone().sub(anchor).normalize(); // drawn to the right jaw
     const lh = placeHand(makeHand(-1, 1.0, 0.8), B, up, new V3(1, 0, 0.35), new V3(-0.3, -0.4, -0.1));
-    const rh = makeHand(1, 0.55, 0.45); arm.add(lh.g, rh.g);
+    const rh = makeHand(1, DRAW_CURL, 0.5); rh.hold = new V3(-0.0166, -0.0235, -0.105); arm.add(lh.g, rh.g); // three fingers hooked round the string, the arrow between the first two
     const arrow = WM.arrowMesh(pap); arm.add(arrow);
     vm.bow = { bow, B, up, rest, aim, rh, arrow, inv: bow.quaternion.clone().invert(), brace: bow.userData.brace, draw: rest.distanceTo(anchor) };
   } else if (id === 'liwi') {
     // the right fist holds the knot, two stones swinging under it; the left hand holds the third ready
     const R = new V3(0.16, -0.085, -0.44), L = new V3(-0.03, -0.18, -0.52);
-    const rh = placeHand(makeHand(1, 1.05, 0.8), R, new V3(0.05, -1, 0.1), new V3(-0.35, 0, -1), new V3(0.4, -0.55, 0.05));
-    const lh = placeHand(makeHand(-1, 0.85, 0.7), L, new V3(-0.05, 1, 0.05), new V3(0.45, 0, -1), new V3(-0.35, -0.6, -0.05));
+    const rh = placeHand(makeHand(1, FIST, 1.9), R, new V3(0.05, -1, 0.1), new V3(-0.35, 0, -1), new V3(0.4, -0.55, 0.05));
+    const lh = placeHand(makeHand(-1, BALL, 0.45), L, new V3(-0.05, 1, 0.05), new V3(0.45, 0, -1), new V3(-0.35, -0.6, -0.05));
     arm.add(rh.g, lh.g);
     const cm = WM.M.cord(pap, '#e8d8b8');
     const knot = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), cm); arm.add(knot);
@@ -1449,6 +1455,7 @@ function buildViewmodel() {
   // what you drink from at a shrine: the very scan standing on that altar, lifted off it in both hands (see heldVessel)
   const cup = new THREE.Group();
   cup.visible = false; root.add(cup); vm.cup = cup; vm.held = {};
+  vmShade(root);
 }
 // the shrine's own vessel, as it stands on the altar, sized for the hands and gripped on both sides
 const heldCache = {};
@@ -1466,6 +1473,7 @@ function heldVessel(sh) {
   // the hands are fitted to this vessel's real shape: nothing of either hand may end up inside it
   const shape = vesselShape(g);
   for (const sx of [-1, 1]) { const { hy, bear } = holdSpot(shape, sx); g.add(fitHandOnVessel(g, shape, sx, hy, bear).g); }
+  vmShade(g);
   heldCache[sh.perk] = g; // kept across weapon swaps: the fit is the slow part
   return g;
 }
@@ -1498,7 +1506,7 @@ function handDepthIn(h, shape, margin) {
     if (!c.isMesh) return;
     const a = c.geometry.attributes.position;
     for (let i = 0; i < a.count; i++) {
-      _hv.fromBufferAttribute(a, i).applyMatrix4(c.matrixWorld);
+      (c.isSkinnedMesh ? c.getVertexPosition(i, _hv) : _hv.fromBufferAttribute(a, i)).applyMatrix4(c.matrixWorld);
       if (_hv.y < shape.y0 - margin || _hv.y > shape.y1 + margin) continue;
       const d = shape.rAt(_hv.y, _hv.x, _hv.z) + margin - Math.hypot(_hv.x, _hv.z);
       if (d > worst) worst = d;
@@ -1544,9 +1552,13 @@ function fitHandOnVessel(g, shape, sx, hy, bear = 0) {
   const curls = [0, 0, 0, 0];
   for (let f = 0; f < 4; f++) for (let c = 0.05; c <= 1.05; c += 0.05) { const cs = curls.slice(); cs[f] = c; if (depth(handSamples(sx, cs, TC, f, M2), push) > 0) break; curls[f] = c; }
   // 3: sculpt that hand; 4: the real skin (with its blends, nails, band and sleeve) gets the final say
-  const h = placeHand(makeHand(sx, curls, TC), grip, axis, fingersDir, elbow);
+  const h = placeHand(makeHand(sx, curls, TC, true), grip, axis, fingersDir, elbow);
   const base = h.g.position.clone();
-  const at = (p) => { h.g.position.copy(base).addScaledVector(out, p); return handDepthIn(h, shape, 0.0015); };
+  // every vertex once, where it stands now; backing out only shifts them all the same way
+  h.g.updateMatrixWorld(true);
+  const vs = [];
+  h.g.traverse((c) => { if (!c.isMesh) return; const pa = c.geometry.attributes.position; for (let i = 0; i < pa.count; i++) { (c.isSkinnedMesh ? c.getVertexPosition(i, q) : q.fromBufferAttribute(pa, i)).applyMatrix4(c.matrixWorld); if (q.y > shape.y0 - 0.002 && q.y < shape.y1 + 0.002) vs.push(q.x, q.y, q.z); } });
+  const at = (p) => { h.g.position.copy(base).addScaledVector(out, p); const dx = out.x * p, dz = out.z * p; let worst = 0; for (let i = 0; i < vs.length; i += 3) { const x = vs[i] + dx, z = vs[i + 2] + dz, d = shape.rAt(vs[i + 1], x, z) + 0.0015 - Math.hypot(x, z); if (d > worst) worst = d; } return worst; };
   if (at(push) > 0) { let lo = push, hi = push + 0.005; while (at(hi) > 0 && hi < 0.4) hi += 0.005; for (let k = 0; k < 12; k++) { const mid = (lo + hi) / 2; if (at(mid) > 0) lo = mid; else hi = mid; } push = hi; }
   at(push);
   h.g.userData.fit = { curls: curls.map((c) => +c.toFixed(2)), push: +push.toFixed(4) };
@@ -1597,7 +1609,7 @@ function updateViewmodel(dt, moving) {
     for (const c of vm.cords) {
       let pp;
       if (firing) { const a = (since / 0.3) * TAU * 1.3 + c.off * 0.5 - Math.PI / 2; pp = new V3(hand.x - 0.02 + Math.cos(a) * 0.1, hand.y + 0.16 + Math.sin(a) * 0.2, hand.z - 0.1 + Math.sin(a) * 0.12); }
-      else { const sw = Math.sin(G.time * 2 + c.off) * 0.006; pp = rel.clone().add(new V3((c.off - (vm.cords.length - 1) / 2) * 0.05 + sw, 0.012, 0)); }
+      else { const sw = Math.sin(G.time * 2 + c.off) * 0.006; pp = rel.clone().add(c.off === 1 ? _pp.set(0.04 + sw, -0.052, 0.012) : c.off === 2 ? _pp.set(0.066 + sw, 0.002, -0.03) : _pp.set(sw, 0.012, 0)); } // one in the hand, any others hanging by it
       c.pouch.position.copy(pp);
       c.pouch.lookAt(hand);
       c.stone.visible = s.mag > 0 && !(firing && since > 0.16);
@@ -1627,7 +1639,7 @@ function updateViewmodel(dt, moving) {
   if (vm.dart) { // atlatl: the arm snaps forward over the shoulder and the dart leaves
     vm.dart.visible = s.mag > 0 && !(P.fireT > 0 && since < 0.4);
     const t = P.fireT > 0 && since < 0.3 ? Math.sin((since / 0.3) * Math.PI) : 0;
-    vm.arm.rotation.x = -t * 0.55; vm.arm.position.z = -t * 0.08;
+    vm.arm.rotation.x = -t * 0.2; vm.arm.position.set(-t * 0.05, t * 0.03, -t * 0.17); // (tipping it further dropped both arms out of view)
   }
   if (vm.blowDart) { // blowgun: the cheeks puff, the tube kicks a touch; on reload a dart is pushed into the mouthpiece
     vm.arm.position.z = P.fireT > 0 && since < 0.08 ? 0.015 : 0;
@@ -1645,8 +1657,8 @@ function updateViewmodel(dt, moving) {
     b.bow.userData.set(k, N.clone().sub(b.B).applyQuaternion(b.inv));
     // the drawing hand: hooked on the string, or away at the quiver
     const away = reloading ? Math.sin(Math.PI * clamp(1 - P.reloadT / P.reloadDur, 0, 1)) : shot < 0.14 ? Math.sin((shot / 0.14) * Math.PI) * 0.4 : 0;
-    const hp = N.clone().add(new V3(0.012, -0.012, 0.01)).add(new V3(0.12, 0.08, 0.3).multiplyScalar(away));
-    placeHand(b.rh, hp, b.up, b.aim.clone().add(new V3(-0.3, 0, 0)), hp.clone().add(new V3(0.32, -0.12, 0.25)));
+    const hp = N.clone().add(new V3(0.12, 0.08, 0.3).multiplyScalar(away));
+    placeHand(b.rh, hp, b.up.clone().negate(), b.aim.clone().add(new V3(-0.12, 0.05, 0)), hp.clone().add(new V3(0.2, -0.16, 0.3)));
     b.arrow.visible = nockd;
     if (nockd) { b.arrow.position.copy(N); b.arrow.lookAt(N.clone().add(b.aim)); }
   }
@@ -1666,7 +1678,7 @@ function updateViewmodel(dt, moving) {
     for (const o of l.stones) {
       let p;
       if (whirl && lift > 0.3) { const a = t * 34 + (o.k * TAU) / 3; p = K.clone().add(new V3(Math.cos(a) * 0.28, 0.03, Math.sin(a) * 0.22)); }
-      else if (o.k === 2 && !whirl) p = l.L.clone().add(new V3(0.01, 0.025, 0)).add(new V3(0, -0.2 * back, 0)); // in the left hand
+      else if (o.k === 2 && !whirl) p = l.L.clone().add(new V3(0.015, 0.004, 0.006)).add(new V3(0, -0.2 * back, 0)); // in the left hand
       else { const sw = Math.sin(G.time * 2.3 + o.k * 1.7) * 0.012; p = K.clone().add(new V3((o.k - 0.5) * 0.05 + sw, -0.15 + o.k * 0.012, sw * 0.5)); }
       o.st.position.copy(p); o.st.lookAt(K); o.st.visible = o.c.visible = !gone;
       if (!gone) setCord(o.c, [K, K.clone().lerp(p, 0.5).add(new V3(0, whirl ? 0 : -0.012, 0)), p], 0.0032);
@@ -2901,7 +2913,7 @@ function loop(now) {
   grade.uniforms.hurt.value = G.state === 'play' ? clamp(1 - P.hp / P.maxHp, 0, 1) * 0.9 : 0;
   renderer.clear();
   if (quality === 'high') post.render(); else renderer.render(scene, camera);
-  if (G.state === 'play') { renderer.clearDepth(); renderer.render(vmScene, vmCam); }
+  if (G.state === 'play') { renderer.clearDepth(); renderer.shadowMap.needsUpdate = true; renderer.render(vmScene, vmCam); }
 }
 
 // ---------------------------------------------------------------- input
@@ -3077,6 +3089,7 @@ function warmUp() {
   const world = () => quality === 'high' ? post.target : null; // where the world is drawn: it decides which shaders it needs
   const into = (rt, draw) => { const prev = renderer.getRenderTarget(); renderer.setRenderTarget(rt); try { draw(); } catch (e) { console.warn('warm-up', e); } renderer.setRenderTarget(prev); };
   into(world(), () => renderer.compile(scene, camera)); // the whole map now, at load: its first look round would otherwise compile mid-play
+  const inHands = () => { renderer.shadowMap.needsUpdate = true; renderer.render(vmScene, vmCam); }; // with the shadows the hands cast, as in play
   const eye = new THREE.PerspectiveCamera(60, 1.6, 0.05, 30);
   const steps = [];
   // every weapon in the hands once (plain and Lanzón-blessed), then back to what was held
@@ -3085,7 +3098,7 @@ function warmUp() {
     for (const pap of [false, true]) {
       P.slots = [{ id, pap, mag: w.mag, res: w.res }]; P.cur = 0; buildViewmodel();
       vm?.root.traverse((o) => { o.visible = true; o.userData.fc = o.frustumCulled; o.frustumCulled = false; }); // parts shown only mid-shot too
-      into(null, () => renderer.render(vmScene, vmCam)); // really drawn: a shader only finishes compiling at its first use
+      into(null, inHands); // really drawn: a shader only finishes compiling at its first use
       vm?.root.traverse((o) => { o.frustumCulled = o.userData.fc; });
     }
     P.slots = saved.slots; P.cur = saved.cur; buildViewmodel();
@@ -3103,8 +3116,8 @@ function warmUp() {
   // the hands fitted round each shrine's vessel, so the first drink never stalls
   for (const sh of M.shrines) if (sh.held) steps.push(() => {
     const h = heldVessel(sh), was = h.parent, on = []; h.traverse((o) => { if (o.frustumCulled) { on.push(o); o.frustumCulled = false; } }); vmScene.add(h);
-    into(null, () => renderer.render(vmScene, vmCam));
-    const l = new THREE.PointLight('#fff', 0.1); vmScene.add(l); into(null, () => renderer.render(vmScene, vmCam)); l.removeFromParent(); // and while a glowing weapon lights the hands
+    into(null, inHands);
+    const l = new THREE.PointLight('#fff', 0.1); vmScene.add(l); into(null, inHands); l.removeFromParent(); // and while a glowing weapon lights the hands
     icon(PERKS[sh.perk].img); for (const o of on) o.frustumCulled = true; if (was) was.add(h); else h.removeFromParent();
   });
   for (const t of types) steps.push(() => {
@@ -3377,8 +3390,7 @@ function batchStatic() {
   if (WEAK) M.hemi.intensity *= 2.8; // fewer lamps and no mirrored room light: a little more night light instead
   if (!WEAK) { scene.environment = vmScene.environment = museumEnv(renderer); scene.environmentIntensity = 0.5; vmScene.environmentIntensity = 0.45; }
   buildBox();
-  // sculpt every hand pose the weapons use now, so the first swap to each weapon doesn't stall
-  for (const [sd, c, t] of [[1, 1.05, 0.75], [-1, 0.8, 0.7], [1, 1.0, 0.8], [-1, 0.95, 0.75], [1, 1.0, 0.7], [-1, 0.25, 0.1], [1, 1.05, 0.8], [1, 0.6, 0.45], [-1, 0.6, 0.45]]) handGeometry(sd, c, t);
+  for (const p of HAND_POSES) handGeometry(...p); // whatever wasn't sculpted while the files came in: the first swap to a weapon must not stall
   lanzon = { busy: 0 };
   if (!/[?&]nobatch/.test(location.search)) batchStatic();
   fitMoonShadow();

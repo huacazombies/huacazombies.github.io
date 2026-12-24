@@ -1743,6 +1743,32 @@
     533,
     640
    ]
+  },
+  "m_cloth": {
+   "source": "nazca-red-mantle-row-of-figures",
+   "title": "Red mantle with a row of figures",
+   "culture": "Nazca",
+   "date": "Radiocarbon date of the textile sample: 250–364 CE",
+   "accession": "PC 2024.1228",
+   "url": "https://precolumbian.com/collection/nazca-red-mantle-row-of-figures.html",
+   "file": "photo-01.jpg",
+   "px": [
+    512,
+    511
+   ]
+  },
+  "m_band": {
+   "source": "inca-matched-pair-white-brown-cotton-wool-tunics-diamond-bands",
+   "title": "Inca matched pair of white and brown tunics (unku) with eight-diamond bands",
+   "culture": "Inca",
+   "date": "Radiocarbon date of sampled fiber from the white tunic",
+   "accession": "PC 2026.755",
+   "url": "https://precolumbian.com/collection/inca-matched-pair-white-brown-cotton-wool-tunics-diamond-bands.html",
+   "file": "inca-matched-pair-white-brown-cotton-wool-tunics-diamond-bands-front.jpg",
+   "px": [
+    1024,
+    160
+   ]
   }
  },
  "objects": {

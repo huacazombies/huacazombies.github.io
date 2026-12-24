@@ -368,7 +368,7 @@ export function bowMesh(pap = false, H = 0.72) {
   g.add(rod(new V3(0, -PIV - 0.003, 0), new V3(0, PIV + 0.003, 0), 0.0155, 0.0155, wood, 10));
   g.add(lashing(new V3(0, -0.055, 0), new V3(0, 0.055, 0), 0.0172, 22, M.lash(pap), 0.0022));
   const strMat = wmat('m_braid', { rot: Math.PI / 2, rx: 60, ry: 1, rough: 0.9, bump: 0, color: '#f0e2c0', ...(pap ? PAPGLOW : {}) });
-  const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0013, 0.0013, 1, 5), strMat), s2 = s1.clone();
+  const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.0009, 0.0009, 1, 6), strMat), s2 = s1.clone();
   g.add(s1, s2);
   const _b = new V3(), up = new V3(0, 1, 0);
   const place = (m, a, b) => { m.position.copy(a).lerp(b, 0.5); m.scale.y = a.distanceTo(b); m.quaternion.setFromUnitVectors(up, _b.copy(b).sub(a).normalize()); };
@@ -403,17 +403,22 @@ export function liwiMesh(pap = false, spread = 0.32) {
 // the sling's cradle: a lens of the woven cradle folded round the stone. Its ends (where the cords tie on) are at
 // (±0.046, 0, 0.022) in its own frame; the hand is toward +Z.
 export const CRADLE_ENDS = [new V3(-0.046, 0, 0.024), new V3(0.046, 0, 0.024)];
-let _cradleGeo = null;
+let _cradleGeo = null, _knotGeo = null;
+// a whipping: a few turns of cord round the join
+function knotGeo() { const g = loft(18, 10, (v, u) => { const r = (0.0046 + 0.0007 * Math.abs(Math.sin(v * Math.PI * 5))) * Math.min(1, Math.sin(Math.PI * clamp01(v * 0.94 + 0.03)) * 3), a = u * TAU; return [Math.cos(a) * r, Math.sin(a) * r, (v - 0.5) * 0.016]; }); g.userData.keep = true; return g; }
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
 export function cradleMesh(pap = false) {
   if (!_cradleGeo) {
     _cradleGeo = loft(20, 10, (v, u) => {
-      const x = (v - 0.5) * 0.092, w = 0.006 + 0.026 * Math.pow(Math.sin(Math.PI * v), 0.8), y = (u - 0.5) * 2 * w;
-      const fold = 0.024 * Math.pow(Math.abs(2 * v - 1), 2), cup = 0.01 * (1 - Math.pow((u - 0.5) * 2, 2)) * Math.sin(Math.PI * v);
+      const x = (v - 0.5) * 0.092, w = 0.0028 + 0.029 * Math.pow(Math.sin(Math.PI * v), 0.9), y = (u - 0.5) * 2 * w;
+      const fold = 0.03 * Math.pow(Math.abs(2 * v - 1), 2), cup = 0.01 * (1 - Math.pow((u - 0.5) * 2, 2)) * Math.sin(Math.PI * v);
       return [x, y, fold - cup - 0.006];
     }, false);
     _cradleGeo.userData.keep = true;
   }
-  return new THREE.Mesh(_cradleGeo, wmat('m_cradle', { rot: Math.PI / 2, rx: 1, ry: 1, rough: 0.95, bump: 1.5, side: THREE.DoubleSide, ...(pap ? PAPGLOW : {}) }));
+  const c = new THREE.Mesh(_cradleGeo, wmat('m_cradle', { rot: Math.PI / 2, rx: 1, ry: 1, rough: 0.95, bump: 1.5, side: THREE.DoubleSide, ...(pap ? PAPGLOW : {}) }));
+  for (const e of CRADLE_ENDS) { const k = new THREE.Mesh((_knotGeo ||= knotGeo()), M.lash(pap)); k.position.copy(e); k.rotation.y = Math.sign(e.x) * 0.5; c.add(k); } // each cord is bound onto its end
+  return c;
 }
 export function slingStone(pap = false, seed = 2) { return new THREE.Mesh(stoneGeo(0.024, seed), M.stone(pap)); }
 // a tassel: the cord's frayed end, knotted
