@@ -221,3 +221,50 @@ button { touch-action: manipulation; }
 .pad .padonly { display: flex; }
 .pad #view { cursor: none; }
 .padfocus { outline: 3px solid #ffd27a; outline-offset: 4px; box-shadow: 0 0 22px rgba(255, 190, 90, .55); }
+
+/* the tutorial card (tips.js), top left; its button works by click, by thumb or by the key it names */
+#tip { position: fixed; left: 24px; top: 20px; z-index: 6; width: 330px; padding: 10px 14px 12px; pointer-events: none; background: rgba(10,6,4,.72); border-left: 3px solid #e9c27a; color: #fff3dc; text-shadow: 0 2px 2px #000; }
+#tip em { display: block; font-style: normal; font-size: 13px; color: #e9c27a; }
+#tip span { display: block; font-size: 17px; line-height: 1.35; margin: 2px 0 9px; }
+#tip span b { color: #ffd27a; }
+#tip button { pointer-events: auto; font-size: 13px; letter-spacing: 0; padding: 4px 10px; background: rgba(58,31,18,.85); border-width: 1px; }
+#tip kbd { padding: 0 6px; margin-right: 4px; }
+/* what the Shaman is about to do */
+#warn { position: absolute; left: 50%; top: 74px; transform: translateX(-50%); display: none; padding: 5px 16px; font-size: 20px; white-space: nowrap; color: #fff3dc; background: rgba(120,24,6,.78); border-radius: 4px; text-shadow: 0 2px 2px #000; }
+#warn b { color: #ffd27a; }
+#warn.good { background: rgba(20,84,58,.8); }
+.touch #tip { left: calc(150px + env(safe-area-inset-left, 0px)); top: calc(8px + env(safe-area-inset-top, 0px)); padding: 6px 10px 8px; width: min(300px, calc(100vw - 230px - min(236px, 34vw) - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px))); }
+.touch #tip em { display: none; }
+.touch #tip span { font-size: 13px; margin: 0 0 6px; }
+.touch #tip button { font-size: 12px; padding: 7px 12px; }
+.touch #warn { top: 42px; font-size: 14px; padding: 4px 12px; }
+@media (orientation: portrait) and (max-width: 600px) {
+  .touch #tip { left: 14px; top: 176px; width: calc(100vw - 28px); }
+  .touch #warn { top: 170px; }
+}
+
+/* the shell trumpet: a ring that fills as guardians break, then glows */
+#horn { position: absolute; right: 26px; bottom: 150px; width: 62px; height: 62px; border-radius: 50%; background: conic-gradient(#e9c27a calc(var(--k, 0) * 1%), rgba(10,6,4,.55) 0); }
+#horn i { position: absolute; inset: 5px; border-radius: 50%; background: #1a100b center / 84% no-repeat; opacity: .55; }
+#horn kbd { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); display: none; }
+#horn.ready { box-shadow: 0 0 20px rgba(255,200,110,.75); }
+#horn.ready i { opacity: 1; }
+#horn.ready kbd { display: block; }
+.touch #horn { display: none; }
+.touch.pad #horn { display: block; width: 46px; height: 46px; bottom: 60px; }
+#touch .horn { display: none; right: calc(var(--r) + 142px); bottom: calc(var(--b) + 164px); background: rgba(176,116,58,.7); border-color: #ffe0a0; box-shadow: 0 0 18px rgba(255,190,90,.5); }
+#touch .horn.can { display: flex; }
+/* where a blow came from: a red arc on that side of the crosshair */
+#hits i { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -150px; opacity: 0; border-radius: 50%; background: conic-gradient(from -32deg, transparent, rgba(255,58,24,.95) 32deg, transparent 64deg);
+  -webkit-mask: radial-gradient(closest-side, transparent 84%, #000 86%); mask: radial-gradient(closest-side, transparent 84%, #000 86%); }
+.touch #hits i { width: 220px; height: 220px; margin: -110px; }
+/* several broken at once */
+#medal { position: absolute; left: 50%; top: 57%; transform: translateX(-50%); white-space: nowrap; font-size: 19px; font-weight: bold; color: #ffd27a; text-shadow: 0 2px 3px #000; opacity: 0; }
+.touch #medal { font-size: 14px; }
+.touch #wname.mod { font-size: 10px; letter-spacing: 0; }
+/* shown once behind the title, too faint to see, so the browser has them ready before the first fight (game.js warmUp) */
+#hud.warm { opacity: .004; z-index: 30; }
+#hud.warm :is(#hitmark, #vignette, #flash, #hits i, #medal, #warn, #grab) { opacity: 1 !important; }
+#hud.warm2 { visibility: hidden; z-index: 30; }
+#hud.warm2 :is(#hitmark, #vignette, #flash, #hits i, #medal) { visibility: visible; opacity: .004 !important; }
+#hud.warm #hits i, #hud.warm2 #hits i { transform: rotate(.7rad); }

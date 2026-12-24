@@ -12,10 +12,11 @@ import { Statue, FIGS } from './statue.js?v=64';
 const BEST_KEY = 'huacaZombiesBest_museum';
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
-import { createPost, museumEnv } from './post.js?v=3';
-import * as WM from './weapons.js?v=4';
-import { PHONE, createTouch, shrinkTextures, limiter } from './touch.js?v=2';
-import { createPad } from './gamepad.js?v=1';
+import { createPost, museumEnv } from './post.js?v=4';
+import * as WM from './weapons.js?v=5';
+import { PHONE, createTouch, shrinkTextures, limiter } from './touch.js?v=3';
+import { createPad } from './gamepad.js?v=3';
+import { createTips } from './tips.js?v=2';
 
 const $ = (s) => document.querySelector(s);
 const V3 = THREE.Vector3;
@@ -51,9 +52,19 @@ const MELEE = {
   champi: { name: 'Champi', sub: 'the bronze star mace of the Inca', cost: 3000 },
 };
 const BOX_POOL = [['sling', 2], ['blowgun', 4], ['atlatl', 4], ['triple', 4], ['liwi', 3], ['bow', 3], ['illapa', 1]];
-const BOX_COST = 950, PAP_COST = 5000;
+const BOX_COST = 950, PAP_COST = 5000, GOD_COST = 2500;
+// A weapon the Lanzón has awakened can be brought back: a god enters it (a different one each time), and now and then a shot
+// that lands lets that god loose around the guardian it hit.
+const GODS = {
+  inti:   { name: 'Inti', tag: 'fire', what: 'the sun: its shots set guardians on fire', color: '#ffb648' },
+  illapa: { name: 'Illapa', tag: 'thunder', what: 'the thunder: its shots stun a whole crowd', color: '#a8e0ff' },
+  apu:    { name: 'Apu', tag: 'frost', what: 'the mountain: its shots freeze them to a crawl', color: '#e2f4ff' },
+};
+// The pututu, the shell trumpet: breaking guardians charges it (a little more each time), blowing it clears the space round you.
+const HORN = { r: 7.5, stun: 3.2, T: 1.5, at: 0.5, need: () => Math.min(35, 15 + 5 * (G.hornUses || 0)) };
+const hornReady = () => (G.hornN || 0) >= HORN.need();
 function weaponStats(slot) {
-  const w = WEAPONS[slot.id], s = slot.pap ? { ...w, ...w.pap } : w;
+  const w = WEAPONS[slot.id], s = slot.pap ? { ...w, ...w.pap, slot } : w;
   return P.perks?.includes('store') ? { ...s, res: s.res * 2 } : s; // the Inca storehouse: twice the stones and darts
 }
 
@@ -185,6 +196,11 @@ const sfx = {
   bonk(pan) { tone(160, 0.25, 0.5, 'triangle', 90, 0, pan); noise(0.15, 1200, 2, 0.3, 'bandpass', 400, 0, pan); },
   stomp(pan, gain = 1) { tone(48, 0.35, 0.5 * gain, 'sine', 30, 0, pan); noise(0.25, 220, 1, 0.3 * gain, 'lowpass', 60, 0, pan); },
   roar(big = 1) { for (const m of [1, 1.5, 2.02]) tone(70 * m / big, 1.8, 0.22 / m, 'sawtooth', 45 * m / big, 0, null, 0.2); noise(1.8, 380, 1.5, 0.35, 'bandpass', 150); },
+  charged() { [392, 523, 784].forEach((f, k) => tone(f, 0.5, 0.1, 'triangle', null, k * 0.08)); },
+  pututu() { for (const [m, g] of [[1, 0.5], [2, 0.2], [3, 0.1], [4.02, 0.05]]) tone(104 * m, 1.3, g, 'sawtooth', 118 * m, 0, null, 0.06); noise(0.5, 180, 0.8, 0.8, 'lowpass', 50); noise(1.1, 800, 2, 0.12, 'bandpass', 500); },
+  zap(pan) { noise(0.12, 5200, 0.8, 0.4, 'highpass', null, 0, pan); tone(1400, 0.18, 0.12, 'sawtooth', 180, 0, pan); noise(0.4, 700, 1, 0.3, 'lowpass', 90, 0.03, pan); },
+  frost(pan) { for (let k = 0; k < 6; k++) tone(rand(1800, 3800), 0.18, 0.05, 'triangle', null, k * 0.035, pan); noise(0.5, 4200, 1.5, 0.22, 'highpass', null, 0, pan); },
+  charge(pan) { noise(0.8, 260, 2, 0.45, 'bandpass', 2400, 0, pan); tone(80, 0.8, 0.22, 'sawtooth', 300, 0, pan, 0.3); },
   spit(pan) { noise(0.3, 900, 2, 0.35, 'bandpass', 2600, 0, pan); tone(240, 0.25, 0.15, 'square', 120, 0, pan); },
   slam() { tone(36, 1.2, 0.9, 'sine', 22); noise(1.2, 300, 0.8, 0.9, 'lowpass', 40); noise(0.2, 2500, 1, 0.4, 'highpass'); },
   whoosh() { noise(1.2, 200, 1, 0.5, 'bandpass', 1800); tone(90, 1, 0.2, 'triangle', 180); },
@@ -216,6 +232,8 @@ const MAX_PERKS = 4;
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
 const UNHUNG = 'temple poporo chicome p_radiant p_mask s_olmec s_volcanic s_cacique s_aztec s_jaguar s_feline s_mortar s_warrior p_cfel p_croc p_staff2 p_camelid h_snakes h_twin h_bag h_face j_mask c_sleep c_shark mo_runners n_hunter y_split ch_feline'.split(' ');
 const ASSET_V = 6; // bump when models/ or img/ change, so browsers drop their cached copies
+const NEWER = { janus: 7 }; // single files rebuilt since: only these are fetched again
+const ver = (id) => NEWER[id] || ASSET_V;
 // One file, however bad the line is. It only counts as stuck when not a single byte has come for 12 s (30 s for the first), and then
 // it goes on from the bytes it already has. It gives up when 3 minutes bring nothing new, or when the site keeps answering with an error.
 async function download(url) {
@@ -248,7 +266,7 @@ async function download(url) {
 }
 download.bytes = 0; download.last = 0; download.quiet = () => (performance.now() - download.last) / 1000;
 async function load() {
-  A.meta = JSON.parse(await (await download('assets.json?v=15')).text());
+  A.meta = JSON.parse(await (await download('assets.json?v=16')).text());
   sculptHands();
   // photos in the collection list that nothing in the museum hangs aren't fetched
   for (const id of UNHUNG) delete A.meta.images[id];
@@ -275,7 +293,7 @@ async function load() {
   const tick = () => { done++; say(); }, clock = setInterval(say, 1000);
   try { await Promise.all([
     ...ids.map(async (id) => {
-      const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
+      const g = await loader.loadAsync(`models/${id}.glb?v=${ver(id)}`);
       // scans of open vessels have no inside surface: draw both sides so they never look hollow or see-through
       g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = PHONE ? 4 : 16; } });
       A.models[id] = g.scene; tick();
@@ -482,7 +500,18 @@ function lightning(a, b, color = '#a8e8ff') {
   const n = Math.max(4, Math.floor(a.distanceTo(b) / 0.5));
   for (let k = 1; k < n; k++) pts.push(a.clone().lerp(b, k / n).add(new V3(rand(-0.25, 0.25), rand(-0.25, 0.25), rand(-0.25, 0.25))));
   pts.push(b.clone());
-  const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }));
+  // two flat ribbons turned to your eye, a wide faint one round a thin bright one (plain lines are a hair wide on any screen)
+  const l = new THREE.Group(), side = new V3(), eye = new V3();
+  for (const [w, o] of [[0.075, 0.3], [0.02, 1]]) {
+    const pos = [], idx = [];
+    for (let k = 0; k < pts.length; k++) {
+      side.subVectors(pts[Math.min(k + 1, pts.length - 1)], pts[Math.max(k - 1, 0)]).cross(eye.subVectors(camera.position, pts[k])).normalize().multiplyScalar(Math.min(w * (k && k < pts.length - 1 ? 1 : 0.3), eye.length() * w * 0.2)); // (never fat, even right by your eye)
+      pos.push(pts[k].x + side.x, pts[k].y + side.y, pts[k].z + side.z, pts[k].x - side.x, pts[k].y - side.y, pts[k].z - side.z);
+      if (k) { const q = k * 2; idx.push(q - 2, q - 1, q, q, q - 1, q + 1, q - 2, q, q - 1, q, q + 1, q - 1); }
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false })); m.userData.o = o; l.add(m);
+  }
   scene.add(l); fx.bolts.push({ l, life: 0.18 });
 }
 // ---------------------------------------------------------------- air: dust in the torchlight, embers off the fires, mist on the ground
@@ -624,8 +653,8 @@ function updateFx(dt) {
     if (d.life <= 0) { scene.remove(d.s); d.s.material.dispose(); fx.dust.splice(i, 1); }
   }
   for (let i = fx.bolts.length - 1; i >= 0; i--) {
-    const b = fx.bolts[i]; b.life -= dt; b.l.material.opacity = b.life / 0.18;
-    if (b.life <= 0) { scene.remove(b.l); b.l.geometry.dispose(); fx.bolts.splice(i, 1); }
+    const b = fx.bolts[i]; b.life -= dt; for (const m of b.l.children) m.material.opacity = m.userData.o * Math.max(0, b.life / 0.18);
+    if (b.life <= 0) { scene.remove(b.l); for (const m of b.l.children) { m.geometry.dispose(); m.material.dispose(); } fx.bolts.splice(i, 1); }
   }
   for (const f of M.flames) {
     f.ph += dt * 10;
@@ -727,19 +756,22 @@ function sampleColor(id) {
 function zombieHp(r) { return r < 10 ? 150 + 100 * (r - 1) : Math.round(950 * Math.pow(1.1, r - 9)); }
 function zombieCount(r) { return r <= 4 ? [6, 8, 13, 18][r - 1] : Math.min(24 + (r - 5) * 4, 140); }
 
+// How hard the night presses, 0 up to round 4 and 1 from round 9: more of them run, the slow ones shuffle faster, they come
+// closer together and your health waits longer to return. Few of them sprint: a thick crowd to steer round is a better fight than a race. Their blows and their toughness stay as they were. Thumbs get less of it.
+function heat() { return clamp((G.round - 4) / 5, 0, 1) * (touch.on && !pad.on ? 0.6 : 1); }
 function makeZombie(type, spawn) {
   let src = null; A.models[type].traverse((o) => { if (o.isMesh && !src) src = o; });
   const fig = FIGS[type], size = A.meta.models[type].size;
   const h = fig.height * rand(0.94, 1.06);
   const st = new Statue(type, src, h / size[1]);
   st.root.traverse((o) => { if (o.isMesh) { o.castShadow = !o.userData.noShadow; } });
-  const r = G.round;
+  const r = G.round, ht = heat();
   const kind = fig.quad ? 'dog' : fig.crab ? 'crab' : fig.roller ? 'roller' : fig.tank ? 'tank' : fig.boss ? 'boss' : 'walker';
   const roll = Math.random();
-  let run = kind === 'walker' && r >= 3 && roll < Math.min(0.85, 0.15 + r * 0.07);
-  const sprint = run && r >= 7 && roll < Math.min(0.5, (r - 6) * 0.06);
+  let run = kind === 'walker' && r >= 3 && roll < Math.min(0.92, 0.15 + r * 0.07 + ht * 0.2);
+  const sprint = run && r >= 5 && roll < Math.min(0.6, Math.max(0, r - 6) * 0.05 + ht * 0.1);
   const scoot = fig.gait === 'scoot' ? 0.9 : 1;
-  let speed = (sprint ? rand(3.6, 4.1) : run ? rand(2.3, 2.8) : rand(0.85, 1.15)) * scoot, hp = G.zhp;
+  let speed = (sprint ? rand(3.6, 4.1) : run ? rand(2.3, 2.8) * (1 + ht * 0.25) : rand(0.85, 1.15) * (1 + ht * 0.5)) * scoot, hp = G.zhp;
   if (kind === 'dog') { speed = rand(4.6, 5.4); hp = Math.round(G.zhp * 0.45) + 50; run = true; }
   if (kind === 'crab') { speed = rand(1.8, 2.5); hp = Math.round(G.zhp * 1.3); }
   if (kind === 'roller') { speed = rand(5, 6); hp = Math.round(G.zhp * 1.1); }
@@ -796,6 +828,8 @@ function killZombie(z, how, dir) {
   if (how === 'head') G.heads++;
   if (how !== 'nuke') award(z.kind === 'boss' ? 5000 : z.kind === 'tank' ? 600 : how === 'melee' ? 130 : how === 'head' ? 100 : how === 'trap' ? 40 : 60);
   if (z.kind === 'boss') { bossDeath(z); return; }
+  if (how !== 'nuke') multiKill();
+  if (how !== 'nuke' && how !== 'horn' && !hornReady()) { G.hornN = (G.hornN || 0) + 1; if (hornReady()) sfx.charged(); }
   challengeEvent('kill', z, how);
   if (how === 'trap' && z.trap?.door.sides.includes(9) && !G.ch[9].done) challengeAdd(9, 1); // from either side of the doorway
   if (z.kind === 'tank') { spawnDrop(z.pos.clone().add(new V3(0.6, 0, 0))); P.shake = Math.max(P.shake, 0.5); }
@@ -824,10 +858,19 @@ function killZombie(z, how, dir) {
   if (how !== 'nuke' && !G.dogRound && G.drops < 4 && Math.random() < 0.035 + (G.round <= 2 ? 0.02 : 0)) spawnDrop(z.pos);
 }
 
+// several broken within a second of each other pay extra
+const MULTI = { 3: 100, 5: 250, 8: 500, 12: 1000 };
+let medalT = 0;
+function multiKill() {
+  G.multi = G.time - (G.multiT ?? -9) < 1.1 ? G.multi + 1 : 1; G.multiT = G.time;
+  const n = MULTI[G.multi]; if (!n) return;
+  award(n); $('#medal').textContent = `${G.multi} at once · +${n * (G.powers.double > 0 ? 2 : 1)}`; medalT = 1.6;
+}
 function damageZombie(z, dmg, head, dir, how = 'shot') {
   if (!z.alive || z.dying || (z.state === 'rise' && (z.kind === 'boss' || z.kind === 'tank'))) return false;
   const big = z.kind === 'boss' || z.kind === 'tank';
   if (G.powers.insta > 0 && !big) dmg = 1e9;
+  if (z.frostT > 0) dmg *= 1.3; // frozen clay cracks
   if (z.kind === 'roller' && z.state === 'stand') dmg *= 2; // dazed and upright: its weak moment
   // the Shaman can't be burst down: no single blow takes more than 5% of it (Illapa's Sling used to end the finale in 4 shots)
   z.hp -= z.kind === 'boss' ? Math.min(dmg * (head ? 2.5 : 1), z.maxHp * 0.05) : dmg * (head ? 2.5 : 1);
@@ -853,7 +896,7 @@ function damageZombie(z, dmg, head, dir, how = 'shot') {
     const kb = (how === 'melee' ? 0.55 : heavy ? 0.25 : 0.06) * (z.kind === 'dog' ? 1.5 : 1);
     z.pos.x += dir.x * kb; z.pos.z += dir.z * kb; pushOut(z.pos, 0.3);
   }
-  if (how !== 'trap') award(10);
+  if (how !== 'trap' && how !== 'burn') award(10);
   const k = clamp(z.hp / z.maxHp, 0, 1);
   if (!big) z.st.mat.color.setScalar(0.55 + 0.45 * k); // darkened by its wounds
   return false;
@@ -1223,8 +1266,8 @@ function updateBox(dt) {
 // ---------------------------------------------------------------- the Lanzón (upgrades a weapon)
 function useLanzon() {
   const s = P.slots[P.cur];
-  if (!s || s.pap || lanzon.busy > 0) return;
-  if (!spend(PAP_COST)) return;
+  if (!s || lanzon.busy > 0) return;
+  if (!spend(s.pap ? GOD_COST : PAP_COST)) return;
   lanzon.busy = 3.0; lanzon.slot = s;
   sfx.chant();
 }
@@ -1239,9 +1282,12 @@ function updateLanzon(dt) {
     if (lanzon.busy <= 0) {
       lanzon.busy = 0; // exactly: a hair below zero once kept it 'busy' for every weapon after the first
       const s = lanzon.slot;
-      s.pap = true; const w = weaponStats(s); s.mag = w.mag; s.res = w.res;
+      const god = s.pap && pick(Object.keys(GODS).filter((g) => g !== s.mod));
+      s.pap = true; if (god) s.mod = god;
+      const w = weaponStats(s); s.mag = w.mag; s.res = Math.max(s.res, w.res);
       flash(0.5); sfx.thunder();
-      banner(w.name.toUpperCase(), 'blessed by the Lanzón');
+      if (god) banner(`${GODS[god].name.toUpperCase()} ENTERS YOUR WEAPON`, GODS[god].what);
+      else banner(w.name.toUpperCase(), 'blessed by the Lanzón · bring it back to call a god into it');
       buildViewmodel();
     }
   } else M.lanzonGlow.intensity = 2 + Math.sin(G.time * 1.3) * 1.2;
@@ -1466,7 +1512,7 @@ function heldVessel(sh) {
   o.position.set(0, 0, 0); o.scale.setScalar(1); // keeps the altar's rotation (the bowl stands rim-up)
   o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.emissiveIntensity = 0.12; c.castShadow = false; } });
   const bb = new THREE.Box3().setFromObject(o), sz = bb.getSize(new V3()), mid = bb.getCenter(new V3());
-  const s = 0.19 / Math.max(sz.x, sz.y, sz.z);
+  const s = (sh.size || 0.19) / Math.max(sz.x, sz.y, sz.z);
   o.scale.setScalar(s); o.position.copy(mid).multiplyScalar(-s);
   const turn = new THREE.Group(); turn.rotation.y = Math.PI; turn.add(o); // its face toward you, as it faced you on the altar
   g.add(turn);
@@ -1592,6 +1638,13 @@ function updateViewmodel(dt, moving) {
     vm.cup.rotation.set(tip * (pk.tilt || 1.2), 0, (1 - up) * 0.25);
     if (vm.cup.children[0] !== P.drinkHeld) { vm.cup.clear(); vm.cup.add(P.drinkHeld); }
     camera.rotation.x += tip * 0.22; // the head goes back as you drink
+  }
+  if (P.hornT > 0 && hornSh) { // the shell trumpet: up to your lips, blown, and away
+    const k = 1 - P.hornT / HORN.T, up = smooth(0, 0.26, k) * (1 - smooth(0.76, 1, k)), blow = smooth(0.3, 0.36, k) * (1 - smooth(0.7, 0.78, k)), h = heldVessel(hornSh);
+    vm.cup.visible = true; vm.arm.visible = up < 0.3;
+    vm.cup.position.set(blow * rand(-0.0015, 0.0015), -0.5 + up * 0.36, -0.4 + blow * 0.02);
+    vm.cup.rotation.set(0.12 + blow * 0.12, 0, (1 - up) * 0.3);
+    if (vm.cup.children[0] !== h) { vm.cup.clear(); vm.cup.add(h); }
   }
   const swapDip = P.swapT > 0 ? P.swapT / 0.4 : 0;
   const sk = P.sprintK;
@@ -1720,7 +1773,7 @@ function giveWeapon(id) {
 function fire() {
   const s = P.slots[P.cur]; if (!s) return;
   const w = weaponStats(s);
-  if (P.fireT > 0 || P.reloadT > 0 || P.swapT > 0 || P.meleeT > 0 || P.drinkT > 0) return;
+  if (P.fireT > 0 || P.reloadT > 0 || P.swapT > 0 || P.meleeT > 0 || P.drinkT > 0 || P.hornT > 0) return;
   if (s.mag <= 0) { sfx.empty(); P.fireT = 0.25; if (s.res > 0) startReload(); return; }
   s.mag--;
   const fang = P.perks.includes('fang');
@@ -1743,7 +1796,7 @@ function fire() {
 function startReload() {
   const s = P.slots[P.cur]; if (!s) return;
   const w = weaponStats(s);
-  if (P.reloadT > 0 || s.mag >= w.mag || s.res <= 0 || P.drinkT > 0) return;
+  if (P.reloadT > 0 || s.mag >= w.mag || s.res <= 0 || P.drinkT > 0 || P.hornT > 0) return;
   P.reloadT = P.reloadDur = w.reload * (P.perks.includes('quick') ? 0.5 : 1); sfx.reload();
 }
 const projGeo = {
@@ -1852,6 +1905,7 @@ function updateProjectiles(dt) {
       }
       if (pr.w.blast) blast(at, pr.w.blast, pr.dmg * 0.5);
       if (pr.w.snare) snare(h.z, pr.w, at, pr.pap);
+      if (pr.w.slot?.mod) godStrike(h.z, at, pr.w);
       if (--pr.pierce <= 0 || (!killed && pr.w.proj !== 'spear' && pr.w.proj !== 'arrow')) { dead = true; break; }
     }
     if (!dead && wallT < Infinity) {
@@ -1884,13 +1938,67 @@ function snare(z0, w, at, pap) {
   }
   sfx.snare(panOf(at));
 }
+function godStrike(z0, at, w) {
+  const s = w.slot;
+  if (G.time < (s.modT || 0) || Math.random() > (w.auto || w.pellets ? 0.12 : 0.4)) return;
+  s.modT = G.time + 3;
+  if (z0.kind === 'boss') { damageZombie(z0, G.zhp * 2, false, null, 'burn'); dust(at, 6, GODS[s.mod].color, 1.4, 0.8); return; }
+  const near = (r) => zombies.filter((z) => z.alive && z.state !== 'rise' && z.pos.distanceTo(z0.pos) < r), slow = (z) => (z.kind === 'tank' ? 0.4 : 1);
+  if (s.mod === 'inti') { for (const z of [z0, ...near(2.6)]) if (z.alive) z.burnT = 4 * slow(z); dust(at, 8, '#ff9a3a', 1.6, 1.2); sfx.burn(panOf(at), 0.8); }
+  else if (s.mod === 'illapa') {
+    let from = at; for (const z of near(6).slice(0, 7)) { const to = z.pos.clone().setY(z.root.position.y + z.h * 0.6); lightning(from, to); from = to; z.stagT = Math.max(z.stagT || 0, 2.6 * slow(z)); z.atk = 0; damageZombie(z, G.zhp * 0.3, false, null, 'burn'); }
+    sfx.zap(panOf(at));
+  } else { for (const z of near(3.4)) z.frostT = 5 * slow(z); dust(at, 10, '#dff2ff', 1.8, 0.5); burst(at, 14, '#dff2ff', 4, 0.8, 2); sfx.frost(panOf(at)); }
+}
+// what a god's touch goes on doing: burning (a quarter of a guardian's strength a second), or frost (a crawl, and the clay goes the colour of ice).
+// True if it broke.
+function godTouch(z, dt) {
+  if (z.frostT > 0) {
+    z.frostT -= dt; const k = 0.55 + 0.45 * clamp(z.hp / z.maxHp, 0, 1);
+    if (z.frostT > 0) z.st.mat.color.setRGB(0.75 * k, 1.75 * k, 2.8 * k); else z.st.mat.color.setScalar(z.kind === 'tank' ? 1 : k);
+  }
+  if (!(z.burnT > 0)) return false;
+  z.burnT -= dt; z.burnK = (z.burnK || 0) - dt;
+  if (z.burnK > 0) return false;
+  z.burnK = 0.35; dust(z.pos.clone().setY(z.root.position.y + z.h * rand(0.3, 0.8)), 2, '#ff8a2a', 0.7, 1.4);
+  return damageZombie(z, G.zhp * 0.09, false, null, 'burn');
+}
+// ---- the shell trumpet
+let hornSh = null, hornRing = null, hornAge = 9;
+function blowHorn() {
+  if (G.state !== 'play' || P.hornT > 0 || P.drinkT > 0 || P.meleeT > 0) return;
+  if (!hornReady()) { sfx.empty(); return; }
+  P.hornT = HORN.T; P.hornBlown = false; P.reloadT = 0; G.hornN = 0; G.hornUses = (G.hornUses || 0) + 1;
+}
+function updateHorn(dt) {
+  if (P.hornT > 0) {
+    P.hornT = Math.max(0, P.hornT - dt);
+    if (!P.hornBlown && HORN.T - P.hornT >= HORN.at) {
+      P.hornBlown = true; hornAge = 0; hornRing.position.set(P.pos.x, 0.12, P.pos.z);
+      sfx.pututu(); P.shake = Math.max(P.shake, 0.7); pad.rumble?.(500, 0.9, 0.7);
+      if (P.grabT > 0) { P.grabT = 0; P.grabber = null; }
+      for (let k = 0; k < 14; k++) { const a = (k / 14) * TAU; dust(P.pos.clone().add(new V3(Math.cos(a) * 1.6, 0.15, Math.sin(a) * 1.6)), 1, '#c8b090', 1.4, 0.4); }
+      for (const z of zombies) {
+        if (!z.alive || z.state === 'rise' || z.state === 'approach' || z.state === 'tear' || z.state === 'climb') continue;
+        const d = z.pos.distanceTo(P.pos); if (d > HORN.r + z.r) continue;
+        if (z.kind === 'boss') { z.atkT = Math.max(z.atkT, 1) + 1.5; continue; }
+        const dir = z.pos.clone().sub(P.pos).setY(0).normalize();
+        if (z.kind === 'roller') { z.state = 'stand'; z.t = 0; z.roll = 0; }
+        z.atk = 0; z.shove = z.kind === 'tank' ? null : { x: dir.x, z: dir.z, v: 9 * (1.25 - d / (HORN.r + 2)) };
+        if (!damageZombie(z, G.zhp * 0.5, false, dir, 'horn')) z.stagT = HORN.stun * (z.kind === 'tank' ? 0.4 : 1);
+      }
+    }
+  }
+  hornAge += dt; hornRing.visible = hornAge < 0.55;
+  if (hornRing.visible) { const k = hornAge / 0.55; hornRing.scale.setScalar(0.5 + HORN.r * (1 - (1 - k) ** 2)); hornRing.material.opacity = 0.7 * (1 - k); }
+}
 function unsnare(z) { z.snareT = 0; if (z.snareMesh) { scene.remove(z.snareMesh); z.snareMesh = null; } }
 function blast(at, r, dmg) {
   burst(at, 14, '#ffd27a', 5, 0.8, 2); dust(at, 3, '#ffcf8a', 1.0, 0.6);
   for (const z of zombies) if (z.alive && z.pos.distanceTo(at) < r + z.r) damageZombie(z, dmg, false, z.pos.clone().sub(at).normalize());
 }
 function melee() {
-  if (P.meleeT > 0 || P.swapT > 0) return;
+  if (P.meleeT > 0 || P.swapT > 0 || P.hornT > 0) return;
   P.meleeT = 0.55; sfx.swing();
   setTimeout(() => {
     const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
@@ -1915,6 +2023,7 @@ function updateZombies(dt) {
   for (const z of zombies) {
     if (!z.alive) continue;
     z.t += dt;
+    if (godTouch(z, dt)) continue;
     if (z.stagT > 0) z.stagT -= dt;
     if (z.snareT > 0) { z.snareT -= dt; if (z.snareT <= 0) unsnare(z); else z.snareMesh.position.set(z.pos.x, z.root.position.y + z.h * 0.2, z.pos.z); }
     const toP = new V3(P.pos.x - z.pos.x, 0, P.pos.z - z.pos.z);
@@ -1955,6 +2064,8 @@ function updateZombies(dt) {
         const bx = z.pos.x, bz = z.pos.z; pushOut(z.pos, 0.34);
         if (Math.hypot(z.pos.x - bx, z.pos.z - bz) > 0.02 && z.roll > 3) { sfx.bonk(panOf(z.pos)); dust(z.pos.clone().setY(0.3), 3, '#7a6a58', 0.8); z.state = 'stand'; z.t = 0; z.roll = 0; }
         if (z.t > 7) { z.state = 'stand'; z.t = 0; z.roll = 0; }
+        // one that keeps bumping about in the same corner, away from you, comes in again elsewhere (it used to hold up the round for ever)
+        if (!z.anchor || z.pos.distanceTo(z.anchor) > 2) { z.anchor = z.pos.clone(); z.cornerT = 0; } else if ((z.cornerT = (z.cornerT || 0) + dt) > 3.5 && dist > 6) { respawnZombie(z); continue; }
         if (!M.walkable(z.pos.x, z.pos.z)) { z.offT = (z.offT || 0) + dt; if (z.offT > 1) { respawnZombie(z); continue; } } else z.offT = 0;
         break;
       }
@@ -2001,7 +2112,7 @@ function updateZombies(dt) {
         else { z.wayT -= dt; if (z.wayT <= 0) { flowNext(z.pos.x, z.pos.z, z.way); z.wayT = 0.15; } tx = z.way.x; tz = z.way.z; }
         _w.set(tx - z.pos.x, 0, tz - z.pos.z);
         const l = _w.length();
-        moveSpeed = z.speed * (z.stagT > 0 ? 0.1 : 1) * (z.snareT > 0 ? 0 : 1);
+        moveSpeed = z.speed * (z.stagT > 0 ? 0.1 : 1) * (z.snareT > 0 ? 0 : 1) * (z.frostT > 0 ? 0.35 : 1);
         if (l > 0.01) {
           _w.multiplyScalar(1 / l);
           faceYaw = Math.atan2(_w.x, _w.z);
@@ -2050,6 +2161,7 @@ function updateZombies(dt) {
     z.yaw += dy * Math.min(1, dt * (z.kind === 'tank' ? 3 : z.run ? 9 : 5));
     if (z.kind === 'tank' && z.state === 'walk') { z.stepT = (z.stepT || 0) - dt * z.speed; if (z.stepT < 0) { z.stepT = 1.35; sfx.stomp(panOf(z.pos), volOf(z.pos)); } }
     if (z.state === 'walk' || z.state === 'attack' || z.state === 'roll' || z.state === 'stand') {
+      if (z.shove) { z.pos.x += z.shove.x * z.shove.v * dt; z.pos.z += z.shove.z * z.shove.v * dt; z.shove.v -= dt * 26; if (z.shove.v <= 0) z.shove = null; } // thrown by the trumpet
       for (const o of zombies) {
         if (o === z || !o.alive || o.kind === 'boss' || (o.state !== 'walk' && o.state !== 'attack' && o.state !== 'roll' && o.state !== 'stand')) continue;
         const dx = z.pos.x - o.pos.x, dz = z.pos.z - o.pos.z, d = Math.hypot(dx, dz), m = (z.r + o.r) * 0.92;
@@ -2064,6 +2176,8 @@ function updateZombies(dt) {
     if (z.flashT > 0) { z.flashT -= dt; z.st.mat.emissiveIntensity = z.run ? 0.6 : 0.5; if (!z.run) { z.st.mat.emissive.set('#ff7a3a'); z.st.mat.emissiveMap = null; } }
     else if (!z.run) z.st.mat.emissiveIntensity = 0;
     else z.st.mat.emissiveIntensity = z.speed > 3.4 ? 0.35 : 0.2;
+    if (z.frostT > 0 && !(z.flashT > 0)) { z.em0 ||= z.st.mat.emissive.clone(); z.st.mat.emissive.set('#4a9ce0'); z.st.mat.emissiveIntensity = z.st.mat.emissiveMap ? 1.2 : 0.2; } // ice
+    else if (z.em0 && !(z.frostT > 0)) { z.st.mat.emissive.copy(z.em0); z.em0 = null; }
     // only animate the detail of nearby ones every frame
     z.st.update(dt, { time: G.time, speed: moveSpeed, state: z.state === 'walk' || z.state === 'approach' ? 'walk' : z.state === 'roll' || z.state === 'stand' ? 'idle' : z.state, t: clamp(z.t / z.riseDur, 0, 1), atk: z.atk, run: z.run, tip: z.tip, spin: z.spin, lift: z.lift });
   }
@@ -2082,11 +2196,13 @@ function hitPlayer(z) {
     banner('', ''); $('#banner').innerHTML = '<small>GRABBED · hit it with the macana (V)</small>'; $('#banner').innerHTML = pad.words($('#banner').innerHTML); $('#banner').classList.add('show'); bannerT = 1.4;
   }
 }
+const hitFrom = []; // where the last blows came from
 // any harm to the player: returns false if nothing happened
 function hurtPlayer(dmg, from, knock = 3) {
-  if (G.state !== 'play' || G.god || P.invT > 0) return false; // G.god: test harness only
+  if (G.state !== 'play' || G.god || P.invT > 0 || (bossFall && !bossFall.shown)) return false; // G.god: test harness only; nor can you die while the Shaman falls
   P.hp -= dmg;
   P.hurtT = 0;
+  if (from) { hitFrom.unshift({ x: from.x, z: from.z, t: 1.1 }); hitFrom.length = Math.min(3, hitFrom.length); }
   challengeEvent('hurt');
   sfx.hurt();
   if (knock && from) { const away = new V3(P.pos.x - from.x, 0, P.pos.z - from.z).normalize(); P.vel.addScaledVector(away, knock); if (knock > 5) P.vel.y = Math.max(P.vel.y, 3); }
@@ -2116,15 +2232,23 @@ function updatePlayer(dt) {
   const moving = wish.lengthSq() > 0;
   if (wish.lengthSq() > 1) wish.normalize(); // a thumbstick pushed half way walks slowly
   const crouchKey = keys.has('KeyC') || keys.has('ControlLeft');
-  const sprint = keys.has('ShiftLeft') && (keys.has('KeyW') || touch.run || pad.run) && P.aim < 0.3 && !crouchKey && !(P.slideT > 0);
+  // run in any direction; but to run sideways or backwards you have to stop throwing, so nobody outruns a crowd while breaking it
+  const ahead = moving ? (wish.x * f.x + wish.z * f.z) / wish.length() : 0;
+  if (mouse.left) P.threwT = 0.35; else P.threwT = Math.max(0, (P.threwT || 0) - dt);
+  const sprint = keys.has('ShiftLeft') && moving && (ahead > 0.6 || P.threwT <= 0) && P.aim < 0.3 && !crouchKey && !(P.slideT > 0);
   const longRun = P.perks.includes('run');
   // slide: crouch while sprinting (CoD style); crouch otherwise
   if (crouchKey && !P.crouchHeld && P.wasSprint && P.onGround && !(P.slideT > 0)) {
     P.slideT = 0.75; P.slideDir = new V3(P.vel.x, 0, P.vel.z).normalize(); sfx.step(); dust(P.pos.clone().setY(0.05), 3, '#7a6a58', 0.7, 0.3);
   }
+  // dive: crouch in the air at a run. Low, fast and between them, then a moment on the floor
+  if (crouchKey && !P.crouchHeld && !P.onGround && !P.diving && Math.hypot(P.vel.x, P.vel.z) > 4) {
+    P.diving = true; const d = new V3(P.vel.x, 0, P.vel.z).normalize(); P.vel.x = d.x * 9.5; P.vel.z = d.z * 9.5; P.vel.y = Math.max(P.vel.y, 1.6); sfx.swing();
+  }
+  if (P.diving && P.onGround) { P.diving = false; P.slideT = 0.4; P.slideDir = new V3(P.vel.x, 0, P.vel.z).normalize(); P.shake = Math.max(P.shake, 0.35); sfx.thunk(); dust(P.pos.clone().setY(0.05), 5, '#7a6a58', 0.9, 0.3); }
   P.crouchHeld = crouchKey; P.wasSprint = sprint && P.vel.lengthSq() > 16;
-  P.crouch = clamp((P.crouch || 0) + ((crouchKey || P.slideT > 0 ? 1 : 0) - (P.crouch || 0)) * Math.min(1, dt * 12), 0, 1);
-  let speed = (sprint ? (longRun ? 7.8 : 6.4) : longRun ? 4.8 : 4.4) * (1 - P.aim * 0.35) * (crouchKey ? 0.55 : 1);
+  P.crouch = clamp((P.crouch || 0) + ((crouchKey || P.diving || P.slideT > 0 ? 1 : 0) - (P.crouch || 0)) * Math.min(1, dt * 12), 0, 1);
+  let speed = (sprint ? (longRun ? 7.8 : 6.4) * (ahead > 0.6 ? 1 : 0.88) : longRun ? 4.8 : 4.4) * (1 - P.aim * 0.35) * (crouchKey ? 0.55 : 1);
   if (P.grabT > 0) { // held by a crab's pincers
     P.grabT -= dt; speed *= 0.25;
     if (P.grabber && (!P.grabber.alive || P.grabber.pos.distanceTo(P.pos) > 2.5)) P.grabT = 0;
@@ -2137,7 +2261,7 @@ function updatePlayer(dt) {
     if (moving) P.slideDir.lerp(wish, Math.min(1, dt * 1.5)).normalize();
     P.vel.x = P.slideDir.x * sv; P.vel.z = P.slideDir.z * sv;
     if (Math.random() < dt * 14) dust(P.pos.clone().setY(0.05), 1, '#7a6a58', 0.5, 0.2);
-  } else {
+  } else if (!P.diving) {
     const accel = P.onGround ? 14 : 3;
     P.vel.x += (wish.x * speed - P.vel.x) * Math.min(1, accel * dt);
     P.vel.z += (wish.z * speed - P.vel.z) * Math.min(1, accel * dt);
@@ -2153,7 +2277,7 @@ function updatePlayer(dt) {
     P.pos.y = 0; P.vel.y = 0; P.onGround = true;
   } else P.onGround = false;
   // guardians are solid: you can't walk through them (they shove back in updateZombies)
-  for (const z of zombies) {
+  if (!P.diving) for (const z of zombies) { // (a dive goes through between them)
     if (!z.alive || z.kind === 'boss' || z.state === 'rise' || z.state === 'approach' || z.state === 'tear') continue;
     const dx = P.pos.x - z.pos.x, dz = P.pos.z - z.pos.z, d = Math.hypot(dx, dz), m = z.r * 0.8 + 0.3;
     if (d < m && d > 1e-4) { const p = (m - d) * 0.6; P.pos.x += (dx / d) * p; P.pos.z += (dz / d) * p; }
@@ -2165,8 +2289,8 @@ function updatePlayer(dt) {
   if (moving && P.onGround) { P.stepT -= dt * (sprint ? 1.5 : 1); if (P.stepT < 0) { P.stepT = 0.42; sfx.step(); } }
   // health comes back if you stay clear
   P.hurtT += dt;
-  // like CoD: 3.5 s without a hit and it fills back up quickly (full in about 1.5 s)
-  if (P.hurtT > 3.5 && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 70 * (P.maxHp / 100) * dt);
+  // like CoD: 3.5 s without a hit (4.5 s late in the night) and it fills back up quickly (full in about 1.5 s)
+  if (P.hurtT > 3.5 + heat() && P.hp < P.maxHp) P.hp = Math.min(P.maxHp, P.hp + 70 * (P.maxHp / 100) * dt);
   if (P.hp < P.maxHp * 0.5 && Math.floor(G.time * 1.2) !== Math.floor((G.time - dt) * 1.2)) sfx.heart();
   // aim, fire, reload, timers
   P.aim += ((mouse.right ? 1 : 0) - P.aim) * Math.min(1, dt * 12);
@@ -2186,12 +2310,12 @@ function updatePlayer(dt) {
     P.yaw -= edgeX * e * 2.4 * P.sens * dt; P.pitch -= edgeY * e * 1.2 * P.sens * dt;
   }
   if (touch.on || pad.on) aimAssist(dt); else touch.onTarget = false;
-  const fovT = (camera.aspect < 1 ? 92 : 74) - P.aim * 20 + (sprint ? 6 : 0) + (P.slideT > 0 ? 8 : 0);
+  const fovT = (camera.aspect < 1 ? 92 : 74) - P.aim * 20 + (sprint ? 6 : 0) + (P.diving || P.slideT > 0 ? 8 : 0);
   camera.fov += (fovT - camera.fov) * Math.min(1, dt * 10); camera.updateProjectionMatrix();
   // the head: crouch/slide height, a walk bob in step with the footfalls, a dip when you land, a lean into strafes
   P.land = Math.max(0, (P.land || 0) - dt * 3.5);
   const amp = P.onGround && P.slideT <= 0 ? (P.bobAmp || 0) * (sprint ? 1.6 : 1) * (1 - P.aim * 0.8) : 0, ph = P.bob || 0;
-  const eye = 1.62 - (P.crouch || 0) * (P.slideT > 0 ? 0.72 : 0.5) - Math.sin(Math.min(1, P.land) * Math.PI) * 0.16;
+  const eye = 1.62 - (P.crouch || 0) * (P.diving || P.slideT > 0 ? 0.72 : 0.5) - Math.sin(Math.min(1, P.land) * Math.PI) * 0.16;
   camera.position.set(P.pos.x + Math.cos(P.yaw) * Math.sin(ph * 0.5) * 0.025 * amp, P.pos.y + eye - Math.abs(Math.sin(ph * 0.5)) * 0.045 * amp, P.pos.z - Math.sin(P.yaw) * Math.sin(ph * 0.5) * 0.025 * amp);
   if (P.shake > 0) { P.shake = Math.max(0, P.shake - dt * 1.6); const s = P.shake * P.shake * 0.12; camera.position.x += rand(-s, s); camera.position.y += rand(-s, s); camera.position.z += rand(-s, s); }
   const strafe = (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0) + touch.x + pad.x;
@@ -2265,7 +2389,7 @@ function interactions(dt) {
     const s = P.slots[P.cur];
     if (lanzon.busy > 0) prompt = 'The Lanzón is listening…';
     else if (s && !s.pap) { prompt = `Press <b>E</b> to offer your ${WEAPONS[s.id].name} to the Lanzón · <b>${PAP_COST}</b>`; act = useLanzon; }
-    else if (s) prompt = 'The Lanzón has already blessed this weapon';
+    else if (s) { prompt = `Press <b>E</b> to call ${s.mod ? 'a different god' : 'a god'} into ${weaponStats(s).name} (fire, thunder or frost) · <b>${GOD_COST}</b>`; act = useLanzon; }
   }
   if (near(M.altar.pos, 2.1)) {
     if (G.quest === 0) prompt = M.story.bowlsCold;
@@ -2491,15 +2615,32 @@ const trapPrompt = (t) => t.state === 'ready'
 // burn, the pedestal in the rotunda wakes, and there you can call the Shaman.
 const SOULS = 12;
 const souls = [], bossOrbs = [];
-let slamRing = null, bossFall = null;
+let slamRing = null, slamFill = null, mouthGlow = null, bossFall = null, warnWas = '';
+// the Shaman's leap: it follows you until LOCK, the circle on the floor then stays put, and it drops at FALL.
+// From the lock you have time to walk out of the circle, which is exactly as wide as the blow.
+const SLAM = { lock: 1.2, fall: 1.95, land: 2.15, end: 3.6, r: 3.6 };
+function buildBossFx() {
+  const mat = () => new THREE.MeshBasicMaterial({ color: '#ff3a10', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false });
+  slamRing = new THREE.Mesh(new THREE.RingGeometry(SLAM.r - 0.28, SLAM.r, 64).rotateX(-Math.PI / 2), mat());
+  slamFill = new THREE.Mesh(new THREE.CircleGeometry(SLAM.r - 0.28, 48).rotateX(-Math.PI / 2), mat());
+  slamRing.add(slamFill); slamRing.visible = false; scene.add(slamRing);
+  mouthGlow = glowSprite('#ff7a2a', 1); mouthGlow.visible = false;
+  hornRing = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 72).rotateX(-Math.PI / 2), mat()); hornRing.material.color.set('#ffd9a0'); hornRing.visible = false; scene.add(hornRing);
+}
+function clearBossFx() {
+  for (const o of bossOrbs) { scene.remove(o.s); scene.remove(o.core); } bossOrbs.length = 0;
+  if (slamRing) slamRing.visible = mouthGlow.visible = false;
+  warn('');
+}
+// what it is about to do, in words, under its health bar
+function warn(t, good) { if (t === warnWas) return; warnWas = t; const el = $('#warn'); el.innerHTML = t; el.style.display = t ? 'block' : 'none'; el.classList.toggle('good', !!good); }
 let PLAZA = new V3(34, 0, 0), ARENA_R = 10; // set from the map at boot (M.arena, M.arenaR)
 function resetQuest() {
   for (const b of M.bowls) { b.souls = 0; b.lit = false; b.k = 0.3; b.base = 2.5; b.pl?.color.set('#ff4a20'); }
   G.quest = 0; G.boss = null; G.questHint = false; bossFall = null;
   M.altar.mat.emissiveIntensity = 0; M.altar.light.intensity = 0;
   for (const s of souls) scene.remove(s.s); souls.length = 0;
-  for (const o of bossOrbs) scene.remove(o.s); bossOrbs.length = 0;
-  if (slamRing) slamRing.visible = false;
+  clearBossFx();
   for (const d of M.doors) d.sealed = false;
   if (M.altar.statue) M.altar.statue.visible = true;
   $('#bossbar').classList.add('hidden');
@@ -2558,6 +2699,7 @@ function soulArrives(b) {
 // ---- The Shaman
 function summonBoss() {
   G.quest = 2;
+  G.bossSave = { perks: P.perks.slice(), pos: P.pos.clone(), yaw: P.yaw }; // for the second try
   for (const t of M.traps) restTrap(t);
   // the guardians fall back into the earth; the rotunda is sealed behind you
   for (const z of zombies) if (z.alive) { dust(z.pos.clone().setY(0.4), 3, '#5a4a38', 1); respawnZombie(z); }
@@ -2573,6 +2715,25 @@ function summonBoss() {
   sfx.roar(1.8); sfx.horn(false); flash(0.4);
   banner(M.story.boss, M.story.bossSub);
   $('#bossbar').classList.remove('hidden'); $('#bossbar .bar i').style.width = '100%';
+}
+// Fallen to the Shaman: one more try, straight back into the fight, with your weapons, full pouches and the blessings you woke it with.
+const canRetry = () => G.quest === 2 && !!G.boss && !G.bossRetried;
+function retryBoss() {
+  const s = G.bossSave;
+  G.bossRetried = true;
+  for (const z of zombies) { z.alive = false; scene.remove(z.root); unsnare(z); if (z.window?.user === z) z.window.user = null; }
+  zombies.length = 0;
+  for (const p of projectiles) scene.remove(p.m); projectiles.length = 0;
+  clearBossFx(); G.boss = null;
+  if (P.drinkShrine) { P.drinkShrine.held.visible = true; P.drinkShrine = null; }
+  Object.assign(P, { perks: [...new Set([...s.perks, ...P.perks])].slice(0, MAX_PERKS), hurtT: 9, fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, slideT: 0, aim: 0, pitch: 0, yaw: s.yaw, drinkT: 0, hornT: 0, diving: false, grabT: 0, grabber: null, shake: 0, lastGood: null });
+  P.maxHp = P.perks.includes('stone') ? 250 : 100; P.hp = P.maxHp;
+  for (const w of P.slots) { const q = weaponStats(w); w.mag = q.mag; w.res = q.res; }
+  P.pos.copy(s.pos); P.vel.set(0, 0, 0); hitFrom.length = 0;
+  G.hornN = HORN.need();
+  renderPerks(); buildViewmodel(); lightSnap = true;
+  summonBoss();
+  P.invT = 3;
 }
 function bossHurt(z) {
   $('#bossbar .bar i').style.width = `${clamp(z.hp / z.maxHp, 0, 1) * 100}%`;
@@ -2603,12 +2764,18 @@ function updateBoss(z, dt, toP, dist) {
         if (z.atkT <= 0) {
           if (z.pending > 0) { z.pending--; z.mode = 'summon'; z.mt = 0; z.called = 0; sfx.roar(1.2); }
           else if (P.pos.distanceTo(PLAZA) < ARENA_R * 0.98 && Math.random() < 0.42) { z.mode = 'slam'; z.mt = 0; z.target = P.pos.clone().setY(0); sfx.roar(1); }
-          else { z.mode = 'spit'; z.mt = 0; z.shots = z.angry ? 6 : 4; }
+          else { z.mode = 'spit'; z.mt = z.wind = z.angry ? 0.65 : 0.85; z.shots = z.angry ? 6 : 4; sfx.charge(panOf(z.pos)); }
         }
         break;
       }
       case 'spit': { // gouts of burning cinnabar from the mouth
         z.mt -= dt;
+        if (z.wind) { // first it draws breath: the mouth lights up, brighter and brighter
+          const k = clamp(1 - z.mt / z.wind, 0, 1);
+          mouthGlow.visible = true; mouthGlow.scale.setScalar(0.4 + 2.2 * k); mouthGlow.material.opacity = 0.35 + 0.65 * k;
+          mouthGlow.position.set(z.pos.x + Math.sin(z.yaw) * z.h * 0.36, z.root.position.y + z.h * 0.24, z.pos.z + Math.cos(z.yaw) * z.h * 0.36);
+          if (z.mt <= 0) { z.wind = 0; mouthGlow.visible = false; }
+        }
         if (z.mt <= 0 && z.shots > 0) {
           z.shots--; z.mt = z.angry ? 0.26 : 0.36;
           const fwd = new V3(Math.sin(z.yaw), 0, Math.cos(z.yaw));
@@ -2624,29 +2791,29 @@ function updateBoss(z, dt, toP, dist) {
       }
       case 'slam': { // up out of reach, over you, and down
         z.mt += dt;
-        if (!slamRing) {
-          slamRing = new THREE.Mesh(new THREE.RingGeometry(2.6, 3.4, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ff3a10', transparent: true, opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false }));
-          scene.add(slamRing);
-        }
-        if (z.mt < 1.2) { // rise and track
+        if (z.mt < SLAM.lock) { // rise and track
           z.target.lerp(P.pos.clone().setY(0), Math.min(1, dt * 3));
           const off = z.target.clone().sub(PLAZA); if (off.length() > ARENA_R * 0.74) off.setLength(ARENA_R * 0.74); z.target.copy(PLAZA).add(off);
           ty = 7.5; _w.subVectors(z.target, z.pos).setY(0); z.pos.addScaledVector(_w, Math.min(1, dt * 4));
-        } else if (z.mt < 1.75) { ty = 7.5; } // hang there
-        else if (z.mt < 1.95) { ty = 0.15; } // fall
+        } else if (z.mt < SLAM.fall) { ty = 7.5; } // hang there
+        else if (z.mt < SLAM.land) { ty = 0.15; } // fall
         else if (!z.landed) {
           z.landed = true; z.root.position.y = 0.15;
           sfx.slam(); P.shake = 1.1; flash(0.15);
           for (let k = 0; k < 16; k++) { const a = (k / 16) * TAU; dust(z.pos.clone().add(new V3(Math.cos(a) * 2.5, 0.2, Math.sin(a) * 2.5)), 1, '#6a5a48', 2, 0.5); }
           burst(z.pos.clone().setY(0.3), 30, '#3a2e22', 7, 1.8, 3);
           const d = Math.hypot(P.pos.x - z.pos.x, P.pos.z - z.pos.z);
-          if (d < 3.6 && P.pos.y < 1.2) hurtPlayer(Math.round(90 * (1 - d / 5)), z.pos, 7);
+          if (d < SLAM.r && P.pos.y < 1.2) hurtPlayer(Math.round(90 * (1 - d / 5)), z.pos, 7);
         }
-        slamRing.visible = z.mt < 1.95;
+        slamRing.visible = z.mt < SLAM.land;
         slamRing.position.set(z.target.x, 0.04, z.target.z);
-        slamRing.material.opacity = 0.35 + 0.35 * Math.sin(G.time * 18);
-        if (z.mt >= 1.95) ty = 0.15;
-        if (z.mt > 3.4) { z.mode = 'hover'; z.landed = false; z.atkT = rand(2, 3); } // lingers low, dazed: shoot the face
+        { // blinking red while it follows you; once it stays put it turns gold and fills up until the blow
+          const set = z.mt >= SLAM.lock, k = clamp((z.mt - SLAM.lock) / (SLAM.land - SLAM.lock), 0, 1);
+          slamRing.material.color.set(set ? '#ffb03a' : '#ff3a10'); slamRing.material.opacity = set ? 0.95 : 0.5 + 0.3 * Math.sin(G.time * 18);
+          slamFill.scale.setScalar(Math.max(0.02, k)); slamFill.material.opacity = set ? 0.4 : 0;
+        }
+        if (z.mt >= SLAM.land) ty = 0.15;
+        if (z.mt > SLAM.end) { z.mode = 'hover'; z.landed = false; z.atkT = rand(2, 3); } // lingers low, dazed: shoot the face
         break;
       }
       case 'summon': { // the god breathes out guardians from the rotunda floor
@@ -2660,10 +2827,12 @@ function updateBoss(z, dt, toP, dist) {
         break;
       }
     }
+    warn(z.mode === 'spit' ? '<b>Fire</b> · keep moving sideways' : z.mode === 'summon' ? '<b>It calls guardians</b> from the floor'
+      : z.mode !== 'slam' ? '' : z.mt < SLAM.land ? '<b>It is coming down</b> · get out of the circle' : '<b>It is dazed</b> · hit its face now', z.mode === 'slam' && z.mt >= SLAM.land);
     // height: quick on the way down, slow going up
     const yr = ty < z.root.position.y ? (z.mode === 'slam' ? 40 : 3) : 2.2;
     z.root.position.y += (ty - z.root.position.y) * Math.min(1, dt * yr);
-    if (z.mode !== 'slam' || z.mt < 1.2) { let dy = Math.atan2(toP.x, toP.z) - z.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); z.yaw += dy * Math.min(1, dt * 2.5); }
+    if (z.mode !== 'slam' || z.mt < SLAM.lock) { let dy = Math.atan2(toP.x, toP.z) - z.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); z.yaw += dy * Math.min(1, dt * 2.5); }
     // a head the size of a house: you cannot stand inside it, and touching it burns
     if (z.root.position.y < 2.2 && dist < z.r + 0.4) { // the god gives way (moving you could put you inside a wall)
       const push = toP.clone().normalize(); z.pos.x = P.pos.x - push.x * (z.r + 0.4); z.pos.z = P.pos.z - push.z * (z.r + 0.4);
@@ -2692,6 +2861,7 @@ function updateBossFx(dt) {
     }
   }
   if (slamRing && (!G.boss || G.boss.mode !== 'slam')) slamRing.visible = false;
+  if (!G.boss && warnWas) { warn(''); mouthGlow.visible = false; }
   // the god's fall: it shudders, sinks and bursts
   if (bossFall) {
     const f = bossFall, z = f.z; f.t += dt;
@@ -2748,12 +2918,13 @@ function showBest() {
 }
 
 // ---------------------------------------------------------------- HUD
+let hornWas = '';
 function updateHud(dt) {
   $('#pts').textContent = G.points;
   const s = P.slots[P.cur];
   if (s) {
     const w = weaponStats(s);
-    $('#wname').textContent = w.name; $('#wname').classList.toggle('pap', !!s.pap);
+    $('#wname').textContent = w.name + (s.mod ? ` · ${GODS[s.mod].tag}` : ''); $('#wname').classList.toggle('pap', !!s.pap); $('#wname').classList.toggle('mod', !!s.mod); $('#wname').style.color = s.mod ? GODS[s.mod].color : '';
     $('#mag').textContent = s.mag; $('#res').textContent = s.res;
     $('#ammo').classList.toggle('low', s.mag <= Math.ceil(w.mag / 4));
     $('#slots').textContent = P.slots.length < 2 ? '' : P.slots.map((x, i) => (i === P.cur ? '▸ ' : '  ') + weaponStats(x).name).join('   ');
@@ -2764,9 +2935,21 @@ function updateHud(dt) {
   { // blood at the edges that thickens as you get hurt, flares on each hit and pulses when you're close to dying
     const lost = clamp((P.maxHp - P.hp) / (P.maxHp * 0.75), 0, 1), hit = clamp(1 - P.hurtT / 0.35, 0, 1);
     const pulse = P.hp < P.maxHp * 0.4 ? 0.12 * (0.5 + 0.5 * Math.sin(G.time * 7.5)) : 0;
-    $('#vignette').style.opacity = clamp(lost * 0.85 + hit * 0.35 + pulse, 0, 1);
+    $('#vignette').style.opacity = clamp(lost * 0.85 + hit * 0.35 + pulse, 0.004, 1); // (never quite gone: laying it over the picture afresh made the browser miss 5 frames at your first wound)
   }
   $('#grab').style.opacity = P.grabT > 0 ? 1 : 0;
+  { // a red arc on the side each blow came from, turning with your head
+    const els = $('#hits').children, sn = Math.sin(P.yaw), cs = Math.cos(P.yaw);
+    for (let i = 0; i < 3; i++) {
+      const h = hitFrom[i]; if (!h) { if (els[i].on) { els[i].on = false; els[i].style.opacity = 0; } continue; }
+      h.t -= dt; const dx = h.x - P.pos.x, dz = h.z - P.pos.z;
+      els[i].on = true; els[i].style.opacity = clamp(h.t / 0.6, 0, 1); els[i].style.transform = `rotate(${Math.atan2(dx * cs - dz * sn, -dx * sn - dz * cs)}rad)`;
+    }
+    while (hitFrom.length && hitFrom.at(-1).t <= 0) hitFrom.pop();
+    if (medalT > 0) { medalT -= dt; $('#medal').style.opacity = clamp(medalT / 0.4, 0, 1); }
+    const k = Math.round(100 * Math.min(1, (G.hornN || 0) / HORN.need())), key = pad.on ? pad.label('LB') : 'Q';
+    if (k + key !== hornWas) { hornWas = k + key; const el = $('#horn'); el.style.setProperty('--k', k); el.classList.toggle('ready', k >= 100); el.lastElementChild.textContent = key; touch.hornReady(k >= 100); }
+  }
   if (hitT > 0) { hitT -= dt; if (hitT <= 0) $('#hitmark').style.opacity = 0; }
   flashV = Math.max(0, flashV - dt * 2.5); $('#flash').style.opacity = flashV;
   if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) $('#banner').classList.remove('show'); }
@@ -2786,8 +2969,9 @@ function resetGame() {
   G.trapHint = false;
   M.zoneOpen = M.zoneOpen0.slice();
   for (const w of M.windows) { w.n = w.max; w.user = null; w.blocks.forEach((b, k) => { b.visible = true; b.position.copy(w.home[k]); b.rotation.x = 0; }); }
-  Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: 4, powers: {}, boxUses: 0, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
-  Object.assign(P, { hp: 100, maxHp: 100, hurtT: 9, slots: [], cur: 0, melee: 'macana', fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, aim: 0, pitch: 0, yaw: M.start.yaw, perks: [], drinkT: 0, grabT: 0, grabber: null, invT: 0 });
+  Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: tips.first ? 14 : 4, bossRetried: false, bossSave: null, hornN: 0, hornUses: 0, multi: 0, multiT: -9, powers: {}, boxUses: 0, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
+  Object.assign(P, { hp: 100, maxHp: 100, hurtT: 9, slots: [], cur: 0, melee: 'macana', fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, aim: 0, pitch: 0, yaw: M.start.yaw, perks: [], drinkT: 0, hornT: 0, diving: false, slideT: 0, grabT: 0, grabber: null, invT: 0 });
+  hitFrom.length = 0; hornAge = 9;
   renderPerks();
   if (bossFall && !bossFall.burst) scene.remove(bossFall.z.root);
   resetQuest(); resetChallenges();
@@ -2807,6 +2991,10 @@ function resetGame() {
 function gameOver() {
   G.state = 'over';
   saveBest();
+  const again = canRetry();
+  if (again) $('#overBoss').innerHTML = `The Shaman had <b>${Math.max(1, Math.round(G.boss.hp / G.boss.maxHp * 100))}%</b> of its strength left. You get one more try, with your weapons, your blessings and full pouches.`;
+  for (const id of ['#overBoss', '#btnBoss']) $(id).classList.toggle('hidden', !again);
+  $('#btnAgain').textContent = again ? 'START OVER' : 'TRY AGAIN'; $('#btnAgain').classList.toggle('big', !again);
   document.exitPointerLock?.();
   sfx.horn(true);
   $('#hud').classList.add('hidden');
@@ -2860,7 +3048,7 @@ function loop(now) {
     else if (G.breakT > 0) { G.breakT -= dt; if (G.breakT <= 0) startRound(); }
     else {
       G.spawnT -= dt;
-      if (G.spawnT <= 0) { trySpawn(); G.spawnT = Math.max(0.45, 2.0 - G.round * 0.12); }
+      if (G.spawnT <= 0) { trySpawn(); G.spawnT = Math.max(0.4, (2.0 - G.round * 0.12) * (1 - heat() * 0.5)); }
       if (G.tanksLeft > 0) {
         G.tankT -= dt;
         if (G.tankT <= 0) {
@@ -2878,6 +3066,7 @@ function loop(now) {
     updateBlocks(dt);
     updateDoors(dt);
     updateTraps(dt);
+    updateHorn(dt);
     updateBox(dt);
     updateLanzon(dt);
     updateFog(dt);
@@ -2896,6 +3085,7 @@ function loop(now) {
     updateHud(dt);
     if (ac) { fluteT -= dt; if (fluteT < 0) { fluteT = rand(25, 50); flute(); } }
   }
+  tips.tick(dt, G.state === 'play' && !touch.blocked);
   updateFx(dt);
   updateAtmos(dt);
   updateLightPool(dt);
@@ -2924,8 +3114,10 @@ addEventListener('keydown', (e) => {
   if (G.state !== 'play') return;
   if (e.code === 'KeyR') startReload();
   if (e.code === 'KeyV' || e.code === 'KeyF') melee();
+  if (e.code === 'KeyQ') blowHorn();
   if (e.code === 'Digit1' || e.code === 'Digit2') swapTo(e.code === 'Digit1' ? 0 : 1);
   if (e.code === 'KeyM') toggleMute();
+  if (e.code === 'KeyT') tips.skip();
   if (e.code === 'Space') P.jumpBuf = 0.15;
   if (e.code === 'KeyP') pause();
   if (['Space', 'Tab'].includes(e.code)) e.preventDefault();
@@ -2939,9 +3131,10 @@ addEventListener('wheel', (e) => { if (G.state === 'play' && P.slots.length > 1)
 // a second of pressing Esc or switching windows). That must never switch on the edge-turning fallback for good, or the
 // free cursor resting at a screen edge spins the view in circles: once the lock has worked, a refusal just pauses and
 // the next click asks again. Only a page that has never got the lock (an embedded preview) uses the fallback.
-const touch = createTouch({ G, P, keys, mouse, reload: startReload, club: melee, jump: () => { P.jumpBuf = 0.15; }, swap: () => { if (P.slots.length > 1) swapTo((P.cur + 1) % P.slots.length); }, pause: () => pause() });
-const pad = createPad({ G, P, keys, mouse, touch, reload: startReload, club: melee, jump: () => { P.jumpBuf = 0.15; }, swap: () => { if (P.slots.length > 1) swapTo((P.cur + 1) % P.slots.length); }, pause: () => pause(), resume: () => resume(),
+const touch = createTouch({ G, P, keys, mouse, reload: startReload, club: melee, horn: blowHorn, jump: () => { P.jumpBuf = 0.15; }, swap: () => { if (P.slots.length > 1) swapTo((P.cur + 1) % P.slots.length); }, pause: () => pause() });
+const pad = createPad({ G, P, keys, mouse, touch, reload: startReload, club: melee, horn: blowHorn, jump: () => { P.jumpBuf = 0.15; }, swap: () => { if (P.slots.length > 1) swapTo((P.cur + 1) % P.slots.length); }, skip: () => tips.skip(), pause: () => pause(), resume: () => resume(),
   wake: () => { if (ac && ac.state !== 'running') ac.resume(); }, lost: () => { $('#pauseQuest').innerHTML = '<b>The controller disconnected.</b> Turn it back on and press any button, or carry on with ' + (PHONE ? 'your thumbs' : 'the keyboard and mouse') + '.<br>' + $('#pauseQuest').innerHTML; } });
+const tips = createTips({ G, P, zombies, drops, touch, pad, hornReady, map: () => M, box: () => box, banner: () => bannerT > 0 });
 // another app, a call or a locked screen: hold the game and its sound
 document.addEventListener('visibilitychange', () => { if (document.hidden && touch.on) { pause(); ac?.suspend?.(); } else if (!document.hidden && ac && ac.state !== 'running') ac.resume(); });
 // a phone short of memory can drop the graphics: say so instead of leaving a black screen
@@ -3069,6 +3262,7 @@ $('#btnRestart').onclick = () => { $('#pause').classList.add('hidden'); resetGam
 $('#btnMute').onclick = toggleMute;
 $('#sens').oninput = (e) => { P.sens = +e.target.value; savePrefs(); };
 $('#btnAgain').onclick = () => { $('#over').classList.add('hidden'); $('#hud').classList.remove('hidden'); resetGame(); G.state = 'play'; requestLock(); };
+$('#btnBoss').onclick = () => { $('#over').classList.add('hidden'); $('#hud').classList.remove('hidden'); retryBoss(); G.state = 'play'; requestLock(); last = performance.now(); };
 $('#btnPlay').onclick = () => {
   audioInit();
   requestLock(); // now, while the click still counts as one
@@ -3114,11 +3308,12 @@ function warmUp() {
     for (const m of made) { m.traverse((o) => { o.frustumCulled = true; }); m.removeFromParent(); }
   });
   // the hands fitted round each shrine's vessel, so the first drink never stalls
-  for (const sh of M.shrines) if (sh.held) steps.push(() => {
+  hornSh = { perk: '_horn', held: WM.conchMesh(), size: 0.27 };
+  for (const sh of [...M.shrines, hornSh]) if (sh.held) steps.push(() => {
     const h = heldVessel(sh), was = h.parent, on = []; h.traverse((o) => { if (o.frustumCulled) { on.push(o); o.frustumCulled = false; } }); vmScene.add(h);
     into(null, inHands);
     const l = new THREE.PointLight('#fff', 0.1); vmScene.add(l); into(null, inHands); l.removeFromParent(); // and while a glowing weapon lights the hands
-    icon(PERKS[sh.perk].img); for (const o of on) o.frustumCulled = true; if (was) was.add(h); else h.removeFromParent();
+    if (sh !== hornSh) icon(PERKS[sh.perk].img); for (const o of on) o.frustumCulled = true; if (was) was.add(h); else h.removeFromParent();
   });
   for (const t of types) steps.push(() => {
     let src = null; A.models[t].traverse((o) => { if (o.isMesh && !src) src = o; });
@@ -3134,7 +3329,9 @@ function warmUp() {
   steps.push(() => {
     holder.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0.55, depthWrite: false })), new THREE.Mesh(markGeo, markMat));
     for (const o of [...shardLots, feet]) { o.setMatrixAt(0, _fm.makeTranslation(0, -200, 0)); o.instanceMatrix.needsUpdate = true; o.count = 1; }
+    buildBossFx(); slamRing.position.set(0, -200, 0); mouthGlow.position.set(0, -199, 0); slamRing.visible = mouthGlow.visible = true; // and the Shaman's warnings
     into(world(), () => renderer.render(scene, eye));
+    slamRing.visible = mouthGlow.visible = false;
     for (const o of [...shardLots, feet]) o.count = 0;
     scene.remove(holder);
   });
@@ -3153,8 +3350,11 @@ function warmUp() {
   };
   { // the browser prepares its own effects (glowing letters, the banner's fade) the first time each is shown: show them now, far too faint to see
     const hud = $('#hud'), b = $('#banner'), pr = $('#prompt'), was = [b.innerHTML, pr.innerHTML];
-    hud.style.opacity = 0.004; hud.classList.remove('hidden'); b.innerHTML = 'ROUND 1<small>the collection wakes</small>'; b.classList.add('show'); pr.innerHTML = 'Press <b>E</b>'; pr.style.display = 'block';
-    setTimeout(() => { b.classList.remove('show'); [b.innerHTML, pr.innerHTML] = was; pr.style.display = 'none'; hud.style.opacity = ''; if (G.state === 'title' || G.state === 'loading') hud.classList.add('hidden'); }, 900);
+    hud.classList.add('warm'); hud.classList.remove('hidden'); b.innerHTML = 'ROUND 1<small>the collection wakes</small>'; b.classList.add('show'); pr.innerHTML = 'Press <b>E</b>'; pr.style.display = 'block';
+    $('#medal').textContent = '3 at once'; floatPts('+10'); floatPts('-10', true);
+    // first all of it as one faint picture, then the hit mark, the red edges and the blow arcs each fading alone, as they do in a fight
+    setTimeout(() => { hud.classList.replace('warm', 'warm2'); $('#hitmark').classList.add('head'); floatPts('+10'); }, 450);
+    setTimeout(() => { hud.classList.remove('warm', 'warm2'); $('#hitmark').classList.remove('head'); b.classList.remove('show'); [b.innerHTML, pr.innerHTML] = was; pr.style.display = 'none'; if (G.state === 'title' || G.state === 'loading') hud.classList.add('hidden'); }, 900);
   }
   const idle = () => { if (steps.length && G.state === 'title') { one(); setTimeout(idle, 40); } };
   setTimeout(idle, 300);
@@ -3410,10 +3610,11 @@ function batchStatic() {
       $('#btnPlay').after(p);
     }
   }
+  { const im = A.img.conch?.image; if (im) $('#horn i').style.backgroundImage = `url(${cutout(im, 128, 118 / Math.max(im.width, im.height)).toDataURL()})`; }
   showBest();
   resetQuest();
   $('#loading').classList.add('hidden');
   G.state = 'title';
   requestAnimationFrame(loop);
-  window.__z = { pad, post, fx, feet, get warmLeft() { return warm?.left; }, get shadowNow() { return renderer.shadowMap.autoUpdate; }, pool, slots, GPU, WEAK, bloom, grade, cullRooms, groupRooms, seenRooms, get roomGroups() { return roomGroups; }, touch, mouse, keys, get quality() { return quality; }, get prCeil() { return prCeil; }, get prStuck() { return prStuck; }, watchPerf, staticCandidates, get prScale() { return prScale; }, G, P, M, updateZombies, updateFlow, studies, chCleared, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
+  window.__z = { blowHorn, HORN, GODS, godStrike, hornReady, hitFrom, get lanzon() { return lanzon; }, useLanzon, tips, retryBoss, hurtPlayer, SLAM, heat, get slamRing() { return slamRing; }, pad, post, fx, feet, get warmLeft() { return warm?.left; }, get shadowNow() { return renderer.shadowMap.autoUpdate; }, pool, slots, GPU, WEAK, bloom, grade, cullRooms, groupRooms, seenRooms, get roomGroups() { return roomGroups; }, touch, mouse, keys, get quality() { return quality; }, get prCeil() { return prCeil; }, get prStuck() { return prStuck; }, watchPerf, staticCandidates, get prScale() { return prScale; }, G, P, M, updateZombies, updateFlow, studies, chCleared, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
 })();

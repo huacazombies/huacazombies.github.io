@@ -12,7 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="style.css?v=59">
+<link rel="stylesheet" href="style.css?v=64">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -28,9 +28,12 @@
   <div id="hitmark"></div>
   <div id="vignette"></div>
   <div id="flash"></div>
+  <div id="hits"><i></i><i></i><i></i></div>
+  <div id="medal"></div>
   <div id="round"><canvas id="quipu" width="260" height="120"></canvas><div id="roundNum">1</div></div>
   <div id="points"><span class="shell"></span><b id="pts">500</b><div id="ptsFloat"></div></div>
   <div id="weapon"><div id="wname">Huaraca</div><div id="ammo"><b id="mag">6</b> / <span id="res">48</span></div><div id="slots"></div></div>
+  <div id="horn"><i></i><kbd></kbd></div>
   <div id="powers"></div>
   <div id="perks"></div>
   <div id="grab"></div>
@@ -38,6 +41,7 @@
   <div id="label"></div>
   <div id="banner"></div>
   <div id="goals"><div id="challenge"></div><div id="quest"></div></div>
+  <div id="warn"></div>
   <div id="bossbar" class="hidden"><div class="name" id="bossName">THE TWO-FACED SHAMAN</div><div class="bar"><i></i></div></div>
 </div>
 
@@ -46,27 +50,28 @@
   <p class="tag" id="titleTag">The Precolumbian Museum, after closing. You stayed behind with the collection.<br>The collection is waking up. Beat each room's challenge to unlock the way into the next one.<br><span style="color:#e9c27a">To see the dawn: light the three incense burners with the guardians' souls, then wake the Two-Faced Shaman and break it.</span></p>
   <p id="best"></p>
   <button id="btnPlay" class="big">UNLOCK THE GALLERIES</button>
+  <button class="btnTut">SKIP TUTORIAL</button>
   <div class="controls keys">
-    <div><kbd>W A S D</kbd><span>move · <b>Shift</b> run · <b>Space</b> jump · <b>C</b> crouch (slide while running)</span></div>
+    <div><kbd>W A S D</kbd><span>move · <b>Shift</b> run · <b>Space</b> jump · <b>C</b> crouch · running, it slides · in the air, it dives</span></div>
     <div><kbd>Mouse</kbd><span>look · <b>left click</b> fire · <b>right click</b> aim</span></div>
     <div><kbd>R</kbd><span>reload</span></div>
     <div><kbd>E</kbd><span>buy · open shutters · study a piece · hold to rebuild barricades</span></div>
-    <div><kbd>V</kbd><span>macana (obsidian club) swing</span></div>
+    <div><kbd>V</kbd><span>macana (obsidian club) swing · <b>Q</b> shell trumpet, once it is charged</span></div>
     <div><kbd>1 2</kbd><span>switch weapon (or mouse wheel)</span></div>
   </div>
   <div class="controls fingers">
     <div><kbd>Left thumb</kbd><span>drag to walk · push further up to <b>run</b></span></div>
     <div><kbd>Right thumb</kbd><span>drag to look · hold <b>FIRE</b> and drag to shoot and aim together</span></div>
     <div><kbd>USE</kbd><span>buy · open shutters · study a piece · hold to rebuild barricades</span></div>
-    <div><kbd>DUCK</kbd><span>crouch, or slide while running · tap the <b>ammo</b> to switch weapon</span></div>
+    <div><kbd>DUCK</kbd><span>crouch · running, it slides · after a jump, it dives · tap the <b>ammo</b> to switch weapon</span></div>
   </div>
   <div class="controls padkeys">
     <div><kbd>Left stick</kbd><span>move · <b>click</b> it to run</span></div>
     <div><kbd>Right stick</kbd><span>look</span></div>
     <div><kbd data-pad="RT">RT</kbd><span>fire · <b data-pad="LT">LT</b> aim</span></div>
     <div><kbd data-pad="X">X</kbd><span>buy · open shutters · study · hold to rebuild · reload</span></div>
-    <div><kbd data-pad="A">A</kbd><span>jump · <b data-pad="B">B</b> crouch (slide while running)</span></div>
-    <div><kbd data-pad="RB">RB</kbd><span>macana swing · <b data-pad="Y">Y</b> switch weapon</span></div>
+    <div><kbd data-pad="A">A</kbd><span>jump · <b data-pad="B">B</b> crouch · running, it slides · in the air, it dives</span></div>
+    <div><kbd data-pad="RB">RB</kbd><span>macana swing · <b data-pad="LB">LB</b> shell trumpet · <b data-pad="Y">Y</b> switch weapon</span></div>
   </div>
   <p class="fine padhint">Got a controller? Plug it in or pair it by Bluetooth, on a computer or a phone, and press any button.</p>
   <p class="fine">Kill guardians for <b>Spondylus shells</b>, the sacred currency of the Andes. Spend them on shutters, weapons and the Shell Lord.</p>
@@ -76,13 +81,14 @@
 <div id="pause" class="screen hidden dim">
   <h2>PAUSED</h2>
   <button id="btnResume" class="big">RESUME</button>
-  <div class="row"><button id="btnRestart">RESTART</button><button id="btnMute">SOUND: ON</button></div>
+  <div class="row"><button id="btnRestart">RESTART</button><button id="btnMute">SOUND: ON</button><button class="btnTut">SKIP TUTORIAL</button></div>
   <div class="row"><label>Look sensitivity <input id="sens" type="range" min="0.3" max="2.5" step="0.05" value="1"></label></div>
   <div class="row"><label>Volume <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8"></label><button id="btnQuality">GRAPHICS: HIGH</button></div>
   <div class="row padonly"><button id="btnInvert">CONTROLLER LOOK: NORMAL</button></div>
   <p id="pauseQuest" class="fine"></p>
   <p class="fine guide"><b>The Shell Lord</b> (the mystery box: the Wari shell lord under the pillar of light): pay him 950 shells for a random weapon. He moves on after a few trades.<br>
-  <b>The Lanzón cast</b> (in the Chavín hall, east of the rotunda): 5000 shells to awaken the weapon in your hands.<br>
+  <b>The Lanzón cast</b> (in the Chavín hall, east of the rotunda): 5000 shells to awaken the weapon in your hands. Bring it back and 2500 more call a god into it: Inti burns, Illapa stuns, the Apu freezes.<br>
+  <b>The shell trumpet</b>: breaking guardians charges it. Blow it and everything around you is thrown back and stunned.<br>
   <b>Traps</b>: four doorways have a lever beside them, on both sides. Lead a crowd through, then pull it: fire (1000 shells) or a falling shutter (500). They hurt you too.<br>
   <b>Shrines</b>: drink for a blessing, up to four. Health comes back on its own a few seconds after you stop taking hits.</p>
   <div id="credits" class="fine"></div>
@@ -92,6 +98,8 @@
   <h2 id="overH">THE COLLECTION KEEPS YOU</h2>
   <p id="overSub"></p>
   <table id="overStats"></table>
+  <p id="overBoss" class="tag hidden"></p>
+  <button id="btnBoss" class="big hidden">FACE THE SHAMAN AGAIN</button>
   <button id="btnAgain" class="big">TRY AGAIN</button>
 </div>
 
@@ -105,6 +113,14 @@
 
 <div id="loading" class="screen"><div class="logo small">HUACA <span>A NIGHT AT THE MUSEUM</span></div><p id="loadText">Lighting the torches…</p></div>
 
-<script type="module" src="game.js?v=112"></script>
+<script>
+// a game file that never arrived (a dropped connection): load the page again once by itself, then say so instead of waiting for ever
+window.loadFailed = () => {
+  let n = 9; try { n = +(sessionStorage.getItem('huacaRetry') || 0); sessionStorage.setItem('huacaRetry', n + 1); } catch (e) { /* private mode */ }
+  if (!n) return setTimeout(() => location.reload(), 1200);
+  const t = document.getElementById('loadText'); t.textContent = 'The connection dropped while the museum was opening. Tap here to try again.'; t.style.cursor = 'pointer'; t.onclick = () => location.reload();
+};
+</script>
+<script type="module" src="game.js?v=121" onerror="loadFailed()" onload="try { sessionStorage.removeItem('huacaRetry') } catch (e) {}"></script>
 </body>
 </html>

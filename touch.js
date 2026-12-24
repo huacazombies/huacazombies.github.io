@@ -7,11 +7,11 @@ export const PHONE = params.has('touch') || matchMedia('(pointer: coarse)').matc
 
 const BUTTONS = [
   ['fire', 'FIRE'], ['aim', 'AIM'], ['reload', 'RELOAD'], ['club', 'CLUB'],
-  ['jump', 'JUMP'], ['duck', 'DUCK'], ['use', 'USE'], ['swap', ''], ['pause', 'II'],
+  ['horn', 'HORN'], ['jump', 'JUMP'], ['duck', 'DUCK'], ['use', 'USE'], ['swap', ''], ['pause', 'II'],
 ];
 const R = 52; // how far the stick travels, px
 
-// game: { G, P, keys, mouse, reload, club, jump, swap, pause }
+// game: { G, P, keys, mouse, reload, club, horn, jump, swap, pause }
 export function createTouch(game) {
   const { G, P, keys, mouse } = game;
   const T = { on: PHONE, x: 0, y: 0, run: false, looking: 0, onTarget: false, blocked: false };
@@ -72,6 +72,7 @@ export function createTouch(game) {
     else if (kind === 'use') keys.add('KeyE');
     else if (kind === 'reload') game.reload();
     else if (kind === 'club') game.club();
+    else if (kind === 'horn') game.horn();
     else if (kind === 'jump') { keys.delete('KeyC'); slideT = 0; game.jump(); }
     else if (kind === 'swap') game.swap();
     else if (kind === 'pause') game.pause();
@@ -123,6 +124,7 @@ export function createTouch(game) {
     btn.swap.classList.toggle('two', P.slots.length > 1);
     return false;
   };
+  T.hornReady = (v) => { btn.horn.classList.toggle('can', v); };
   T.canUse = (can) => { btn.use.classList.toggle('can', can); };
   T.words = (s) => (T.on ? s.replace(/(Press|Hold) <b>E<\/b>/g, (m, w) => `${w === 'Press' ? 'Tap' : 'Hold'} <b>USE</b>`) : s);
   return T;

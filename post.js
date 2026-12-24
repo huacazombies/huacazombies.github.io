@@ -155,6 +155,7 @@ export function createPost(renderer, scene, camera, samples = 4) {
   const pass = (mat, to) => { quad.material = mat; renderer.setRenderTarget(to); quad.render(renderer); };
   const moonPos = new THREE.Vector3(), moonAt = new THREE.Vector3();
 
+  let primed = false;
   const post = {
     target, bloom, grade, level: 2, moon: null, halfU,
     setSize(w, h) {
@@ -174,6 +175,7 @@ export function createPost(renderer, scene, camera, samples = 4) {
         halfU.moonOn.value = map ? 1 : 0;
         if (map) { halfU.tMoon.value = map; halfU.moonMat.value.copy(m.shadow.matrix); halfU.moonDir.value.copy(moonPos.setFromMatrixPosition(m.matrixWorld)).sub(moonAt.setFromMatrixPosition(m.target.matrixWorld)).normalize(); }
         halfU.time.value = grade.uniforms.time.value % 1000;
+        if (!primed) { primed = true; for (const m of Object.values(halfMats)) pass(m, half); } // every level drawn once at the start, so stepping down on a slow computer costs nothing
         pass(halfMats[post.level], half); pass(joinMat, lit); out = lit;
       }
       bloom.render(renderer, null, out, 0, false);

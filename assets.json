@@ -301,15 +301,15 @@
   },
   "janus": {
    "source": "proto-nazca-janus-shaman-effigy-vessel",
-   "title": "Double-faced Janus shaman effigy vessel",
+   "title": "Two-faced Proto-Nazca bottle with a hand at the mouth",
    "culture": "Proto-Nazca (Nasca 1)",
    "date": "Last firing",
    "accession": "PC 2024.173",
    "url": "https://precolumbian.com/collection/proto-nazca-janus-shaman-effigy-vessel.html",
    "size": [
-    0.207,
+    0.2072,
     0.2585,
-    0.1981
+    0.1985
    ]
   },
   "lord": {
@@ -1768,6 +1768,32 @@
    "px": [
     1024,
     160
+   ]
+  },
+  "conch": {
+   "source": "maya-marine-conch-shell-trumpet",
+   "title": "Maya ceremonial marine conch shell trumpet",
+   "culture": "Maya",
+   "date": "Classic period, about 500–800 CE",
+   "accession": "PC 2026.217",
+   "url": "https://precolumbian.com/collection/maya-marine-conch-shell-trumpet.html",
+   "file": "photo-01.jpg",
+   "px": [
+    320,
+    184
+   ]
+  },
+  "m_shell": {
+   "source": "maya-marine-conch-shell-trumpet",
+   "title": "Maya ceremonial marine conch shell trumpet",
+   "culture": "Maya",
+   "date": "Classic period, about 500–800 CE",
+   "accession": "PC 2026.217",
+   "url": "https://precolumbian.com/collection/maya-marine-conch-shell-trumpet.html",
+   "file": "photo-02.jpg",
+   "px": [
+    412,
+    512
    ]
   }
  },

@@ -422,6 +422,27 @@ export function cradleMesh(pap = false) {
 }
 export function slingStone(pap = false, seed = 2) { return new THREE.Mesh(stoneGeo(0.024, seed), M.stone(pap)); }
 // a tassel: the cord's frayed end, knotted
+// the pututu: a marine conch blown as a trumpet, after the Maya conch-shell trumpet in the collection (its photo is the
+// skin, m_shell). One loft along the axis: a stepped spire with the blowing hole at its tip, a knobbed shoulder, the
+// body whorl with its coral opening on one side, and the long canal. Spire at -Z, canal at +Z, one unit long.
+export function conchMesh() {
+  const R = [[0, 0.028], [0.05, 0.05], [0.24, 0.15], [0.3, 0.255], [0.42, 0.262], [0.58, 0.2], [0.76, 0.105], [0.92, 0.055], [1, 0.03]];
+  const rad = (t) => { let k = 1; while (k < R.length - 1 && t > R[k][0]) k++; const [a, ra] = R[k - 1], [b, rb] = R[k], q = Math.min(1, Math.max(0, (t - a) / (b - a))); return ra + (rb - ra) * q * q * (3 - 2 * q); };
+  const NV = 110, NU = 72, open = (u, t) => { const d = Math.abs(((u - 0.68 + 1.5) % 1) - 0.5); return Math.exp(-((d / 0.085) ** 2)) * Math.min(1, Math.max(0, (t - 0.34) / 0.08)) * Math.min(1, Math.max(0, (1 - t) / 0.12)); };
+  const g = loft(NV, NU, (v, u) => {
+    const a = u * TAU, spire = 1 - Math.min(1, Math.max(0, (v - 0.22) / 0.1)), w = (v / 0.26) * 4.2 - u, fr = w - Math.floor(w);
+    let r = rad(v) * (1 + spire * 0.3 * (fr - 0.5) * Math.min(1, (1 - fr) * 6));
+    const kn = Math.max(0, Math.cos(a * 8)) ** 3;
+    r += kn * (0.05 * Math.exp(-(((v - 0.305) / 0.025) ** 2)) + spire * 0.02 * Math.exp(-(((fr - 0.8) / 0.15) ** 2)) * Math.min(1, v * 8));
+    r *= 1 + 0.012 * Math.sin(v * 120) * (1 - spire); // growth lines
+    r *= 1 - 0.55 * open(u, v); r += 0.03 * open(u + 0.13, v); // the opening, and the lip beside it
+    return [Math.cos(a) * r, Math.sin(a) * r, v - 0.5];
+  });
+  const col = []; for (let i = 0; i <= NV; i++) for (let j = 0; j <= NU; j++) { const v = i / NV, o = open(j / NU, v), tip = Math.max(0, 1 - v / 0.2); col.push(1 - tip * 0.12, 1 - 0.42 * o - tip * 0.3, 1 - 0.6 * o - tip * 0.5); }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = wmat('m_shell', { rx: 4, ry: 3, rough: 0.42, bump: 1.6, side: THREE.DoubleSide }).clone(); m.vertexColors = true;
+  return new THREE.Mesh(g, m);
+}
 export function tasselMesh(pap = false) {
   const g = new THREE.Group(), cm = M.cord(pap);
   const knot = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), cm); g.add(knot);
