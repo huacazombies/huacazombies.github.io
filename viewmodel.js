@@ -4,7 +4,7 @@
 // x right, y up, -z forward, in metres.
 import * as THREE from 'three';
 import { handMesh, armWear, gripPose, jointAt } from './hands.js?v=11';
-import * as WM from './weapons.js?v=6';
+import * as WM from './weapons.js?v=7';
 
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -230,10 +230,10 @@ BUILD.triple = BUILD.illapa = BUILD.sling;
 // the arms with weapon `id` in them: { arm, update(s) }
 export function buildArms(id, pap) { const arm = new THREE.Group(); return { arm, update: BUILD[id](arm, id, pap) }; }
 // the war club in the right fist, grip at the origin
-export function buildClub(champi) {
-  const g = new THREE.Group(); g.add(champi ? WM.champiMesh(false) : WM.macanaMesh(false));
-  g.add(placeHand(grab(1, 0.0205, { tilt: 0.18 }), v3(0, 0, 0), v3(0, -1, 0), v3(-1, 0, -0.2), v3(0.15, -0.45, 0.25)).g); return g;
+export function buildClub(id) {
+  const g = new THREE.Group(); g.add(WM.clubMesh(id));
+  g.add(placeHand(grab(1, id === 'scepter' ? 0.0092 : 0.0205, { tilt: 0.18 }), v3(0, 0, 0), v3(0, -1, 0), v3(-1, 0, -0.2), v3(0.15, -0.45, 0.25)).g); return g;
 }
 // work out every grip while the files are still coming in
 export const GRIPS = [[0.0062, { tilt: 0.12 }], [0.025, { tilt: 0.1, z: -0.076, thumb: 'along' }], [0.0165, { tilt: 0.3 }], [0.016, { tilt: 0.3 }], [0.0125, { tilt: 0.25 }], [0.0065, { tilt: 0.2, z: -0.082, thumb: 'along' }],
-  [0.0185, { tilt: 0.1 }], [0.0085, { tilt: 0.12 }], [0.03, { tilt: 0.1, z: -0.078, thumb: 'along' }], [0.0205, { tilt: 0.18 }]].map((g) => () => gripPose(...g));
+  [0.0185, { tilt: 0.1 }], [0.0085, { tilt: 0.12 }], [0.03, { tilt: 0.1, z: -0.078, thumb: 'along' }], [0.0205, { tilt: 0.18 }], [0.0092, { tilt: 0.18 }]].map((g) => () => gripPose(...g));

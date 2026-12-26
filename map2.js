@@ -546,9 +546,10 @@ export function buildMap(scene, A) {
   const isScan = (id) => !!A.meta.scans?.[id];
   const arOf = (id) => isScan(id) ? A.meta.scans[id].size[0] / A.meta.scans[id].size[1] : A.meta.objects[id].ar;
   const queue = {};
+  const OWN = new Set(['maya-jadeite-omphacitite-carved-mask', 'zapotec-seated-figure-urn-curled-nose-ornament', 'veracruz-seated-elder-figure', 'nazca-face-neck-jar-two-modeled-birds', 'nazca-polychrome-vertical-striped-ceramic-drum'].map((s) => 's_' + s)); // these stand on pedestals of their own
   const take = (room, n, wide) => { // next n pieces of a gallery; the deck of a case gets the widest ones
     if (!queue[room]) queue[room] = [
-      ...Object.keys(A.meta.scans || {}).filter((k) => A.meta.scans[k].room === room && A.scan[k]),
+      ...Object.keys(A.meta.scans || {}).filter((k) => A.meta.scans[k].room === room && A.scan[k] && !OWN.has(k)),
       ...Object.keys(A.meta.objects || {}).filter((k) => A.meta.objects[k].room === room && A.atlas[room] && !scanned.has(A.meta.objects[k].source)),
     ];
     const q = queue[room];
@@ -647,6 +648,7 @@ export function buildMap(scene, A) {
   wallCase('andes', -29.6, 6, -24.2, 6, 0, -1, 3, 3, { back: '#1e2833' });
   printAt('h_cape', -18.95, 6, 0, -1, 1.1); printAt('h_head', -14, 4, -1, 0, 1.2);
   bannerAt('h_head', 'ANDES', 'Marañón · Recuay', '#26323f', -30, 0, 1, 0);
+  vitrine(['flutist', 'driver'], -16.2, 3.1, { w: 2.0, d: 0.9, ph: 0.8, size: 0.62, ry: Math.PI });
   bench(-17.5, 0, false);
   signAt('THE GREAT ROTUNDA', null, -14, 0, -1, 0); signAt('WEST MEXICO', 'Jalisco', -22, -6, 0, 1); signAt('HALL OF EMPIRES', 'Inca · Wari · Chimú', -22, 6, 0, -1);
   rises(1, [[-25, -4], [-19, -4], [-25, 4], [-19, 4]]);
@@ -666,6 +668,7 @@ export function buildMap(scene, A) {
   vitrine(['dog'], -9, -15, { w: 0.9, d: 0.9, ph: 0.85, size: 0.5 });
   vitrine(['dogs'], -9, -22.5, { w: 1.0, d: 0.9, ph: 0.85, size: 0.5 });
   vitrine(['dog2'], 0.8, -22.5, { w: 0.9, d: 0.9, ph: 0.85, size: 0.5 });
+  vitrine(['colpan'], -3.5, -17.5, { w: 0.9, d: 0.9, ph: 0.8, size: 0.85 });
   printAt('c_village', -4, -26, 0, 1, 0.9); printAt('c_parrot', -10.6, -26, 0, 1, 0.9); printAt('c_dancer', 2.4, -26, 0, 1, 1.0);
   wallCase('colima', -11.5, -12, -7.1, -12, 0, -1, 4, 4, { back: '#4a3114' });
   wallCase('colima', -6.4, -12, -2.2, -12, 0, -1, 4, 3, { back: '#4a3114' });
@@ -677,6 +680,7 @@ export function buildMap(scene, A) {
   // ================================================================== 5. Moche
   vitrine(['crab', 'crab2', 'crab3', 'crab4'], 13, -19, { w: 4.4, d: 1.0, ph: 0.85, size: 0.42, lit: false });
   vitrine(['shelled', 'crabjar', 'strombus'], 19.2, -19, { w: 3.2, d: 1.0, ph: 0.85, size: 0.4, lit: false });
+  vitrine(['piper'], 16.5, -15.8, { w: 0.9, d: 0.9, ph: 0.85, size: 0.6, ry: Math.PI });
   for (const x of [11.3, 14.7, 18.3, 20.3]) spot(x, -19, GAL_H, 7);
   wallCase('moche', 13.6, -12, 18.6, -12, 0, -1, 4, 3, { back: '#3a0e0c' });
   wallCase('moche', 11.8, -26, 16.2, -26, 0, 1, 4, 3, { back: '#3a0e0c' });
@@ -697,6 +701,8 @@ export function buildMap(scene, A) {
   printAt('n_demon', -10.4, 26, 0, -1, 0.9); printAt('n_trophy', 2.6, 26, 0, -1, 0.9);
   printAt('n_horned', -12, 24.8, 1, 0, 0.9); printAt('p_serp', 4, 21.6, -1, 0, 0.7);
   bannerAt('n_orca', 'NAZCA', 'painters of the desert', '#4a3420', 4, 14.2, -1, 0);
+  vitrine(['darter'], 0.6, 19, { w: 0.95, d: 0.95, ph: 0.85, size: 0.62, ry: Math.PI / 2 });
+  pedestal('nazca', -3.8, 15.6, Math.PI, 2, { w: 1.3, h: 0.95, size: 0.6, ids: ['s_nazca-face-neck-jar-two-modeled-birds', 's_nazca-polychrome-vertical-striped-ceramic-drum'] });
   bench(-4, 23.2, true);
   signAt('THE GREAT ROTUNDA', null, 0, 12, 0, 1); signAt('MAYA', null, 4, 19, -1, 0); signAt('HALL OF EMPIRES', 'Inca · Wari · Chimú', -12, 19, 1, 0);
   rises(6, [[-8, 15.5], [0, 15.5], [-8.5, 22], [0.5, 22], [-6.5, 19]]);
@@ -713,7 +719,10 @@ export function buildMap(scene, A) {
   printAt('y_warriors', 8, 12, 0, 1, 0.9); printAt('y_yoke', 23, 12, 0, 1, 0.6);
   printAt('y_urn', 14, 26, 0, -1, 1.0); printAt('y_dignitary', 22, 26, 0, -1, 1.0);
   printAt('p_deer', 24, 14.6, -1, 0, 0.9); printAt('p_bee', 24, 23.4, -1, 0, 0.9);
-  bannerAt('y_mask', 'MAYA', 'the lowland kingdoms', '#173a30', 6, 14.2, 1, 0);
+  // their neighbours: a Veracruz elder at nearly his real size, the jade mask and a Zapotec urn
+  pedestal('maya', 19.3, 18.2, Math.PI, 1, { w: 1.15, h: 0.6, size: 0.95, ids: ['s_veracruz-seated-elder-figure'] });
+  pedestal('maya', 11, 18.2, Math.PI, 2, { w: 1.4, h: 1.0, size: 0.5, ids: ['s_maya-jadeite-omphacitite-carved-mask', 's_zapotec-seated-figure-urn-curled-nose-ornament'] });
+  bannerAt('y_mask', 'MAYA', 'and their neighbours', '#173a30', 6, 14.2, 1, 0);
   signAt('NAZCA', null, 6, 19, 1, 0); signAt('THE CHAVÍN HALL', null, 20.5, 12, 0, 1);
   rises(7, [[9, 15], [21, 15.5], [12, 23.5], [21, 20.5], [18.5, 23.5]]);
 
@@ -725,7 +734,7 @@ export function buildMap(scene, A) {
     pedestal('inca', -26, 14, 0, 1, { ids: oi(21), w: 1.15, size: 0.62 });                                // the Sicán royal mask
     pedestal('inca', -26.2, 22, Math.PI, 1, { ids: oi(22), w: 0.9, size: 0.72 });                         // the pierced copper vessel
     pedestal('inca', -18.2, 21.6, Math.PI, 1, { ids: oi(24), w: 0.7, size: 0.8 });                        // the Chimú-Inca wooden lord
-    wallCase('inca', -29.6, 10, -24.3, 10, 0, 1, 4, 3, { back, ids: [oi(0, 5, 4, 1), oi(2, 3, 6)] });     // the four-cornered hats
+    wallCase('inca', -29.6, 10, -24.3, 10, 0, 1, 4, 3, { back, ids: [[A.scan['s_wari-four-cornered-hat-winged-llamas'] ? 's_wari-four-cornered-hat-winged-llamas' : 'oi00', ...oi(5, 4, 1)], oi(2, 3, 6)] });     // the four-cornered hats
     wallCase('inca', -30, 10.9, -30, 16.3, 1, 0, 4, 4, { back, ids: [oi(16, 15, 18, 23), oi(14, 17, 19, 13)] }); // Wari and Inca clay
     wallCase('inca', -14, 21.2, -14, 25.4, -1, 0, 3, 3, { back, ids: [oi(7, 11, 10), oi(9, 12, 8)] });    // Chimú blackware
     printAt('i_hang', -14, 14, -1, 0, 2.3, 2.05); printAt('i_arch', -22, 26, 0, -1, 1.75, 2.1);
@@ -815,9 +824,11 @@ export function buildMap(scene, A) {
     const r = ROT_R - 0.03; printAt(id, Math.cos(a) * r, Math.sin(a) * r, -Math.cos(a), -Math.sin(a), h, 1.85);
   }
   // masterpieces of the other cultures on pedestals round the drum, two more inside the ring
-  for (const [a, r, n] of [[0.45, 8.2, 2], [-0.45, 8.2, 2], [1.0, 8.2, 2], [-1.0, 8.2, 2], [-2.05, 8.2, 2], [2.62, 8.2, 2], [-2.62, 8.2, 2], [0.785, 5.3, 1], [-2.36, 5.3, 1], [2.36, 5.3, 1], [-0.785, 5.3, 1], [2.05, 8.2, 2]]) {
+  for (const [a, r, n] of [[0.45, 8.2, 2], [-0.45, 8.2, 2], [1.0, 8.2, 2], [-1.0, 8.2, 2], [-2.05, 8.2, 2], [2.62, 8.2, 2], [-2.62, 8.2, 2], [0.785, 4.7, 2], [-0.785, 4.7, 2], [2.05, 8.2, 2]]) {
     pedestal('rotunda', Math.cos(a) * r, Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)), n, { ceil: ROT_WALL, h: 0.95, w: n > 1 ? 1.4 : 0.85, size: n > 1 ? 0.68 : 0.8 });
   }
+  // two that wake with the rotunda: the Zapotec lord and the stone figure of Mezcala
+  for (const [id, a, size] of [['zapo', -2.36, 0.85], ['mezcala', 2.36, 0.95]]) vitrine([id], Math.cos(a) * 4.9, Math.sin(a) * 4.9, { w: 0.9, d: 0.8, ph: 0.85, size, ry: Math.atan2(-Math.cos(a), -Math.sin(a)), ceil: ROT_WALL });
   for (const [t, a] of [['THE ANDES', Math.PI], ['COLIMA', -Math.PI / 2], ['NAZCA', Math.PI / 2], ['THE CHAVÍN HALL', 0]]) signAt(t, null, Math.cos(a) * (ROT_R - 0.32), Math.sin(a) * (ROT_R - 0.32), -Math.cos(a), -Math.sin(a), 3.5);
   // the Two-Faced Shaman on its pedestal at the heart of the rotunda: where it is woken
   {
@@ -907,6 +918,7 @@ export function buildMap(scene, A) {
   wallBuy('triple', 'tex_faces', -27.3, -10, 0, -1);
   { const a = Math.PI * 0.62; wallBuy('atlatl', 'tex_snake', Math.cos(a) * 9.97, Math.sin(a) * 9.97, -Math.cos(a), -Math.sin(a)); }
   wallBuy('liwi', 'tex_red', 12, -12, 0, -1);
+  wallBuy('scepter', 'tex_red', 6, -14.6, 1, 0);
   wallBuy('champi', 'tex_faces', -7.6, 12, 0, 1);
   wallBuy('bow', 'tex_birds', 12, 12, 0, 1);
 
@@ -1116,7 +1128,10 @@ export function buildMap(scene, A) {
       if (!fits) g[j * GW + i] = 0;
     }
     // ... and only if a body can walk there from the start: pockets behind pedestals would be places nothing can reach you
-    const on = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH && g[j * GW + i] > 0, seen = new Uint8Array(GW * GH), q = [cj(M.start.z) * GW + ci(M.start.x)];
+    // (counting the Shell Lord as standing on all of his places: he used to close off a pocket behind him, with you in it)
+    const lord = new Uint8Array(GW * GH);
+    for (const b of M.boxSpots) for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) if (Math.hypot(GX0 + (i + 0.5) * CELL - b.pos.x, GZ0 + (j + 0.5) * CELL - b.pos.z) < 0.95) lord[j * GW + i] = 1;
+    const on = (i, j) => i >= 0 && j >= 0 && i < GW && j < GH && g[j * GW + i] > 0 && !lord[j * GW + i], seen = new Uint8Array(GW * GH), q = [cj(M.start.z) * GW + ci(M.start.x)];
     seen[q[0]] = 1;
     for (const k of q) {
       const i = k % GW, j = (k / GW) | 0;
@@ -1127,7 +1142,7 @@ export function buildMap(scene, A) {
         seen[n] = 1; q.push(n);
       }
     }
-    for (let k = 0; k < g.length; k++) if (!seen[k]) g[k] = 0;
+    for (let k = 0; k < g.length; k++) if (!seen[k] && !lord[k]) g[k] = 0;
   }
 
   // ---- walk queries
@@ -1143,10 +1158,10 @@ export function buildMap(scene, A) {
   M.rooms = {
     1: { name: 'Andean Highlands', sub: 'the guardians of the high valleys wake', kind: 'kill', goal: 6, text: 'Break 6 guardians in this room' },
     2: { name: 'Jalisco', sub: 'the seated figures of the shaft tombs wake', kind: 'head', goal: 8, text: 'Land 8 head shots' },
-    3: { name: 'Colima', sub: 'the dogs that guide the dead wake', kind: 'melee', goal: 5, text: 'Break 5 guardians with your club <b>(V)</b>' },
-    4: { name: 'Great Rotunda', sub: 'the Shell Lord keeps his court under the dome', kind: 'hold', goal: 45, unit: ' s', text: 'Hold your ground under the dome for 45 seconds' },
+    3: { name: 'Colima', sub: 'the dogs that guide the dead wake, and a musician', kind: 'melee', goal: 5, text: 'Break 5 guardians with your club <b>(V)</b>' },
+    4: { name: 'Great Rotunda', sub: 'the Shell Lord keeps his court · the stone figures wake', kind: 'hold', goal: 45, unit: ' s', text: 'Hold your ground under the dome for 45 seconds' },
     5: { name: 'Moche', sub: 'the Ai Apaec crabs of the north coast wake', kind: 'plank', goal: 6, text: 'Put 6 planks back on the broken doorways' },
-    6: { name: 'Nazca', sub: 'the painted jars of the desert wake', kind: 'study', goal: 3, text: 'Find the 3 glowing pieces and study them' },
+    6: { name: 'Nazca', sub: 'the painted jars wake, and a warrior with his darts', kind: 'study', goal: 3, text: 'Find the 3 glowing pieces and study them' },
     7: { name: 'Maya', sub: 'the three-part effigy wakes', kind: 'streak', goal: 6, text: 'Break 6 guardians in a row without being hit' },
     8: { name: 'Chavín Hall', sub: 'a cast of the Lanzón stands at the far end', kind: 'near', goal: 8, r: 9, at: new V3(29.65, 0, 0), text: 'Break 8 guardians close to the Lanzón' },
     9: { name: 'Hall of Empires', sub: 'the jars and the llamas of the Wari wake', kind: 'trap', goal: 5, text: 'Break 5 guardians with the traps in this hall’s two doorways' },
@@ -1171,8 +1186,8 @@ export function buildMap(scene, A) {
     zoneOpen: [false, true, false, false, false, false, false, false, false, false],
     // each gallery's pieces: they join the hunt once the gallery is open
     roster: [
-      { zone: 1, types: ['cape', 'headdress'] }, { zone: 2, types: ['seated', 'warrior'] }, { zone: 3, types: ['dog', 'dog2'] },
-      { zone: 5, types: ['crab', 'crab2', 'crab3', 'crab4'] }, { zone: 6, types: ['nazca'] }, { zone: 7, types: ['tank'] },
+      { zone: 1, types: ['cape', 'headdress', 'driver', 'flutist'] }, { zone: 2, types: ['seated', 'warrior'] }, { zone: 3, types: ['dog', 'dog2', 'colpan'] }, { zone: 4, types: ['mezcala', 'zapo'] },
+      { zone: 5, types: ['crab', 'crab2', 'crab3', 'crab4', 'piper'] }, { zone: 6, types: ['nazca', 'darter'] }, { zone: 7, types: ['tank'] },
       { zone: 9, types: ['warijar', 'camelid'] },
     ],
     solids: [{ x: 30, z: 0, r: 0.5, h: 4.6 }], solidH: 99, mist: 0,

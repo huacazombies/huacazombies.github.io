@@ -84,6 +84,34 @@ export const FIGS = {
     pieces: [
       { name: 'head', role: 'jaw', pivot: [0, 0.095, 0.06], test: (x, y, z) => z > 0.05 && y > 0.1 },
     ] },
+  // Recuay man leading his llama: they come at you together, the llama's head bobbing
+  driver: { gait: 'trot', height: 1.6, radius: 0.46, quad: true,
+    hit: [[0.12, 0.38, -0.05, 0.3], [0.26, 0.78, 0.18, 0.2, 1], [-0.14, 0.5, 0.28, 0.2, 1], [-0.14, 0.2, 0.25, 0.22]],
+    pieces: [
+      { name: 'head', role: 'jaw', pivot: [0.04, 0.1, 0.012], test: (x, y) => y > 0.1 && x > 0.0195 },
+    ] },
+  // The musicians: while one plays, every guardian that hears it comes faster (game.js, song)
+  colpan: { gait: 'shamble', height: 2.35, radius: 0.38, song: 'pipes',
+    hit: [[0, 0.17, 0, 0.13], [0, 0.42, 0, 0.13], [0, 0.69, 0.02, 0.1, 1]],
+    pieces: [
+      { name: 'head', role: 'head', pivot: [-0.005, 0.243, -0.005], test: (x, y) => y > 0.243 && Math.abs(x) < 0.062 },
+      { name: 'armR', role: 'rattle', side: -1, pivot: [-0.052, 0.19, 0], test: (x, y) => x < -0.052 && y > 0.16 && y < 0.243 },
+      { name: 'legL', role: 'leg', side: 1, pivot: [0.036, 0.098, 0], test: (x, y) => y < 0.094 && x > 0.021 },
+      { name: 'legR', role: 'leg', side: -1, pivot: [-0.036, 0.098, 0], test: (x, y) => y < 0.094 && x < -0.021 },
+    ] },
+  piper: { gait: 'scoot', height: 1.65, radius: 0.4, song: 'pipes', hit: [[0, 0.22, 0, 0.24], [0, 0.48, 0, 0.23], [0, 0.72, 0.08, 0.15, 1]], pieces: [] },
+  flutist: { gait: 'scoot', height: 1.4, radius: 0.44, song: 'flute', hit: [[0, 0.3, 0, 0.32], [0, 0.72, 0.1, 0.15, 1], [0, 0.9, 0.1, 0.11, 1]], pieces: [] },
+  // Nazca warrior: the darts painted in his fist are real enough
+  darter: { gait: 'scoot', height: 1.5, radius: 0.4, throws: true, hit: [[0, 0.24, 0, 0.28], [0, 0.48, 0, 0.25], [0, 0.78, 0.05, 0.18, 1]], pieces: [] },
+  // Mezcala figure: solid stone, slow and hard to break
+  mezcala: { gait: 'shamble', height: 1.95, radius: 0.38, stone: true, hit: [[0, 0.17, 0, 0.14], [0, 0.5, 0, 0.17], [0, 0.83, 0, 0.15, 1]],
+    pieces: [
+      { name: 'head', role: 'head', pivot: [0, 0.18, 0], test: (x, y) => y > 0.1805 },
+      { name: 'legL', role: 'leg', side: 1, pivot: [0.018, 0.074, 0], test: (x, y) => y < 0.071 && x > 0 },
+      { name: 'legR', role: 'leg', side: -1, pivot: [-0.018, 0.074, 0], test: (x, y) => y < 0.071 && x <= 0 },
+    ] },
+  // The Zapotec lord on his urn: calls lightning down where you stand (game.js, strikes)
+  zapo: { gait: 'stomp', height: 2.4, radius: 0.7, tank: true, storm: true, hit: [[0, 0.2, 0, 0.34], [0, 0.46, 0.05, 0.3], [0, 0.55, 0.18, 0.17, 1], [0, 0.82, 0.08, 0.3]], pieces: [] },
   // Maya three-part effigy: the head turns to look back over its shoulder, and when it is hurt
   // the whole upper body lifts off the bowl between its crossed legs (as the real vessel does)
   tank: { gait: 'stomp', height: 2.3, radius: 0.62, tank: true,
@@ -285,6 +313,7 @@ export class Statue {
       if (role === 'head') { a[2] += this.tilt + Math.sin(tm * 0.7 + this.phase) * 0.12; a[0] += 0.15; }
       else if (role === 'arm') { a[0] += 0.9 + Math.sin(tm * 1.7 + d.side) * 0.12; a[2] += d.side * -0.1; }
       else if (role === 'club') { a[0] += -0.2; }
+      else if (role === 'rattle') { a[0] += Math.sin(tm * 17) * 0.3 * (c.play || 0) + Math.sin(tm * 1.7) * 0.08; }
       else if (role === 'turn') { a[1] += lookNow + Math.sin(tm * 0.9 + this.phase) * 0.15; }
       else if (role === 'torso') { a[1] += Math.sin(tm * 1.3) * 0.25 * this.liftK; a[2] += Math.sin(tm * 2.1) * 0.12 * this.liftK; }
       else if (role === 'tail') { a[1] += Math.sin(tm * (c.speed > 2 ? 18 : 6)) * 0.45; }
@@ -299,6 +328,7 @@ export class Statue {
       for (let i = 0; i < np; i++) if (pieces[i].def.role === 'head') pieces[i].spr.kick([(Math.random() - 0.5) * 10, (Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10]);
     }
 
+    if (c.play) { const b = tm * Math.PI / 0.64; yaw += 0.22 * Math.sin(b) * c.play; roll += 0.09 * Math.sin(b) * c.play; lift += 0.07 * Math.abs(Math.sin(b)) * c.play; } // a musician sways to its tune
     const k = clamp(c.speed / 2.2, 0, 1.6);
     if (c.state === 'walk' || c.state === 'climb') {
       this.phase += dt * c.speed * (fig.gait === 'scoot' ? 2.6 : fig.gait === 'trot' ? 1.5 : fig.gait === 'scuttle' ? 2.0 : 2.3);

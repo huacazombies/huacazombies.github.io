@@ -121,6 +121,6 @@ window.loadFailed = () => {
   const t = document.getElementById('loadText'); t.textContent = 'The connection dropped while the museum was opening. Tap here to try again.'; t.style.cursor = 'pointer'; t.onclick = () => location.reload();
 };
 </script>
-<script type="module" src="game.js?v=122" onerror="loadFailed()" onload="try { sessionStorage.removeItem('huacaRetry') } catch (e) {}"></script>
+<script type="module" src="game.js?v=123" onerror="loadFailed()" onload="try { sessionStorage.removeItem('huacaRetry') } catch (e) {}"></script>
 </body>
 </html>

@@ -324,6 +324,97 @@
     0.1658,
     0.071
    ]
+  },
+  "zapo": {
+   "source": "zapotec-grayware-seated-deity-funerary-urn",
+   "title": "Zapotec grayware urn with a seated figure in a feathered headdress",
+   "culture": "Zapotec",
+   "date": "Last firing",
+   "accession": "PC 2026.619",
+   "url": "https://precolumbian.com/collection/zapotec-grayware-seated-deity-funerary-urn.html",
+   "size": [
+    0.2584,
+    0.3244,
+    0.1914
+   ]
+  },
+  "colpan": {
+   "source": "colima-musician-crested-headdress-rattle-panpipes",
+   "title": "Standing musician with a crested headdress and rattle",
+   "culture": "Colima",
+   "date": "About 200 BCE–300 CE",
+   "accession": "PC 2026.1281",
+   "url": "https://precolumbian.com/collection/colima-musician-crested-headdress-rattle-panpipes.html",
+   "size": [
+    0.2386,
+    0.4188,
+    0.1904
+   ]
+  },
+  "piper": {
+   "source": "moche-blackware-panpipe-player-shell-inlaid-headdress",
+   "title": "Blackware vessel of a man playing panpipes",
+   "culture": "Moche",
+   "date": "Last firing",
+   "accession": "PC 2025.1286",
+   "url": "https://precolumbian.com/collection/moche-blackware-panpipe-player-shell-inlaid-headdress.html",
+   "size": [
+    0.1167,
+    0.235,
+    0.2258
+   ]
+  },
+  "driver": {
+   "source": "recuay-vessel-man-leading-llama",
+   "title": "Vessel with a man in a fan headdress leading a llama",
+   "culture": "Recuay",
+   "date": "Last firing",
+   "accession": "PC 2024.1284",
+   "url": "https://precolumbian.com/collection/recuay-vessel-man-leading-llama.html",
+   "size": [
+    0.1034,
+    0.147,
+    0.1312
+   ]
+  },
+  "flutist": {
+   "source": "recuay-vessel-seated-man-playing-flute",
+   "title": "Vessel with a seated man playing a flute",
+   "culture": "Recuay",
+   "date": "Last firing",
+   "accession": "PC 2026.1288",
+   "url": "https://precolumbian.com/collection/recuay-vessel-seated-man-playing-flute.html",
+   "size": [
+    0.0915,
+    0.145,
+    0.1086
+   ]
+  },
+  "darter": {
+   "source": "nazca-warrior-effigy-bottle-crescent-tunic",
+   "title": "Warrior bottle with a crescent-patterned tunic",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2024.1097",
+   "url": "https://precolumbian.com/collection/nazca-warrior-effigy-bottle-crescent-tunic.html",
+   "size": [
+    0.1373,
+    0.243,
+    0.1354
+   ]
+  },
+  "mezcala": {
+   "source": "mezcala-pink-stone-standing-figure",
+   "title": "Mezcala standing figure in pink stone",
+   "culture": "Mezcala",
+   "date": "500–200 BCE",
+   "accession": "PC 2025.184",
+   "url": "https://precolumbian.com/collection/mezcala-pink-stone-standing-figure.html",
+   "size": [
+    0.0776,
+    0.2635,
+    0.0434
+   ]
   }
  },
  "images": {
@@ -1794,6 +1885,19 @@
    "px": [
     412,
     512
+   ]
+  },
+  "jade": {
+   "source": "maya-jadeite-omphacitite-carved-mask",
+   "title": "Maya mask carved from greenstone",
+   "culture": "Maya",
+   "date": "about 250–550 CE",
+   "accession": "PC 2025.356",
+   "url": "https://precolumbian.com/collection/maya-jadeite-omphacitite-carved-mask.html",
+   "file": "photo-01.jpg",
+   "px": [
+    512,
+    461
    ]
   }
  },
@@ -5006,6 +5110,188 @@
     0.1089,
     0.2191
    ]
+  },
+  "s_moche-copper-rattle-scepter": {
+   "source": "moche-copper-rattle-scepter",
+   "title": "Copper rattle scepter with the Sacrifice Ceremony",
+   "culture": "Moche",
+   "date": "about 100-800 CE",
+   "accession": "PC 2026.899",
+   "url": "https://precolumbian.com/collection/moche-copper-rattle-scepter.html",
+   "size": [
+    0.0505,
+    0.4515,
+    0.0532
+   ],
+   "room": "moche"
+  },
+  "s_zapotec-seated-figure-urn-curled-nose-ornament": {
+   "source": "zapotec-seated-figure-urn-curled-nose-ornament",
+   "title": "Zapotec ceramic urn with a seated figure and a curled nose ornament",
+   "culture": "Zapotec",
+   "date": "About 350–650 CE",
+   "accession": "PC 2025.1059",
+   "url": "https://precolumbian.com/collection/zapotec-seated-figure-urn-curled-nose-ornament.html",
+   "size": [
+    0.2581,
+    0.3329,
+    0.1925
+   ],
+   "room": "maya"
+  },
+  "s_moche-musician-effigy-vessel": {
+   "source": "moche-musician-effigy-vessel",
+   "title": "Stirrup-spout vessel of a man playing a shell trumpet",
+   "culture": "Moche",
+   "date": "Moche, Phase IV, about 400–700 CE",
+   "accession": "PC 2026.125",
+   "url": "https://precolumbian.com/collection/moche-musician-effigy-vessel.html",
+   "size": [
+    0.1039,
+    0.2,
+    0.1688
+   ],
+   "room": "moche"
+  },
+  "s_moche-bichrome-seated-figure-holding-offering-stirrup-vessel": {
+   "source": "moche-bichrome-seated-figure-holding-offering-stirrup-vessel",
+   "title": "Stirrup-spout bottle of a man holding a shell trumpet",
+   "culture": "Moche",
+   "date": "Last firing",
+   "accession": "PC 2026.481",
+   "url": "https://precolumbian.com/collection/moche-bichrome-seated-figure-holding-offering-stirrup-vessel.html",
+   "size": [
+    0.0915,
+    0.1619,
+    0.1285
+   ],
+   "room": "moche"
+  },
+  "s_veracruz-seated-elder-figure": {
+   "source": "veracruz-seated-elder-figure",
+   "title": "Seated elder with a pointed beard",
+   "culture": "Veracruz",
+   "date": "Last firing",
+   "accession": "PC 2025.878",
+   "url": "https://precolumbian.com/collection/veracruz-seated-elder-figure.html",
+   "size": [
+    0.5315,
+    0.8494,
+    0.6514
+   ],
+   "room": "maya"
+  },
+  "s_guerrero-pillar-figure-animal-helmet": {
+   "source": "guerrero-pillar-figure-animal-helmet",
+   "title": "Guerrero greenstone standing figure with an animal helmet",
+   "culture": "Guerrero",
+   "date": "about 1000–600 BCE",
+   "accession": "PC 2025.187",
+   "url": "https://precolumbian.com/collection/guerrero-pillar-figure-animal-helmet.html",
+   "size": [
+    0.045,
+    0.1973,
+    0.0472
+   ],
+   "room": "jalisco"
+  },
+  "s_guerrero-carved-gray-stone-seated-figure-banded-headdress": {
+   "source": "guerrero-carved-gray-stone-seated-figure-banded-headdress",
+   "title": "Aztec carved gray stone seated figure with banded headdress",
+   "culture": "Aztec (attributed)",
+   "date": "1350–1521 CE",
+   "accession": "PC 2026.568",
+   "url": "https://precolumbian.com/collection/guerrero-carved-gray-stone-seated-figure-banded-headdress.html",
+   "size": [
+    0.2113,
+    0.4225,
+    0.18
+   ],
+   "room": "rotunda"
+  },
+  "s_viru-two-chamber-vessel-seated-woman-holding-child": {
+   "source": "viru-two-chamber-vessel-seated-woman-holding-child",
+   "title": "Two-chamber vessel with a seated woman holding a child",
+   "culture": "Virú",
+   "date": "Virú catalogue attribution",
+   "accession": "PC 2026.1070",
+   "url": "https://precolumbian.com/collection/viru-two-chamber-vessel-seated-woman-holding-child.html",
+   "size": [
+    0.1291,
+    0.2095,
+    0.2637
+   ],
+   "room": "moche"
+  },
+  "s_maya-jadeite-omphacitite-carved-mask": {
+   "source": "maya-jadeite-omphacitite-carved-mask",
+   "title": "Maya mask carved from greenstone",
+   "culture": "Maya",
+   "date": "about 250–550 CE",
+   "accession": "PC 2025.356",
+   "url": "https://precolumbian.com/collection/maya-jadeite-omphacitite-carved-mask.html",
+   "size": [
+    0.1652,
+    0.1427,
+    0.1141
+   ],
+   "room": "maya"
+  },
+  "s_blackware-head-vessel-open-mouth": {
+   "source": "blackware-head-vessel-open-mouth",
+   "title": "Blackware head vessel with an open mouth",
+   "culture": "Olmec region (attributed)",
+   "date": "Last firing",
+   "accession": "PC 2026.1069",
+   "url": "https://precolumbian.com/collection/blackware-head-vessel-open-mouth.html",
+   "size": [
+    0.1807,
+    0.238,
+    0.1049
+   ],
+   "room": "rotunda"
+  },
+  "s_nazca-polychrome-vertical-striped-ceramic-drum": {
+   "source": "nazca-polychrome-vertical-striped-ceramic-drum",
+   "title": "Ceramic drum with brown and red brushstrokes",
+   "culture": "Nasca",
+   "date": "Last firing",
+   "accession": "PC 2026.550",
+   "url": "https://precolumbian.com/collection/nazca-polychrome-vertical-striped-ceramic-drum.html",
+   "size": [
+    0.1483,
+    0.2315,
+    0.1478
+   ],
+   "room": "nazca"
+  },
+  "s_wari-four-cornered-hat-winged-llamas": {
+   "source": "wari-four-cornered-hat-winged-llamas",
+   "title": "Wari four-cornered wool hat with winged llamas",
+   "culture": "Wari",
+   "date": "Fiber: 772–784 CE",
+   "accession": "PC 2025.188",
+   "url": "https://precolumbian.com/collection/wari-four-cornered-hat-winged-llamas.html",
+   "size": [
+    0.1374,
+    0.102,
+    0.1356
+   ],
+   "room": "inca"
+  },
+  "s_nazca-face-neck-jar-two-modeled-birds": {
+   "source": "nazca-face-neck-jar-two-modeled-birds",
+   "title": "Nazca effigy jar of a man holding two Humboldt penguins",
+   "culture": "Nazca",
+   "date": "Last firing",
+   "accession": "PC 2024.1072",
+   "url": "https://precolumbian.com/collection/nazca-face-neck-jar-two-modeled-birds.html",
+   "size": [
+    0.1336,
+    0.2842,
+    0.1331
+   ],
+   "room": "nazca"
   }
  }
 }

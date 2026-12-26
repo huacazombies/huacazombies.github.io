@@ -5,16 +5,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { handGeometry, handSamples, setHandQuality } from './hands.js?v=11';
-import { makeHand, placeHand, buildArms, buildClub, GRIPS } from './viewmodel.js?v=1';
+import { makeHand, placeHand, buildArms, buildClub, GRIPS } from './viewmodel.js?v=2';
 import { canvasTex, flameTexs, softGlow } from './map.js?v=72';
-import { Statue, FIGS } from './statue.js?v=64';
+import { Statue, FIGS } from './statue.js?v=65';
 
 // where the best run is kept in this browser
 const BEST_KEY = 'huacaZombiesBest_museum';
 // the walk grid's size comes from the map that was built
 let CELL = 0.5, GX0 = 0, GZ0 = 0, GW = 1, GH = 1;
 import { createPost, museumEnv } from './post.js?v=4';
-import * as WM from './weapons.js?v=6';
+import * as WM from './weapons.js?v=7';
 import { PHONE, createTouch, shrinkTextures, limiter } from './touch.js?v=3';
 import { createPad } from './gamepad.js?v=3';
 import { createTips } from './tips.js?v=2';
@@ -51,6 +51,7 @@ const WEAPONS = {
 const MELEE = {
   macana: { name: 'Macana', sub: 'obsidian-edged war club' },
   champi: { name: 'Champi', sub: 'the bronze star mace of the Inca', cost: 3000 },
+  scepter: { name: 'Rattle Scepter', sub: 'Moche copper: it strikes everyone in front of you', cost: 4000 },
 };
 const BOX_POOL = [['sling', 2], ['blowgun', 4], ['atlatl', 4], ['triple', 4], ['liwi', 3], ['bow', 3], ['illapa', 1]];
 const BOX_COST = 950, PAP_COST = 5000, GOD_COST = 2500;
@@ -75,6 +76,8 @@ const POWERS = {
   nuke:   { img: 'ehecatl', name: 'WIND OF EHÉCATL', sub: 'the wind god clears the gallery' },
   ammo:   { img: 'sling', name: 'FULL POUCHES', sub: 'the ceremonial sling' },
   carpenter: { img: 'llama', name: 'LLAMA CARAVAN', sub: 'every doorway sealed again' },
+  jade:   { img: 'jade', name: 'FACE OF JADE', sub: 'the guardians take you for one of their own', dur: 15 },
+  hat:    { img: 'i_hat', name: 'WARI BARGAIN', sub: 'the Shell Lord trades for 10 shells', dur: 30 },
 };
 
 // ---------------------------------------------------------------- renderer
@@ -179,6 +182,14 @@ const sfx = {
   heart() { tone(55, 0.12, 0.5, 'sine', 40); tone(55, 0.12, 0.35, 'sine', 40, 0.22); },
   groan(pan, gain, run) { const f = rand(70, 110) * (run ? 1.3 : 1); tone(f, rand(0.6, 1.1), 0.12 * gain, 'sawtooth', f * 0.7, 0, pan, 0.15); noise(0.8, rand(350, 600), 4, 0.12 * gain, 'bandpass', 250, 0, pan); },
   rise(pan) { noise(1.0, 250, 1, 0.5, 'lowpass', 70, 0, pan); },
+  // a tune of five notes, breathy like cane or clay pipes
+  note(kind, n, pan, g = 1) {
+    const f = [587, 698, 784, 880, 1047][[0, 2, 3, 2, 4, 3, 1, 2, 0, 1, 2, 4, 3, 2, 1, 0][n % 16]] * (kind === 'flute' ? 1 : 0.5);
+    tone(f, 0.3, 0.13 * g, 'triangle', f * 0.995, 0, pan, 0.03); tone(f * 2, 0.22, 0.03 * g, 'sine', null, 0, pan, 0.03); noise(0.2, f * 2, 6, 0.09 * g, 'bandpass', null, 0, pan);
+  },
+  offkey(pan) { tone(520, 0.5, 0.14, 'triangle', 190, 0, pan, 0.02); },
+  rattle(pan) { for (let k = 0; k < 5; k++) { noise(0.03, 5200, 6, 0.3, 'bandpass', null, k * 0.035, pan); tone(rand(2100, 3300), 0.05, 0.06, 'triangle', null, k * 0.035, pan); } },
+  draw(pan, g = 1) { noise(0.35, 500, 3, 0.25 * g, 'bandpass', 1500, 0, pan); tone(330, 0.3, 0.1 * g, 'triangle', 660, 0.1, pan, 0.05); },
   swing() { noise(0.18, 600, 1.5, 0.35, 'bandpass', 2000); },
   reload() { noise(0.05, 2000, 2, 0.15, 'bandpass'); noise(0.05, 1400, 2, 0.15, 'bandpass', null, 0.3); },
   empty() { tone(900, 0.03, 0.1, 'square'); },
@@ -230,6 +241,8 @@ const PERKS = {
   store:  { name: 'STOREHOUSE', sub: 'chicha from the lacquered Inca qero', cost: 2500, img: 'q_qero', tilt: 1.25, color: '#d9702a', what: 'fill your pouches and carry twice the stones and darts' },
 };
 const MAX_PERKS = 4;
+// the pieces that joined on 2026-12-26: musicians, the dart thrower, the stone figure, the llama driver, the lord of the storm
+const NEWCOMERS = ['driver', 'colpan', 'piper', 'flutist', 'darter', 'mezcala', 'zapo'];
 const OFFERINGS = ['maize', 'monkey', 'bowl', 'raptor', 'fanged', 'strombus', 'shelled', 'crabjar', 'dogs', 'flute', 'janus', 'lord'];
 const UNHUNG = 'temple poporo chicome p_radiant p_mask s_olmec s_volcanic s_cacique s_aztec s_jaguar s_feline s_mortar s_warrior p_cfel p_croc p_staff2 p_camelid h_snakes h_twin h_bag h_face j_mask c_sleep c_shark mo_runners n_hunter y_split ch_feline'.split(' ');
 const ASSET_V = 6; // bump when models/ or img/ change, so browsers drop their cached copies
@@ -267,7 +280,7 @@ async function download(url) {
 }
 download.bytes = 0; download.last = 0; download.quiet = () => (performance.now() - download.last) / 1000;
 async function load() {
-  A.meta = JSON.parse(await (await download('assets.json?v=17')).text());
+  A.meta = JSON.parse(await (await download('assets.json?v=18')).text());
   sculptHands();
   // photos in the collection list that nothing in the museum hangs aren't fetched
   for (const id of UNHUNG) delete A.meta.images[id];
@@ -286,7 +299,7 @@ async function load() {
   const optional = (p) => p.catch((e) => console.warn('left out:', e.message)); // a display piece that never arrives isn't worth a frozen game
   const ids = [...WALKERS, ...DOGS, ...CRABS, 'nazca', 'tank', ...OFFERINGS];
   let done = 0;
-  const total = ids.length + Object.keys(A.meta.images).length + atlases.length + scans.length;
+  const total = ids.length + NEWCOMERS.length + Object.keys(A.meta.images).length + atlases.length + scans.length;
   const began = performance.now(), say = () => { // on a slow line one file can take a while: the megabytes show it is still coming
     const slow = performance.now() - began > 12000;
     $('#loadText').textContent = `Lighting the torches… ${done}/${total}` + (slow ? ` · ${(download.bytes / 1e6).toFixed(1)} MB` : '') + (slow && download.quiet() > 6 ? ' · waiting for the connection' : '');
@@ -299,6 +312,11 @@ async function load() {
       g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = PHONE ? 4 : 16; } });
       A.models[id] = g.scene; tick();
     }),
+    ...NEWCOMERS.map((id) => optional((async () => { // the night goes on without one that never arrives
+      const g = await loader.loadAsync(`models/${id}.glb?v=${ASSET_V}`);
+      g.scene.traverse((c) => { if (c.isMesh) { c.material.side = THREE.DoubleSide; if (c.material.map) c.material.map.anisotropy = PHONE ? 4 : 16; } });
+      A.models[id] = g.scene;
+    })()).then(tick)),
     ...Object.keys(A.meta.images).map(async (id) => { const t = await tlr.loadAsync(`img/${id}.jpg?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 16; A.img[id] = t; tick(); }),
     ...atlases.map(([room, a]) => optional((async () => { const t = await tlr.loadAsync(`${a.file}?v=${ASSET_V}`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = PHONE ? 4 : 8; A.atlas[room] = t; })()).then(tick)),
     ...scans.map((id) => optional((async () => {
@@ -307,7 +325,7 @@ async function load() {
       A.scan[id] = g.scene;
     })()).then(tick)),
   ]); } finally { clearInterval(clock); }
-  WM.setWeaponImages(A.img);
+  WM.setWeaponImages(A.img); WM.setScepter(A.scan['s_moche-copper-rattle-scepter']);
   // the two Wari pieces that wake in the Hall of Empires are display scans: the jar stands as it is, the llama turns so its head leads
   const wake = (id, scan, ry) => {
     const o = A.scan[scan]; if (!o) return;
@@ -777,6 +795,10 @@ function makeZombie(type, spawn) {
   if (kind === 'crab') { speed = rand(1.8, 2.5); hp = Math.round(G.zhp * 1.3); }
   if (kind === 'roller') { speed = rand(5, 6); hp = Math.round(G.zhp * 1.1); }
   if (kind === 'tank') { speed = 0.95; hp = Math.max(3000, G.zhp * 10); }
+  if (type === 'driver') speed = rand(3.4, 4); // the man has to keep up with his llama
+  if (fig.song) { run = false; speed = rand(1.3, 1.6); hp = Math.round(hp * 1.3); }
+  if (fig.throws) { run = false; speed = rand(1.1, 1.4); }
+  if (fig.stone) { run = false; speed *= 0.85; if (speed > 2) speed = 1.6; hp = Math.round(hp * 1.8); }
   if (kind === 'boss') { speed = 2.2; hp = Math.max(40000, G.zhp * 28); }
   const z = {
     type, kind, st, fig, h, r: fig.radius * (h / fig.height), color: sampleColor(type),
@@ -799,7 +821,7 @@ function makeZombie(type, spawn) {
     z.state = 'rise'; z.t = 0;
     if (kind === 'dog') { // a soul guide arrives in a burst of cinnabar, the red pigment of burials
       dust(z.pos.clone().setY(0.4), 8, '#c8321e', 1.4, 1.2); burst(z.pos.clone().setY(0.3), 18, '#b8281a', 4, 1, 3);
-      (type === 'camelid' ? sfx.bray : sfx.bark)(panOf(z.pos), volOf(z.pos) + 0.3);
+      (LLAMAS.includes(type) ? sfx.bray : sfx.bark)(panOf(z.pos), volOf(z.pos) + 0.3);
     } else if (kind === 'tank' || kind === 'boss') { // the floor heaves
       const big = kind === 'boss' ? 2 : 1;
       dust(z.pos.clone().setY(0.3), 14 * big, '#5a4a38', 2.2 * big, 1.2); burst(z.pos.clone().setY(0.1), 30 * big, '#3a2e22', 5, 2, 3);
@@ -824,16 +846,17 @@ function volOf(p) { return clamp(1.4 / (1 + P.pos.distanceTo(p) * 0.25), 0, 1); 
 
 function killZombie(z, how, dir) {
   if (!z.alive) return;
-  z.alive = false; unsnare(z);
+  z.alive = false; unsnare(z); dropDart(z);
   G.kills++; G.roundKills++;
   if (how === 'head') G.heads++;
   if (how !== 'nuke') award(z.kind === 'boss' ? 5000 : z.kind === 'tank' ? 600 : how === 'melee' ? 130 : how === 'head' ? 100 : how === 'trap' ? 40 : 60);
+  if (z.fig.song && how !== 'nuke') { award(100); if (z.play > 0.3) sfx.offkey(panOf(z.pos)); }
   if (z.kind === 'boss') { bossDeath(z); return; }
   if (how !== 'nuke') multiKill();
   if (how !== 'nuke' && how !== 'horn' && !hornReady()) { G.hornN = (G.hornN || 0) + 1; if (hornReady()) sfx.charged(); }
   challengeEvent('kill', z, how);
   if (how === 'trap' && z.trap?.door.sides.includes(9) && !G.ch[9].done) challengeAdd(9, 1); // from either side of the doorway
-  if (z.kind === 'tank') { spawnDrop(z.pos.clone().add(new V3(0.6, 0, 0))); P.shake = Math.max(P.shake, 0.5); }
+  if (z.kind === 'tank') { spawnDrop(z.pos.clone().add(new V3(0.6, 0, 0)), z.fig.storm ? 'jade' : undefined); P.shake = Math.max(P.shake, 0.5); }
   feedBowls(z);
   // shatter: the pieces fly apart, the clay breaks into sherds
   const chunks = z.st.shatter();
@@ -938,6 +961,9 @@ function awake(kind) {
 // the first round each kind can come, once its gallery is open
 const FROM = { crab: 2, roller: 3, tank: 5 };
 const fromRound = (k) => FROM[k];
+const heavies = () => awake('tank').filter((t) => t !== 'zapo' || G.round >= 7);
+const LLAMAS = ['camelid', 'driver'];
+const plain = (t) => !FIGS[t].song && !FIGS[t].throws; // the walkers of the crowd, not the ones with a trade
 function trySpawn() {
   const alive = zombies.filter((z) => z.alive).length;
   if (G.toSpawn <= 0) return;
@@ -952,15 +978,27 @@ function trySpawn() {
   if (alive >= 24) return;
   // after the first dog round, a stray soul guide now and then
   if (dogs.length && G.round > G.firstDog && Math.random() < 0.06) { const at = dogSpot(); if (at) { makeZombie(pick(dogs), { pos: at }); G.toSpawn--; return; } }
-  // the pack llama of the Wari comes at a gallop
-  if (awake('dog').includes('camelid') && G.round >= 3 && Math.random() < 0.07) { const at = dogSpot(); if (at) { makeZombie('camelid', { pos: at }); G.toSpawn--; return; } }
+  // the pack llama of the Wari and the Recuay man with his come at a gallop
+  const packs = awake('dog').filter((t) => LLAMAS.includes(t) && G.round >= (t === 'driver' ? 4 : 3));
+  if (packs.length && Math.random() < 0.07) { const at = dogSpot(); if (at) { makeZombie(pick(packs), { pos: at }); G.toSpawn--; return; } }
   // the Nazca and Wari jars come rolling in
   const r0 = fromRound('roller');
   if (awake('roller').length && G.round >= r0 && Math.random() < Math.min(0.14, 0.06 + (G.round - r0) * 0.01)) { const at = dogSpot(9, 20, 1); if (at) { makeZombie(pick(awake('roller')), { pos: at }); G.toSpawn--; return; } }
   const pts = spawnPoints();
   if (!pts.length) return;
   const sp = pick(pts);
-  const c0 = fromRound('crab'), crabs = awake('crab'), walkers = awake('walker');
+  const c0 = fromRound('crab'), crabs = awake('crab'), all = awake('walker'), walkers = all.filter(plain);
+  // one musician at a time (two later on) and at most two dart throwers
+  if (G.round >= 4) {
+    const some = (key, max, p) => { const t = all.filter((k) => FIGS[k][key]); return t.length && zombies.filter((z) => z.alive && z.fig[key]).length < max && Math.random() < p ? pick(t) : null; };
+    const t = some('song', G.round < 10 ? 1 : 2, 0.09) || some('throws', 2, 0.09);
+    if (t) {
+      makeZombie(t, sp); G.toSpawn--;
+      if (FIGS[t].song && !G.seenSong) { G.seenSong = true; banner('A MUSICIAN WAKES', 'while it plays the others come faster: break it first'); }
+      if (FIGS[t].throws && !G.seenDart) { G.seenDart = true; banner('A DART THROWER WAKES', 'he aims before he throws: step aside'); }
+      return;
+    }
+  }
   const crabChance = crabs.length && G.round >= c0 ? Math.min(0.35, 0.18 + (G.round - c0) * 0.02) : 0;
   makeZombie(Math.random() < crabChance || !walkers.length ? pick(crabs.length ? crabs : CRABS) : pick(walkers), sp);
   G.toSpawn--;
@@ -988,7 +1026,7 @@ function startRound() {
   G.toSpawn = zombieCount(G.round);
   // the Maya effigy comes every third round from round 8, more of them later
   const t0 = fromRound('tank');
-  G.tanksLeft = awake('tank').length && G.round >= t0 && (G.round - t0) % 3 === 0 ? 1 + Math.floor((G.round - t0) / 9) : 0;
+  G.tanksLeft = heavies().length && G.round >= t0 && (G.round - t0) % 3 === 0 ? 1 + Math.floor((G.round - t0) / 9) : 0;
   G.tankT = rand(20, 40);
   sfx.horn(false);
   banner(`ROUND ${G.round}`, G.round === 1 ? 'The offerings are waking' : pick(['The pututu sounds', 'More of them stir', 'The huaca is not finished with you', 'Stone remembers']));
@@ -1047,7 +1085,7 @@ function medallion(imgId) {
 }
 const medTex = {};
 function spawnDrop(at, type) {
-  type ||= pick(['insta', 'double', 'nuke', 'ammo', 'ammo', 'carpenter', 'double', 'insta']);
+  type ||= pick(['insta', 'double', 'nuke', 'ammo', 'ammo', 'carpenter', 'double', 'insta', 'jade', ...(G.seenBox ? ['hat'] : [])]);
   if (type === 'carpenter' && !M.windows.some((w) => w.n < w.max)) type = 'ammo';
   G.drops++;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: (medTex[type] ||= medallion(POWERS[type].img)), transparent: true, depthWrite: false, fog: false }));
@@ -1064,6 +1102,7 @@ function grabDrop(d) {
   sfx.grab();
   banner(p.name, p.sub);
   if (p.dur) G.powers[d.type] = p.dur;
+  if (d.type === 'jade') { P.grabT = 0; P.grabber = null; }
   if (d.type === 'nuke') {
     flash(0.8);
     let k = 0;
@@ -1132,7 +1171,7 @@ function weaponModel(id, pap) {
     const b = WM.bowMesh(pap); b.rotation.set(Math.PI / 2, 0, Math.PI / 2); inner.add(b);
     const ar = WM.arrowMesh(pap); ar.quaternion.setFromUnitVectors(Z, X); ar.position.set(-0.3, 0.03, 0.02); inner.add(ar);
   } else if (id === 'liwi') { const l = WM.liwiMesh(pap, 0.42); l.rotation.x = Math.PI / 2; inner.add(l); }
-  else if (id === 'champi' || id === 'macana') { const m = id === 'champi' ? WM.champiMesh(pap) : WM.macanaMesh(pap); m.quaternion.setFromUnitVectors(Y, X); inner.add(m); }
+  else if (MELEE[id]) { const m = WM.clubMesh(id); m.quaternion.setFromUnitVectors(Y, X); inner.add(m); }
   else { // the slings: cords laid in a long loop from the finger loop to the tassel, the cradle and its stone at the bottom
     const n = id === 'triple' ? 3 : 1, cm = WM.M.cord(pap, id === 'illapa' ? '#bfe6ff' : id === 'triple' ? '#e8a890' : null);
     for (let k = 0; k < n; k++) {
@@ -1196,9 +1235,10 @@ function placeBox(k) {
   }
   flowDirty = true;
 }
+const boxCost = () => (G.powers.hat > 0 ? 10 : BOX_COST);
 function useBox() {
   if (box.state === 'idle') {
-    if (!spend(BOX_COST)) return;
+    box.paid = boxCost(); if (!spend(box.paid)) return;
     G.boxUses++; box.uses++;
     box.state = 'rolling'; box.t = 0; box.weapon = null;
     // after a few trades he refuses: a llama comes out instead, you get your shells back and it moves on
@@ -1239,7 +1279,7 @@ function updateBox(dt) {
     box.show.position.set(0, 0.95 + smooth(0, 3.2, box.t) * 0.6, 0.85); box.show.rotation.y = G.time * 2;
     if (box.leave && box.t > 3.2) { // the llama: he is leaving
       box.g.remove(box.show); box.show = null; box.llama.visible = true; box.llama.position.set(0, 2.2, 0.3);
-      G.points += BOX_COST; sfx.drum(); banner('THE SHELL LORD MOVES ON', 'his llama carries him elsewhere · your shells are returned');
+      G.points += box.paid; sfx.drum(); banner('THE SHELL LORD MOVES ON', 'his llama carries him elsewhere · your shells are returned');
       box.state = 'leaving'; box.t = 0; return;
     }
     if (box.t > 3.6) { box.state = 'ready'; box.t = 0; box.lastSwap = 0; }
@@ -1359,7 +1399,7 @@ function buildViewmodel() {
   const root = new THREE.Group(), { arm, update } = buildArms(s.id, s.pap);
   root.add(arm); vmScene.add(root); vm = { root, arm, update, id: s.id };
   // the macana (an obsidian-edged war club), or the champi (the bronze star mace) once bought: swung with the right hand
-  const mac = buildClub(P.melee === 'champi'); mac.visible = false; root.add(mac); vm.mac = mac;
+  const mac = buildClub(P.melee); mac.visible = false; root.add(mac); vm.mac = mac;
   // what you drink from at a shrine: the very scan standing on that altar, lifted off it in both hands (see heldVessel)
   const cup = new THREE.Group();
   cup.visible = false; root.add(cup); vm.cup = cup; vm.held = {};
@@ -1782,6 +1822,16 @@ function melee() {
     const f = new V3(-Math.sin(P.yaw), 0, -Math.cos(P.yaw));
     // the champi reaches a little further and kills a walker or a soul guide with one blow, every round
     const champi = P.melee === 'champi';
+    if (P.melee === 'scepter') { // the scepter sweeps: everyone in front of you is struck and rocked back
+      const hit = zombies.filter((z) => { if (!z.alive) return false; const d = z.pos.clone().sub(P.pos).setY(0), l = d.length() - z.r; return l < 2.4 && d.normalize().dot(f) > 0.3; });
+      if (hit.length) { sfx.rattle(0); sfx.clay(false, 0); hitmark(false); P.shake = Math.max(P.shake, 0.12); }
+      for (const z of hit) {
+        const small = z.kind !== 'tank' && z.kind !== 'boss';
+        burst(z.pos.clone().setY(z.h * 0.6), 7, z.color, 3, 1, 1.5);
+        if (!damageZombie(z, small ? Math.max(700, z.maxHp * 0.55) : 900, false, f, 'melee') && small) z.stagT = Math.max(z.stagT || 0, 1.1);
+      }
+      return;
+    }
     let best = null, bd = champi ? 2.15 : 1.9;
     for (const z of zombies) {
       if (!z.alive) continue;
@@ -1798,6 +1848,10 @@ function melee() {
 // ---------------------------------------------------------------- the guardians' minds
 const _w = new V3();
 function updateZombies(dt) {
+  const hid = G.powers.jade > 0; // behind the face of jade you are one of them: they wander past
+  let crowd = 0; band.length = 0;
+  for (const z of zombies) if (z.alive) { if (z.fig.song) { if (z.play > 0.3) band.push(z); } else crowd++; }
+  if (G.toSpawn > 0) crowd++;
   for (const z of zombies) {
     if (!z.alive) continue;
     z.t += dt;
@@ -1810,9 +1864,17 @@ function updateZombies(dt) {
     z.groanT -= dt;
     if (z.groanT < 0) {
       z.groanT = z.kind === 'dog' ? rand(1, 2.5) : rand(3, 8);
-      if (dist < 30 && z.kind !== 'roller' && z.kind !== 'boss') (z.type === 'camelid' ? sfx.bray : z.kind === 'dog' ? sfx.bark : z.kind === 'crab' ? sfx.click : sfx.groan)(panOf(z.pos), volOf(z.pos), z.run);
+      if (dist < 30 && z.kind !== 'roller' && z.kind !== 'boss') (LLAMAS.includes(z.type) ? sfx.bray : z.kind === 'dog' ? sfx.bark : z.kind === 'crab' ? sfx.click : sfx.groan)(panOf(z.pos), volOf(z.pos), z.run);
     }
     if (z.kind === 'boss') { updateBoss(z, dt, toP, dist); continue; }
+    if (hid && z.state === 'attack') { z.state = 'walk'; z.atk = 0; dropDart(z); }
+    if (hid && z.state === 'stand') z.t = Math.min(z.t, 1);
+    if (z.fig.song) z.play = Math.max(0, (z.play || 0) - dt * 2);
+    if (z.fig.throws) z.throwT = (z.throwT ?? 1.5) - dt;
+    if (z.fig.storm && z.state === 'walk' && !hid) {
+      z.stormT = (z.stormT ?? 3) - dt;
+      if (z.stormT < 0 && dist < 18 && lineWalkable(z.pos.x, z.pos.z, P.pos.x, P.pos.z)) { z.stormT = rand(6.5, 8.5) * (z.lift ? 0.7 : 1); for (let k = 0; k < 3; k++) strikes.push({ t: -0.55 * k, ring: null }); sfx.charge(panOf(z.pos)); z.st.impulse([0, 1.5, 0], 1.5); }
+    }
     switch (z.state) {
       case 'rise': {
         const k = clamp(z.t / z.riseDur, 0, 1);
@@ -1884,13 +1946,31 @@ function updateZombies(dt) {
         break;
       }
       case 'walk': {
+        if (hid) {
+          z.wanT = (z.wanT || 0) - dt; if (z.wanT < 0) { z.wanT = rand(1.2, 3); z.wanYaw = rand(0, TAU); }
+          moveSpeed = 0.55 * (z.stagT > 0 || z.snareT > 0 ? 0 : 1); _w.set(Math.sin(z.wanYaw), 0, Math.cos(z.wanYaw));
+          if (M.walkable(z.pos.x + _w.x * 0.8, z.pos.z + _w.z * 0.8)) z.pos.addScaledVector(_w, moveSpeed * dt); else z.wanT = 0;
+          faceYaw = z.wanYaw; z.anchor = null; z.stuck = 0; break;
+        }
+        // a musician hangs back and plays as long as there are others to play for
+        if (z.fig.song && crowd > 0 && dist < 9 && dist > 2.6 && !(z.stagT > 0) && lineWalkable(z.pos.x, z.pos.z, P.pos.x, P.pos.z)) {
+          z.play = Math.min(1, z.play + dt * 5); faceYaw = Math.atan2(toP.x, toP.z); z.anchor = null; z.stuck = 0;
+          z.noteT = (z.noteT || 0) - dt; if (z.noteT < 0) { z.noteT = 0.32; z.note = (z.note || 0) + 1; sfx.note(z.fig.song, z.note, panOf(z.pos), volOf(z.pos)); if (z.note % 2) dust(z.pos.clone().setY(z.h * 0.95), 1, '#ffd27a', 0.4, 1.2); }
+          break;
+        }
+        // the dart thrower stops, lifts a dart, aims and throws
+        if (z.fig.throws && z.throwT < 0 && dist > 3.5 && dist < 15 && !(z.stagT > 0) && lineWalkable(z.pos.x, z.pos.z, P.pos.x, P.pos.z)) {
+          z.state = 'attack'; z.atk = 0; z.throwT = rand(3.6, 5.2); z.dart = foeDart(); z.root.add(z.dart);
+          z.dart.position.set(-z.r * 1.15, z.h * 1.12, 0.5); z.dart.rotation.set(-0.55, 1.0, 0); sfx.draw(panOf(z.pos), volOf(z.pos)); break;
+        }
         if (dist < 1.05 + z.r * 0.5) { z.state = 'attack'; z.atk = 0; break; }
         let tx, tz;
         if (dist < 7 && bodyLine(z.pos.x, z.pos.z, P.pos.x, P.pos.z)) { tx = P.pos.x; tz = P.pos.z; }
         else { z.wayT -= dt; if (z.wayT <= 0) { flowNext(z.pos.x, z.pos.z, z.way); z.wayT = 0.15; } tx = z.way.x; tz = z.way.z; }
         _w.set(tx - z.pos.x, 0, tz - z.pos.z);
         const l = _w.length();
-        moveSpeed = z.speed * (z.stagT > 0 ? 0.1 : 1) * (z.snareT > 0 ? 0 : 1) * (z.frostT > 0 ? 0.35 : 1);
+        const urged = !z.fig.song && z.kind !== 'dog' && band.some((b) => b.pos.distanceTo(z.pos) < SONG_R);
+        moveSpeed = Math.max(z.speed, urged ? Math.min(4.3, z.speed * 1.4) : 0) * (z.stagT > 0 ? 0.1 : 1) * (z.snareT > 0 ? 0 : 1) * (z.frostT > 0 ? 0.35 : 1);
         if (l > 0.01) {
           _w.multiplyScalar(1 / l);
           faceYaw = Math.atan2(_w.x, _w.z);
@@ -1921,7 +2001,13 @@ function updateZombies(dt) {
       case 'attack': {
         faceYaw = Math.atan2(toP.x, toP.z);
         const prev = z.atk;
-        if (z.stagT > 0) break;
+        if (z.stagT > 0) { dropDart(z); break; }
+        if (z.dart) {
+          z.atk += dt / 1.5; { const k = smooth(0.05, 0.5, z.atk); z.dart.position.set(-z.r * 1.15, z.h * (1.12 - 0.3 * k), 0.5 - 0.35 * k); z.dart.rotation.x = -0.55 * (1 - k); z.dart.rotation.y = 1 - 0.8 * k; z.dart.userData.glint.scale.setScalar(0.1 + 0.16 * k); }
+          if (z.atk >= 0.6) { throwDart(z); }
+          break;
+        }
+        if (z.fig.throws && z.atk >= 0.6 && z.thrown) { z.atk += dt / 1.5; if (z.atk >= 1) { z.atk = 0; z.thrown = false; z.state = 'walk'; } break; }
         z.atk += dt / (z.kind === 'dog' ? 0.5 : z.kind === 'crab' ? 0.8 : z.kind === 'tank' ? (z.lift ? 1.0 : 1.4) : z.run ? 0.75 : 0.95);
         if (z.atk >= 0.6 && prev < 0.6) {
           if (z.kind === 'tank') { // both fists down: the floor jumps
@@ -1957,17 +2043,66 @@ function updateZombies(dt) {
     if (z.frostT > 0 && !(z.flashT > 0)) { z.em0 ||= z.st.mat.emissive.clone(); z.st.mat.emissive.set('#4a9ce0'); z.st.mat.emissiveIntensity = z.st.mat.emissiveMap ? 1.2 : 0.2; } // ice
     else if (z.em0 && !(z.frostT > 0)) { z.st.mat.emissive.copy(z.em0); z.em0 = null; }
     // only animate the detail of nearby ones every frame
-    z.st.update(dt, { time: G.time, speed: moveSpeed, state: z.state === 'walk' || z.state === 'approach' ? 'walk' : z.state === 'roll' || z.state === 'stand' ? 'idle' : z.state, t: clamp(z.t / z.riseDur, 0, 1), atk: z.atk, run: z.run, tip: z.tip, spin: z.spin, lift: z.lift });
+    z.st.update(dt, { time: G.time, speed: moveSpeed, state: z.state === 'walk' || z.state === 'approach' ? 'walk' : z.state === 'roll' || z.state === 'stand' ? 'idle' : z.state, t: clamp(z.t / z.riseDur, 0, 1), atk: z.atk, run: z.run, tip: z.tip, spin: z.spin, lift: z.lift, play: z.play });
   }
   for (let i = zombies.length - 1; i >= 0; i--) if (!zombies[i].alive) zombies.splice(i, 1);
 }
+// ---- the musicians, the dart thrower and the lord of the storm
+const SONG_R = 9, band = [], songRings = [], foeDarts = [], strikes = [], strikeRings = [];
+const foeDart = () => { const o = WM.atlatlDartMesh(false); o.scale.set(2.2, 2.2, 0.85); const g = new THREE.Group(); o.position.z = -1.36; g.add(o); const t = glowSprite('#ffc860', 0.2); g.add(t); g.userData.glint = t; return g; }; // its tip (with a glint) at the origin, pointing along +z
+function dropDart(z) { if (z.dart) { z.root.remove(z.dart); z.dart = null; z.atk = 0; if (z.alive) z.state = 'walk'; } }
+function throwDart(z) {
+  const p = z.dart.getWorldPosition(new V3()), v = P.pos.clone().setY(P.pos.y + 1.15).sub(p).normalize().multiplyScalar(13), m = z.dart; // at where you are, not where you will be
+  z.root.remove(m); z.dart = null; z.thrown = true; scene.add(m); foeDarts.push({ m, p, v, life: 3 }); sfx.spear();
+}
+function buildFoeFx() { // made and drawn once during the warm-up
+  const ring = (r0, col) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, 1, 64).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false })); m.visible = false; scene.add(m); return m; };
+  for (let k = 0; k < 2; k++) songRings.push(ring(0.965, '#ffcf6a'));
+  for (let k = 0; k < 6; k++) { const m = ring(0.9, '#8fd8ff'), f = new THREE.Mesh(new THREE.CircleGeometry(0.9, 40).rotateX(-Math.PI / 2), m.material.clone()); m.add(f); m.userData.fill = f; strikeRings.push(m); }
+}
+function clearFoeFx() {
+  for (const d of foeDarts) scene.remove(d.m); foeDarts.length = 0; strikes.length = 0; band.length = 0;
+  for (const m of [...songRings, ...strikeRings]) m.visible = false;
+}
+function updateFoeFx(dt) {
+  // the reach of a song: a ring of light running out over the floor with the beat
+  songRings.forEach((m, k) => {
+    const z = band[k]; m.visible = !!z && z.alive; if (!m.visible) return;
+    const q = (G.time % 1.28) / 1.28; m.position.set(z.pos.x, 0.05, z.pos.z); m.scale.setScalar(0.6 + (SONG_R - 0.6) * q); m.material.opacity = 0.55 * (1 - q) * z.play;
+  });
+  for (let i = foeDarts.length - 1; i >= 0; i--) {
+    const d = foeDarts[i], from = d.p.clone(); d.p.addScaledVector(d.v, dt); d.life -= dt;
+    d.m.position.copy(d.p); d.m.lookAt(d.p.clone().add(d.v));
+    // the closest the dart came to you this frame, against your body from the knees to the head
+    let hit = false; for (let q = 0; q <= 1; q += 0.25) { const x = from.x + (d.p.x - from.x) * q, y = from.y + (d.p.y - from.y) * q, z = from.z + (d.p.z - from.z) * q; if (Math.hypot(x - P.pos.x, z - P.pos.z) < 0.42 && y > P.pos.y + 0.2 && y < camera.position.y + 0.18) hit = true; }
+    const wall = solidAt(d.p.x, d.p.y, d.p.z);
+    if (hit) hurtPlayer(30, from, 2);
+    if (wall) { burst(from, 5, '#9a8a76', 2, 0.6, 1); sfx.wallHit(); }
+    if (hit || wall || d.life <= 0) { scene.remove(d.m); foeDarts.splice(i, 1); }
+  }
+  for (let i = strikes.length - 1; i >= 0; i--) {
+    const s = strikes[i], T = 1.15, R = 1.7; s.t += dt; if (s.t < 0) continue;
+    if (!s.ring) { // marked where you stand now: it stays there
+      s.ring = strikeRings.find((m) => !m.visible); if (!s.ring) { strikes.splice(i, 1); continue; }
+      s.x = P.pos.x; s.z = P.pos.z; s.ring.visible = true; s.ring.position.set(s.x, 0.045, s.z); s.ring.scale.setScalar(R); sfx.note('flute', 4 + i, 0, 0.6);
+    }
+    const k = clamp(s.t / T, 0, 1); s.ring.material.opacity = 0.5 + 0.45 * k; s.ring.userData.fill.scale.setScalar(Math.max(0.02, k)); s.ring.userData.fill.material.opacity = 0.35;
+    if (s.t < T) continue;
+    const at = new V3(s.x, 0.05, s.z); s.ring.visible = false; strikes.splice(i, 1);
+    lightning(new V3(s.x + rand(-0.5, 0.5), 4.1, s.z + rand(-0.5, 0.5)), at); lightning(new V3(s.x + rand(-1, 1), 4.1, s.z + rand(-1, 1)), at);
+    sfx.zap(panOf(at)); burst(at, 12, '#bfe6ff', 4, 0.8, 2.5); dust(at, 3, '#8fd8ff', 1, 0.6); P.shake = Math.max(P.shake, 0.3 * volOf(at));
+    if (Math.hypot(P.pos.x - s.x, P.pos.z - s.z) < R && P.pos.y < 1.2) hurtPlayer(28, at, 3);
+    for (const z of zombies) if (z.alive && !z.fig.storm && z.kind !== 'boss' && Math.hypot(z.pos.x - s.x, z.pos.z - s.z) < R) damageZombie(z, G.zhp * 0.7, false, null, 'burn'); // it does not choose: lure them under it
+  }
+}
 function respawnZombie(z) {
-  z.alive = false; scene.remove(z.root); unsnare(z);
+  z.alive = false; scene.remove(z.root); unsnare(z); dropDart(z);
   if (z.window && z.window.user === z) z.window.user = null;
   G.toSpawn++;
 }
 const HIT = { dog: 35, crab: 30, roller: 45, tank: 80 };
 function hitPlayer(z) {
+  if (G.powers.jade > 0 && z.kind !== 'boss') return;
   if (!hurtPlayer(HIT[z.kind] ?? (z.run ? 55 : 50), z.pos, z.kind === 'crab' ? 0 : z.kind === 'roller' ? 7 : z.kind === 'tank' ? 7 : 3)) return;
   if (z.kind === 'crab') { // the pincers clamp on: you can barely move until it lets go (or you club it)
     P.grabT = 1.8; P.grabber = z; sfx.click(0);
@@ -2148,7 +2283,7 @@ function interactions(dt) {
   }
   for (const t of M.traps) if (t.door.open) for (const l of t.levers) if (near(l.pos, 1.15) && facing(l.at)) { prompt = trapPrompt(t); act = t.state === 'ready' ? () => pullTrap(t) : null; }
   for (const wb of M.wallbuys) if (near(wb.pos, 1.5)) {
-    if (MELEE[wb.weapon]) { // the champi replaces the macana for good
+    if (MELEE[wb.weapon]) { // a better club replaces the one in your hand
       const mw = MELEE[wb.weapon];
       if (P.melee === wb.weapon) prompt = `The ${mw.name} is already in your hand`;
       else { prompt = `Press <b>E</b> to take the ${mw.name} (${mw.sub}) · <b>${mw.cost}</b>`; act = () => { if (spend(mw.cost)) { P.melee = wb.weapon; buildViewmodel(); banner(mw.name.toUpperCase(), `${mw.sub} · swing it with ${touch.on ? 'CLUB' : 'V'}`); } }; }
@@ -2160,7 +2295,7 @@ function interactions(dt) {
     act = () => { if (spend(cost)) giveWeapon(wb.weapon); };
   }
   if (box && near(box.pos, 2.0) && facing(box.pos)) {
-    if (box.state === 'idle') { prompt = `Press <b>E</b> to pay the Shell Lord for a weapon · <b>${BOX_COST}</b>`; act = useBox; }
+    if (box.state === 'idle') { prompt = `Press <b>E</b> to pay the Shell Lord for a weapon · <b>${boxCost()}</b>`; act = useBox; }
     else if (box.state === 'ready') { prompt = `Press <b>E</b> to take the ${WEAPONS[box.weapon].name}`; act = useBox; }
   }
   if (M.zoneOpen[M.lanzonZone] && (near(M.lanzonPos, 2.0) || near(M.lanzonBlade, 2.8))) { // from any side of it
@@ -2597,7 +2732,7 @@ function updateBoss(z, dt, toP, dist) {
       case 'summon': { // the god breathes out guardians from the rotunda floor
         z.mt += dt; ty = z.base + 1.2;
         if (z.called < 6 && z.mt > 0.6 + z.called * 0.3) {
-          const r = pick(M.bossRises || M.rises), wk = awake('walker'), dg = awake('dog');
+          const r = pick(M.bossRises || M.rises), wk = awake('walker').filter(plain), dg = awake('dog');
           makeZombie(z.called % 3 === 2 || !dg.length ? pick(wk.length ? wk : WALKERS) : pick(dg), { pos: r.pos });
           z.called++;
         }
@@ -2747,12 +2882,12 @@ function resetGame() {
   G.trapHint = false;
   M.zoneOpen = M.zoneOpen0.slice();
   for (const w of M.windows) { w.n = w.max; w.user = null; w.blocks.forEach((b, k) => { b.visible = true; b.position.copy(w.home[k]); b.rotation.x = 0; }); }
-  Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: tips.first ? 14 : 4, bossRetried: false, bossSave: null, hornN: 0, hornUses: 0, multi: 0, multiT: -9, powers: {}, boxUses: 0, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
+  Object.assign(G, { round: 0, points: 500, kills: 0, heads: 0, toSpawn: 0, spawnT: 0, breakT: tips.first ? 14 : 4, bossRetried: false, bossSave: null, hornN: 0, hornUses: 0, multi: 0, multiT: -9, powers: {}, boxUses: 0, seenSong: false, seenDart: false, heavyWas: null, dogRound: false, nextDog: 5 + Math.floor(Math.random() * 2), firstDog: Infinity, breathBuys: 0 });
   Object.assign(P, { hp: 100, maxHp: 100, hurtT: 9, slots: [], cur: 0, melee: 'macana', fireT: 0, reloadT: 0, meleeT: 0, swapT: 0, aim: 0, pitch: 0, yaw: M.start.yaw, perks: [], drinkT: 0, hornT: 0, diving: false, slideT: 0, grabT: 0, grabber: null, invT: 0 });
   hitFrom.length = 0; hornAge = 9;
   renderPerks();
   if (bossFall && !bossFall.burst) scene.remove(bossFall.z.root);
-  resetQuest(); resetChallenges();
+  resetQuest(); resetChallenges(); clearFoeFx();
   Object.assign(G, { won: false, wonSaved: false, tanksLeft: 0, questText: null });
   for (const b of M.bowls) b.pl && (b.pl.intensity = b.base);
   P.pos.set(M.start.x, 0, M.start.z); P.vel.set(0, 0, 0); P.lastGood = null;
@@ -2831,7 +2966,10 @@ function loop(now) {
         G.tankT -= dt;
         if (G.tankT <= 0) {
           const at = dogSpot(10, 22, 1);
-          if (at) { makeZombie('tank', { pos: at }); G.tanksLeft--; G.tankT = rand(12, 25); banner('THE EFFIGY WAKES', 'something heavy is coming'); }
+          if (at) {
+            const h = heavies(), t = h.find((k) => k !== G.heavyWas) || h[0]; G.heavyWas = t; makeZombie(t, { pos: at }); G.tanksLeft--; G.tankT = rand(12, 25);
+            if (t === 'zapo') banner('THE ZAPOTEC LORD WAKES', 'he calls down lightning: get out of the circles'); else banner('THE EFFIGY WAKES', 'something heavy is coming');
+          }
           else G.tankT = 1;
         }
       }
@@ -2841,6 +2979,7 @@ function loop(now) {
     updateChallenge(dt);
     updateZombies(dt);
     updateProjectiles(dt);
+    updateFoeFx(dt);
     updateBlocks(dt);
     updateDoors(dt);
     updateTraps(dt);
@@ -3075,6 +3214,12 @@ function warmUp() {
     }
     P.slots = saved.slots; P.cur = saved.cur; buildViewmodel();
   });
+  // every club in the fist
+  for (const id of Object.keys(MELEE)) steps.push(() => {
+    const was = P.melee, sl = P.slots, cu = P.cur; P.melee = id; P.slots = [{ id: 'sling', pap: false, mag: 1, res: 1 }]; P.cur = 0; buildViewmodel();
+    vm?.root.traverse((o) => { o.visible = true; o.frustumCulled = false; }); into(null, inHands);
+    P.melee = was; P.slots = sl; P.cur = cu; buildViewmodel();
+  });
   // the stone, spear, dart, arrow or bolas each one lets fly, out in the room's light
   steps.push(() => {
     const made = [];
@@ -3107,9 +3252,10 @@ function warmUp() {
   steps.push(() => {
     holder.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, opacity: 0.55, depthWrite: false })), new THREE.Mesh(markGeo, markMat));
     for (const o of [...shardLots, feet]) { o.setMatrixAt(0, _fm.makeTranslation(0, -200, 0)); o.instanceMatrix.needsUpdate = true; o.count = 1; }
+    buildFoeFx(); for (const m of [...songRings, ...strikeRings]) { m.position.set(0, -200, 0); m.visible = true; } { const d = foeDart(); d.traverse((o) => { o.frustumCulled = false; }); holder.add(d); }
     buildBossFx(); slamRing.position.set(0, -200, 0); mouthGlow.position.set(0, -199, 0); slamRing.visible = mouthGlow.visible = true; // and the Shaman's warnings
     into(world(), () => renderer.render(scene, eye));
-    slamRing.visible = mouthGlow.visible = false;
+    slamRing.visible = mouthGlow.visible = false; clearFoeFx();
     for (const o of [...shardLots, feet]) o.count = 0;
     scene.remove(holder);
   });
@@ -3354,7 +3500,7 @@ function batchStatic() {
 // ---------------------------------------------------------------- boot
 (async () => {
   let buildMap;
-  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=20'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
+  try { [{ buildMap }] = await Promise.all([import('./map2.js?v=21'), load()]); } catch (e) { $('#loadText').textContent = 'Could not load the collection: ' + e.message; throw e; }
   M = buildMap(scene, A);
   ({ CELL, GX0, GZ0, GW, GH } = M);
   flow = new Int16Array(GW * GH);
@@ -3394,5 +3540,5 @@ function batchStatic() {
   $('#loading').classList.add('hidden');
   G.state = 'title';
   requestAnimationFrame(loop);
-  window.__z = { blowHorn, HORN, GODS, godStrike, hornReady, hitFrom, get lanzon() { return lanzon; }, useLanzon, tips, retryBoss, hurtPlayer, SLAM, heat, get slamRing() { return slamRing; }, pad, post, fx, feet, get warmLeft() { return warm?.left; }, get shadowNow() { return renderer.shadowMap.autoUpdate; }, pool, slots, GPU, WEAK, bloom, grade, cullRooms, groupRooms, seenRooms, get roomGroups() { return roomGroups; }, touch, mouse, keys, get quality() { return quality; }, get prCeil() { return prCeil; }, get prStuck() { return prStuck; }, watchPerf, staticCandidates, get prScale() { return prScale; }, G, P, M, updateZombies, updateFlow, studies, chCleared, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
+  window.__z = { foeDarts, strikes, strikeRings, songRings, band, MELEE, grabDrop, blowHorn, HORN, GODS, godStrike, hornReady, hitFrom, get lanzon() { return lanzon; }, useLanzon, tips, retryBoss, hurtPlayer, SLAM, heat, get slamRing() { return slamRing; }, pad, post, fx, feet, get warmLeft() { return warm?.left; }, get shadowNow() { return renderer.shadowMap.autoUpdate; }, pool, slots, GPU, WEAK, bloom, grade, cullRooms, groupRooms, seenRooms, get roomGroups() { return roomGroups; }, touch, mouse, keys, get quality() { return quality; }, get prCeil() { return prCeil; }, get prStuck() { return prStuck; }, watchPerf, staticCandidates, get prScale() { return prScale; }, G, P, M, updateZombies, updateFlow, studies, chCleared, awake, zombies, spawnDrop, giveWeapon, startRound, scene, camera, renderer, openDoor, makeZombie, gainPerk, PERKS, summonBoss, soulArrives, damageZombie, killZombie, dogSpot, bossOrbs, souls, get vm() { return vm; }, get box() { return box; }, useBox, fire, melee, placeBox, vmScene, vmCam, buildViewmodel, heldVessel, vesselShape, handDepthIn };
 })();

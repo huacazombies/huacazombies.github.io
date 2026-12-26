@@ -400,6 +400,17 @@ export function champiMesh(pap = false) {
   return g;
 }
 
+// The Moche rattle scepter: the museum's own scan, the copper green with age, three pellets loose in its lattice
+let SCEPTER = null;
+export function setScepter(o) { SCEPTER = o; }
+export function scepterMesh() {
+  if (!SCEPTER) return champiMesh(false);
+  const g = new THREE.Group(), o = SCEPTER.clone(true), S = 1.45; o.scale.setScalar(S); o.position.y = -0.15 * S; g.add(o); // the fist closes 15 cm up its shaft
+  o.traverse((c) => { if (c.isMesh) { c.material = c.material.clone(); c.material.roughness = 0.55; c.material.metalness = 0.25; } });
+  return g;
+}
+export const clubMesh = (id) => (id === 'scepter' ? scepterMesh() : id === 'champi' ? champiMesh(false) : macanaMesh(false));
+
 // Bow of chonta palm, as the archers of the Antisuyu (the Amazon side of the empire) carried. Grip at the origin, limbs
 // along ±Y, the string on the +Z side (toward the archer). bend(k) flexes the limbs as it is drawn (0 braced .. 1 full).
 export function bowMesh(pap = false, H = 0.72) {
