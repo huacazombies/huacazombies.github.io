@@ -952,29 +952,29 @@
    ]
   },
   "m_wood": {
-   "source": "inca-carved-wooden-ceremonial-scepter-red-inlay",
-   "title": "Inca carved wooden ceremonial scepter with red pigment bands",
-   "culture": "Inca",
-   "date": "Radiocarbon date of sampled wood",
-   "accession": "PC 2026.742",
-   "url": "https://precolumbian.com/collection/inca-carved-wooden-ceremonial-scepter-red-inlay.html",
-   "file": "inca-carved-wooden-ceremonial-scepter-red-inlay-pointed-tip-818.jpg",
+   "source": "chancay-wooden-mask-with-red-face-and-woven-headband",
+   "title": "Chancay wooden mask with a red face and woven headband",
+   "culture": "Chancay",
+   "date": "About 1000–1250 CE",
+   "accession": "PC 2026.1205",
+   "url": "https://precolumbian.com/collection/chancay-wooden-mask-with-red-face-and-woven-headband.html",
+   "file": "photo-04.jpg",
    "px": [
-    31,
-    512
+    459,
+    435
    ]
   },
   "m_wood2": {
-   "source": "inca-carved-wooden-ceremonial-scepter-red-inlay",
-   "title": "Inca carved wooden ceremonial scepter with red pigment bands",
-   "culture": "Inca",
-   "date": "Radiocarbon date of sampled wood",
-   "accession": "PC 2026.742",
-   "url": "https://precolumbian.com/collection/inca-carved-wooden-ceremonial-scepter-red-inlay.html",
-   "file": "inca-carved-wooden-ceremonial-scepter-red-inlay-carved-finial-818.jpg",
+   "source": "slender-carved-hardwood-staff-miniature-figural-finial",
+   "title": "Chimú carved hardwood weaving tool with standing figure finial",
+   "culture": "Chimú",
+   "date": "about 1000–1532 CE",
+   "accession": "PC 2026.792",
+   "url": "https://precolumbian.com/collection/slender-carved-hardwood-staff-miniature-figural-finial.html",
+   "file": "photo-01.jpg",
    "px": [
-    28,
-    171
+    121,
+    1024
    ]
   },
   "m_chert": {
@@ -997,23 +997,23 @@
    "date": "about 800–1000 CE",
    "accession": "PC 2026.343",
    "url": "https://precolumbian.com/collection/sican-pierced-copper-pedestal-vessel.html",
-   "file": "sican-pierced-copper-pedestal-vessel-side-1-1440.jpg",
+   "file": "photo-04.jpg",
    "px": [
-    512,
-    270
+    768,
+    319
    ]
   },
   "m_bone": {
-   "source": "andean-carved-incised-bone-ceremonial-spatula",
-   "title": "Mixtec incised bone spatula",
-   "culture": "Mixtec",
-   "date": "Date not assigned",
-   "accession": "PC 2026.622",
-   "url": "https://precolumbian.com/collection/andean-carved-incised-bone-ceremonial-spatula.html",
-   "file": "andean-carved-incised-bone-ceremonial-spatula-rear-688.jpg",
+   "source": "andean-carved-incised-bone-ceremonial-handle",
+   "title": "Nayarit carved bone rasp",
+   "culture": "Nayarit",
+   "date": "ca. 100 BCE–250 CE",
+   "accession": "PC 2026.621",
+   "url": "https://precolumbian.com/collection/andean-carved-incised-bone-ceremonial-handle.html",
+   "file": "photo-02.jpg",
    "px": [
-    61,
-    512
+    134,
+    321
    ]
   },
   "m_stone": {
@@ -1023,10 +1023,10 @@
    "date": "900–600 BCE",
    "accession": "PC 2026.155",
    "url": "https://precolumbian.com/collection/olmec-obsidian-standing-figure.html",
-   "file": "olmec-obsidian-standing-figure-front.jpg",
+   "file": "photo-03.jpg",
    "px": [
-    210,
-    240
+    212,
+    110
    ]
   },
   "m_braid": {
@@ -1038,21 +1038,21 @@
    "url": "https://precolumbian.com/collection/andean-braided-polychrome-ceremonial-sling.html",
    "file": "andean-braided-polychrome-ceremonial-sling-front.jpg",
    "px": [
-    10,
+    4,
     512
    ]
   },
   "m_cradle": {
-   "source": "andean-braided-polychrome-ceremonial-sling",
-   "title": "Braided polychrome sling",
-   "culture": "Attribution uncertain",
-   "date": "Date uncertain",
-   "accession": "PC 2026.724",
-   "url": "https://precolumbian.com/collection/andean-braided-polychrome-ceremonial-sling.html",
-   "file": "andean-braided-polychrome-ceremonial-sling-front.jpg",
+   "source": "chancay-wooden-mask-with-red-face-and-woven-headband",
+   "title": "Chancay wooden mask with a red face and woven headband",
+   "culture": "Chancay",
+   "date": "About 1000–1250 CE",
+   "accession": "PC 2026.1205",
+   "url": "https://precolumbian.com/collection/chancay-wooden-mask-with-red-face-and-woven-headband.html",
+   "file": "photo-04.jpg",
    "px": [
-    224,
-    27
+    509,
+    289
    ]
   },
   "h_cape": {

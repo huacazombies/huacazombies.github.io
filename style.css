@@ -54,6 +54,10 @@ input[type=range] { vertical-align: middle; accent-color: #c8372a; }
 #hud { position: fixed; inset: 0; pointer-events: none; }
 #cross { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: opacity .15s; }
 #cross i { position: absolute; background: rgba(255,240,215,.85); box-shadow: 0 0 2px #000; }
+#cross i { transition: opacity .12s; }
+#cross.ads i { opacity: 0; }
+#cross::after { content: ''; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: rgba(255,240,215,.95); box-shadow: 0 0 3px #000; opacity: 0; transition: opacity .12s; }
+#cross.ads::after { opacity: 1; }
 #cross i:nth-child(1), #cross i:nth-child(2) { width: 2px; height: 9px; left: -1px; }
 #cross i:nth-child(3), #cross i:nth-child(4) { height: 2px; width: 9px; top: -1px; }
 #cross i:nth-child(1) { top: calc(-9px - var(--sp, 6px)); }
